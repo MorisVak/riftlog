@@ -100,9 +100,9 @@ Internal imports use the scoped name: `import { Match } from '@riftlog/core'`.
 ## Identifiers and tokens
 
 - **iOS bundle identifier:** `com.m-mecke.riftlog`
-- **Android package:** `com.m-mecke.riftlog` — **open question:**
-  `apps/mobile/app.json` currently says `com.mmecke.riftlog`. One of the two
-  is wrong; ask the owner before touching either (it's store identity).
+- **Android package:** `com.mmecke.riftlog` (as in `apps/mobile/app.json`).
+  It differs from iOS on purpose: Android package names can't contain a
+  hyphen. Fixed for good once the first build is on Google Play (none yet).
 - **Expo project:** `@m_mecke/riftlog` (ID stored in `apps/mobile/app.json`)
 - **Apple Team:** Maurice Mecke individual account
 
@@ -178,31 +178,25 @@ up:
   the `delete_my_account` RPC; Apple accounts first revoke their Apple
   tokens via the `revoke-apple` Edge Function). `/privacy` and `/terms`
   describe it (owner-approved, live 2026-11-10), email kept as the fallback.
-- **Test account deletion end to end (hard todo, owner, with a friend).**
-  The `revoke-apple` function is deployed (active; an unauthenticated call
-  gets 401), but the full flow has never run. Sign in with Apple on a
-  separate account — **Hide My Email**, or a friend's Apple ID, so it can't
-  auto-link to the owner's main account — onboard, Profile → Delete account
-  → confirm → confirm with Apple. Expect the signed-out Home with "Account
-  deleted", the profile / matches / decks gone, and Riftlog gone from
-  Settings → Apple Account → Sign in with Apple. Also once with a Discord /
-  Google / email account (no Apple step).
+- **Account deletion tested end to end — done (owner, 2026-12-02).**
 - **Website rework — done (live 2026-11-10).** New screenshots from demo
   mode, the face-off clip, the features as three beats of a match, both
   scoring modes in the hero, the privacy notice with in-app deletion. Copy
   ("later") may still be reworked.
 - **"Buy me a coffee" in the app** — built (Profile → Riftlog, opens the
-  browser). App Store risk: Apple can treat a tip link as a digital
-  purchase outside in-app purchase (Guideline 3.1.1); be ready to hide it
-  in the review build if it's flagged.
-- **Custom SMTP for sign-in emails** — none configured, so Supabase's
-  built-in sender is used, which only reaches members of the Supabase
-  organization (~2 emails/hour). Email-code sign-in fails for real users;
-  Discord / Google / Apple work.
-- **Approved Riot API key before a public release.** A public App Store /
-  Google Play release requires an approved Riot API key (or a written
-  license), per Riot's Legal Jibber Jabber — and card art now ships in
-  store builds. The production key application is still pending.
+  browser), and it stays in the release build (owner, 2026-12-02). App
+  Store risk: Apple can treat a tip link as a digital purchase outside
+  in-app purchase (Guideline 3.1.1); deal with it only if review flags it.
+- **Sign-in emails — done (2026-12-02).** Supabase Auth sends through
+  Resend (custom SMTP, DPA accepted); `/privacy` names Resend under
+  "Service providers".
+- **First-launch intro — built.** Six pages (welcome + thank-you, keep
+  score, match history, decks, "More to come" + feedback, sign in) shown
+  once per device to a signed-out user; see `apps/mobile/CLAUDE.md`.
+- **App icon and wordmark (owner, in the making).** Then the store
+  paperwork: App Store privacy labels, screenshots, version / build
+  numbers, review notes (guest mode + Sign in with Apple get a reviewer in;
+  no demo account needed).
 
 ## Card catalog
 
@@ -336,8 +330,8 @@ bucket. The footer carries the fan-made disclaimer and Legal Jibber Jabber.
   though Vercel warns). `NEXT_PUBLIC_*` is baked in at build: redeploy after
   changing them.
 - **Contact address:** `support@riftlog.net`, a Cloudflare Email Routing
-  forward to the owner's inbox. Cloudflare only *receives* — it can't send
-  (see the SMTP item above).
+  forward to the owner's inbox. Cloudflare only *receives*; sign-in emails
+  go out through Resend.
 - **Operator:** Maurice Mecke, a solo developer. Public copy and legal pages
   speak in the first person ("I"), never "we". Legal details live only in
   `apps/web/src/lib/legal.ts`.

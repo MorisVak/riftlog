@@ -797,12 +797,7 @@ and card art and text (Features 4 and 6) are built.
 > `/privacy` and `/terms` describe it (owner-approved, live 2026-11-10),
 > with email as the fallback.
 
-> **HARD TODO — test account deletion end to end.** Never run for real yet
-> (the owner tests it with a friend). With a separate Apple account (Hide My
-> Email or someone else's Apple ID, so it can't link to the main account):
-> delete it from Profile, confirm with Apple, and check the data is gone and
-> Riftlog has disappeared from the Apple ID's "Sign in with Apple" list.
-> Once more with a non-Apple account.
+> **Account deletion tested end to end — done (owner, 2026-12-02).**
 
 > **Website rework — done (live 2026-11-10).** New screenshots from the
 > app's demo mode (card art allowed), the game-start face-off clip under the
@@ -811,24 +806,17 @@ and card art and text (Features 4 and 6) are built.
 > details strip, the roadmap rail (with Tags), and the privacy notice and
 > terms describing in-app account deletion.
 
-> **URGENT TODO — custom SMTP for sign-in emails.** Blocks email sign-in
-> for real users: no email sender is configured, so Supabase Auth uses its
-> built-in service, which only delivers to members of the Supabase
-> organization and is capped at about 2 emails per hour (best effort, no
-> SLA). Email-OTP sign-in therefore fails for everyone else with "Email
-> address not authorized"; Discord, Google and Apple are unaffected. Needs:
-> a sending provider (e.g. Resend, Postmark or Brevo — Cloudflare Email
-> Routing only receives, it can't send), a verified sending domain on
-> riftlog.net, the SMTP settings in the dashboard (Authentication → SMTP),
-> the `{{ .Token }}` template check from `supabase/CLAUDE.md`, and the
-> provider added to "Service providers" in `/privacy`
-> (`apps/web/src/app/privacy/page.tsx`). Do this before launch.
+> **Sign-in emails — done (2026-12-02).** Supabase Auth sends through
+> Resend (custom SMTP, verified riftlog.net domain); `/privacy` lists
+> Resend under "Service providers".
 
-> **URGENT TODO — approved Riot API key before a public release.** A public
-> App Store / Google Play release requires an approved Riot API key (or a
-> written license), per Riot's Legal Jibber Jabber — and card art ships in
-> every build, store builds included (since 2026-11-07). The production key
-> application is still pending.
+> **First-launch intro — built.** Six swipeable pages shown once per
+> device to a signed-out user: a welcome (app icon, what Riftlog is, its
+> three main features, a thank-you for trying it), what Riftlog does
+> (Keep score — with a Detailed / Simple preview switch — match history,
+> decks), "More to come" (the roadmap's next items, feedback welcome),
+> ending at "Sign in" or "Not now" (the signed-out Home). It sits before
+> sign-in and is separate from the first-login handle step.
 
 > **Riot's statements in the app.** The fan-made disclaimer and the Legal
 > Jibber Jabber statement appear once, at the bottom of the profile page,
