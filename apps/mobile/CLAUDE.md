@@ -65,8 +65,8 @@ Parent conventions in `../../CLAUDE.md` (pnpm-only, Riot policy, etc.) apply.
     Riftlog is, its three main features, and a thank-you), three pages each
     showing a real screen (Keep score, Log every match, Track your decks),
     "More to come" (Matchmode, Sideboard guide, Stats, Tags, Quick log —
-    the website's roadmap, but with Stats moved before Tags, owner's call —
-    and a call for feedback), then Sign in
+    the first five items of the website's roadmap, in its order; keep the
+    two in step — and a call for feedback), then Sign in
     with Home. Keep score has a Detailed / Simple switch that swaps the
     board shot — a preview only; the mode is chosen at sign-up and on
     Profile. The copy names no tabs (owner's call). "Next" / "Skip" and on

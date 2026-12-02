@@ -99,9 +99,9 @@ const WELCOME_ROWS = [
   { icon: 'layers', title: 'Track your decks' },
 ] as const;
 
-/** What's coming, from the website's roadmap ("Coming later"). Stats sits
- *  before Tags here (owner, 2026-12-02); its own stats only, never
- *  cross-player data (Riot policy). */
+/** What's coming: the website's roadmap ("Coming later"), first five
+ *  items, in its order — keep the two in step. Stats means your own stats
+ *  only, never cross-player data (Riot policy). */
 const ROADMAP = [
   { icon: 'smartphone', title: 'Matchmode', phase: 'Up next' },
   { icon: 'repeat', title: 'Sideboard guide', phase: 'Planned' },

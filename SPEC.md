@@ -777,9 +777,9 @@ Mark an item here when it does, then add it to the build order below.
 | - | ---- | ------------- | ---- | ---------- | ----- |
 | 1 | Match mode (QR) | Up next | Feature 8 | Accounts | Not yet |
 | 2 | Sideboard guide | Planned | Feature 12 | Decks | Not yet |
-| 3 | Tags | Planned | Feature 16 | Match history (built) | Not yet |
-| 4 | Quick log | Planned | Feature 15 | Match write path | Not yet |
-| 5 | Stats | Later | Feature 13 | Quick log helps | Not yet |
+| 3 | Stats | Planned | Feature 13 | Quick log helps | Not yet |
+| 4 | Tags | Planned | Feature 16 | Match history (built) | Not yet |
+| 5 | Quick log | Planned | Feature 15 | Match write path | Not yet |
 | 6 | Playerboard customization | Later | Feature 14 | Card catalog (built); Riot API key for release | Not yet |
 | 7 | Teams & friends | Later | Feature 9 | Match mode | Not yet |
 
