@@ -56,6 +56,18 @@ const ITEMS: {
     points: ["In and out, per matchup", "Check it between games in a Bo3"],
   },
   {
+    id: "stats",
+    phase: "planned",
+    icon: ChartNoAxesColumn,
+    title: "Stats",
+    body: "Your results, all in one place.",
+    points: [
+      "Across all your decks",
+      "For each deck",
+      "Only from your own matches",
+    ],
+  },
+  {
     id: "tags",
     phase: "planned",
     icon: Tag,
@@ -77,18 +89,6 @@ const ITEMS: {
       "Just enter who won and the final score",
       "Add your deck and a few notes",
       "Saved to your history like any other match",
-    ],
-  },
-  {
-    id: "stats",
-    phase: "later",
-    icon: ChartNoAxesColumn,
-    title: "Stats",
-    body: "Your results, all in one place.",
-    points: [
-      "Across all your decks",
-      "For each deck",
-      "Only from your own matches",
     ],
   },
   {
