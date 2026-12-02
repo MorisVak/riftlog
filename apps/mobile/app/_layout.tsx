@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
@@ -19,6 +20,8 @@ import MatchProvider from '@/contexts/matchContext';
 import CatalogProvider from '@/contexts/catalogContext';
 import CardSheetProvider from '@/contexts/cardSheetContext';
 import MatchSync from '@/components/matchSync';
+import FirstLaunchIntro from '@/components/firstLaunchIntro';
+import { getIntroSeen, setIntroSeen } from '@/lib/introPrefs';
 import { useEndEditingOnKeyboardHide } from '@/hooks/useEndEditingOnKeyboardHide';
 
 /**
@@ -38,6 +41,32 @@ const RootStack = () => {
   // flash and then get yanked away by the guard. An overlay rather than
   // swapping out <Stack> keeps the navigator (and its state) mounted.
   const holding = status === 'authed' && profileStatus === 'loading';
+
+  // The first-launch intro (components/firstLaunchIntro.tsx): once per
+  // device, for a signed-out user. `null` until the flag is read.
+  // EXPO_PUBLIC_SHOW_INTRO=1 shows it on every launch in a dev build.
+  const forceIntro = __DEV__ && process.env.EXPO_PUBLIC_SHOW_INTRO === '1';
+  const [introSeen, setIntroSeenState] = useState<boolean | null>(
+    forceIntro ? false : null,
+  );
+  useEffect(() => {
+    if (!forceIntro) void getIntroSeen().then(setIntroSeenState);
+  }, [forceIntro]);
+  // Already signed in (an update from a build before the intro): skip it.
+  useEffect(() => {
+    if (forceIntro || introSeen !== false || status !== 'authed') return;
+    setIntroSeenState(true);
+    void setIntroSeen();
+  }, [forceIntro, introSeen, status]);
+  const showIntro = introSeen === false && (forceIntro || status === 'guest');
+  // Not known yet whether the intro shows: cover Home rather than flash it.
+  const introPending =
+    !forceIntro && (introSeen === null || (introSeen === false && status === 'loading'));
+  const closeIntro = (signIn: boolean) => {
+    setIntroSeenState(true);
+    void setIntroSeen();
+    if (signIn) router.push('/login');
+  };
 
   return (
     <>
@@ -70,7 +99,8 @@ const RootStack = () => {
           />
         </Stack.Protected>
       </Stack>
-      {holding && <View className="absolute inset-0 bg-background" />}
+      {(holding || introPending) && <View className="absolute inset-0 bg-background" />}
+      {showIntro && <FirstLaunchIntro onDone={closeIntro} />}
     </>
   );
 };
