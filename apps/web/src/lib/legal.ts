@@ -6,7 +6,7 @@
 export const PRIVACY_VERSION = "2026-11-10";
 
 /** Shown as "Last updated" on every legal page. */
-export const LEGAL_UPDATED = "10 November 2026";
+export const LEGAL_UPDATED = "2 December 2026";
 
 /**
  * The operator's details, used by /legal-notice, /privacy and /terms. Every value

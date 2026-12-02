@@ -59,6 +59,24 @@ Parent conventions in `../../CLAUDE.md` (pnpm-only, Riot policy, etc.) apply.
     out is a row in Account, not an icon by your name, so a stray tap
     can't reach it.
   - `login.tsx` / `verify-otp.tsx` — modal auth routes
+  - **First-launch intro** — `components/firstLaunchIntro.tsx`, an overlay
+    in `_layout.tsx` (not a route): a welcome page (the app icon — read from
+    `assets/images/icon.png`, so a new icon shows up there by itself — what
+    Riftlog is, its three main features, and a thank-you), three pages each
+    showing a real screen (Keep score, Log every match, Track your decks),
+    "More to come" (Matchmode, Sideboard guide, Stats, Tags, Quick log —
+    the website's roadmap, but with Stats moved before Tags, owner's call —
+    and a call for feedback), then Sign in
+    with Home. Keep score has a Detailed / Simple switch that swaps the
+    board shot — a preview only; the mode is chosen at sign-up and on
+    Profile. The copy names no tabs (owner's call). "Next" / "Skip" and on
+    the last page "Sign in" (opens `login`) / "Not now" (the signed-out
+    Home). Shown once per device, only to a signed-out user; a signed-in
+    user never sees it (an update marks it seen). The shots in
+    `assets/images/intro/` are copies of the website's demo-mode
+    screenshots (`apps/web/public/screenshots/*@2x.webp`) — refresh them
+    from there when the screens change. To see it again in a dev build:
+    `EXPO_PUBLIC_SHOW_INTRO=1 pnpm exec expo start --dev-client --clear`.
   - `onboarding.tsx` — first-login handle + display-name step (guarded),
     plus the scoring choice (saved right after `complete_onboarding`,
     non-fatal)
@@ -1337,7 +1355,8 @@ Match **history is never mirrored locally** — read from Postgres on demand —
 don't build a growing on-device history store. Local persistence is bounded to:
 the encrypted auth **session** (LargeSecureStore), the **offline match state**
 (in-progress match + outbox, `lib/localStore.ts`), the one non-sensitive
-"last used sign-in method" key (`lib/authPrefs.ts`), and the **card catalog
+"last used sign-in method" key (`lib/authPrefs.ts`), the "intro seen" key
+(`lib/introPrefs.ts`), and the **card catalog
 cache** (`lib/catalog.ts` — public reference data, one file, replaced
 wholesale when the catalog version moves). Don't add more.
 

@@ -71,10 +71,10 @@ export default function PrivacyPage() {
 
       <h2>Service providers</h2>
       <p>
-        Riftlog uses Vercel (USA) to host this site and count visits, and
+        Riftlog uses Vercel (USA) to host this site and count visits,
         Supabase (Singapore) for sign-in and the database, which is hosted in
-        the EU (Stockholm).
-        Both process data only on my behalf, under data processing agreements
+        the EU (Stockholm), and Resend (USA) to send sign-in codes by email.
+        All three process data only on my behalf, under data processing agreements
         that include the EU&apos;s standard safeguards. Nothing is shared with
         Riot Games.
       </p>
