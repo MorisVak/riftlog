@@ -18,6 +18,7 @@
 //   apps/mobile/assets/images/splash-icon.png        launch screen mark
 //   apps/mobile/assets/images/favicon.png            Expo web favicon
 //   apps/mobile/assets/images/wordmark.png           lettering (trimmed)
+//   apps/web/store-screenshots/android/play-icon.png Google Play listing icon
 //
 // The drawing itself is never changed, only re-grounded and framed: the
 // creature is cut out of its slate ground (flood fill from the edges, edge
@@ -245,6 +246,7 @@ function ico(pngData, size) {
 
 async function main() {
   await mkdir(MOBILE_IMAGES, { recursive: true });
+  await mkdir(path.join(WEB, "store-screenshots/android"), { recursive: true });
 
   const layers = await creatureLayers();
   const android = await androidLayers(layers, 1024);
@@ -272,6 +274,8 @@ async function main() {
     [path.join(MOBILE_IMAGES, "favicon.png"), await rounded(await tile(layers, FULL, 48), 48)],
     // The lettering for the intro's welcome page and sign-in: 48pt @3x.
     [path.join(MOBILE_IMAGES, "wordmark.png"), await wordmark(144)],
+    // Google Play's listing icon: 512 px, full bleed, opaque; Play rounds it.
+    [path.join(WEB, "store-screenshots/android/play-icon.png"), await tile(layers, FULL, 512)],
   ];
 
   for (const [file, data] of outputs) {
