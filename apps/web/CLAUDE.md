@@ -224,8 +224,9 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   painting; the rest share the sky. Copy only claims what the app does.
 - **Icons:** `pnpm --filter @riftlog/web icons` renders the owner's art
   (`assets/brand/`) into the web favicons **and** the mobile app icon,
-  Android adaptive layers (+ a themed silhouette) and splash mark, plus the
-  trimmed wordmark for web and mobile. The drawing isn't changed, only
+  Android adaptive layers (+ a themed silhouette) and splash mark, Google
+  Play's 512 px listing icon (`store-screenshots/android/play-icon.png`),
+  plus the trimmed wordmark for web and mobile. The drawing isn't changed, only
   re-grounded: the creature is cut out of its flat slate ground (which
   didn't fit the app), its body's flat cut fades out, and it sits on an
   indigo radial with a soft periwinkle backlight so the dark body stays
