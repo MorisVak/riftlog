@@ -1,0 +1,319 @@
+// Renders the App Store and Google Play screenshots: each slide is a
+// headline over the painting's sky with the app on a phone, laid out as an
+// HTML page and captured by headless Chrome at the stores' exact sizes.
+//
+//   pnpm --filter @riftlog/web store-screenshots
+//
+// Reads the raw iPhone captures in apps/web/screenshots-raw/ (taken in demo
+// mode, 1290×2796; see apps/web/CLAUDE.md, "Taking the shots") and writes
+//   apps/web/store-screenshots/ios/NN-name.png       1290×2796 (6.9" slot)
+//   apps/web/store-screenshots/android/NN-name.png   1080×1920 (Play: ≤ 2:1)
+//   apps/web/store-screenshots/android/feature-graphic.png   1024×500
+// as opaque PNGs (the stores reject transparency).
+
+import { execFile } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { promisify } from "node:util";
+import sharp from "sharp";
+
+const run = promisify(execFile);
+const WEB = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const RAW = path.join(WEB, "screenshots-raw");
+const OUT = path.join(WEB, "store-screenshots");
+const CHROME =
+  process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+
+const url = (p) => pathToFileURL(p).href;
+const FONT_MEDIUM = url(path.join(WEB, "assets/fonts/SpaceGrotesk_500Medium.ttf"));
+const FONT_BOLD = url(path.join(WEB, "assets/fonts/SpaceGrotesk_700Bold.ttf"));
+const SKY = url(path.join(WEB, "assets/sky.webp"));
+const PAINTING = url(path.join(WEB, "assets/brand/hero-background.jpg"));
+const ICON = url(path.join(WEB, "src/app/icon.png"));
+const WORDMARK = url(path.join(WEB, "assets/wordmark.png"));
+const shot = (name) => url(path.join(RAW, `${name}.png`));
+
+/**
+ * The slides, in store order. `title` lines are separate entries; a part in
+ * *stars* is set in the accent. Copy stays short and plain (owner's style)
+ * and only claims what the app does. `callout` lifts a part of the screen
+ * (`crop`, in the raw capture's px) out, enlarged over the phone, its top at
+ * `top` × the image height. `painting` puts the hero painting behind.
+ */
+const SLIDES = [
+  {
+    name: "keep-score",
+    brand: true,
+    painting: true,
+    title: ["Keep score", "*at the table*"],
+    sub: "One phone between you. Tap how each point was scored.",
+    phones: [{ src: "board" }],
+  },
+  {
+    name: "home",
+    title: ["Your games,", "*at a glance*"],
+    sub: "Your last ten results, matches and decks.",
+    phones: [{ src: "home-v2" }],
+    callout: { src: "home-v2", crop: { x: 45, y: 940, w: 1200, h: 205 }, top: 0.6 },
+  },
+  {
+    name: "match-detail",
+    title: ["See how every", "*game played out*"],
+    sub: "A point-by-point graph for every game.",
+    phones: [{ src: "match-detail" }],
+    callout: { src: "match-detail", crop: { x: 42, y: 1580, w: 1200, h: 575 }, top: 0.58 },
+  },
+  {
+    name: "history",
+    title: ["Every match,", "*kept*"],
+    sub: "Search by opponent, deck or legend.",
+    phones: [{ src: "history" }],
+    callout: { src: "history", crop: { x: 45, y: 532, w: 1200, h: 202 }, top: 0.6 },
+  },
+  {
+    name: "decks",
+    title: ["Your decks,", "*ready to play*"],
+    sub: "Paste a list or a deck code.",
+    phones: [
+      { src: "deck-gallery", x: -0.17, rotate: -7, scale: 0.86, y: 0.03 },
+      { src: "card-sheet", x: 0.19, rotate: 6, scale: 0.86, y: 0.06 },
+    ],
+  },
+  {
+    name: "best-of-three",
+    title: ["Best of one", "*or best of three*"],
+    sub: "Riftlog follows the series between games.",
+    phones: [{ src: "between-games" }],
+  },
+  {
+    name: "free",
+    title: ["Free, fan-made,", "*no ads*"],
+    sub: "Made by a player, for players.",
+    phones: [{ src: "board-landscape", rotate: -90, scale: 0.58, y: -0.05 }],
+    chips: ["Try it as a guest", "Works offline", "Sideways too"],
+  },
+];
+
+/** Layout per store. All sizes in px of the final image. */
+const FORMATS = {
+  ios: {
+    width: 1290,
+    height: 2796,
+    brandTop: 140,
+    titleTop: 250,
+    brandTitleTop: 440,
+    title: 124,
+    sub: 50,
+    phoneTop: 860,
+    brandPhoneTop: 1010,
+    phoneWidth: 1000,
+  },
+  android: {
+    width: 1080,
+    height: 1920,
+    brandTop: 70,
+    titleTop: 130,
+    brandTitleTop: 260,
+    title: 92,
+    sub: 38,
+    phoneTop: 560,
+    brandPhoneTop: 650,
+    phoneWidth: 720,
+  },
+};
+
+function titleHtml(lines) {
+  return lines
+    .map((line) => line.replace(/\*(.+?)\*/g, "<em>$1</em>"))
+    .join("<br>");
+}
+
+function phoneHtml(phone, f, top, count) {
+  const width = f.phoneWidth * (phone.scale ?? 1);
+  const bezel = width * 0.026;
+  const radius = width * 0.15;
+  const left = f.width / 2 + (phone.x ?? 0) * f.width - width / 2;
+  const y = top + (phone.y ?? 0) * f.height;
+  return `<div class="phone" style="left:${left}px;top:${y}px;width:${width}px;padding:${bezel}px;border-radius:${radius}px;transform:rotate(${phone.rotate ?? 0}deg);z-index:${count}">
+    <img src="${shot(phone.src)}" style="border-radius:${radius - bezel}px">
+  </div>`;
+}
+
+function calloutHtml(c, f) {
+  const width = f.width * 0.9;
+  const k = width / c.crop.w;
+  const radius = 34 * k;
+  return `<div class="callout" style="left:${(f.width - width) / 2}px;top:${c.top * f.height}px;width:${width}px;height:${c.crop.h * k}px;border-radius:${radius}px;background-image:url('${shot(c.src)}');background-size:${1290 * k}px auto;background-position:-${c.crop.x * k}px -${c.crop.y * k}px"></div>`;
+}
+
+function slideHtml(slide, f) {
+  const titleTop = slide.brand ? f.brandTitleTop : f.titleTop;
+  const phoneTop = slide.brand ? f.brandPhoneTop : f.phoneTop;
+  const brand = slide.brand
+    ? `<div class="brand" style="top:${f.brandTop}px">
+         <img class="icon" src="${ICON}" style="height:${f.title * 1.45}px">
+         <img src="${WORDMARK}" style="height:${f.title * 0.78}px">
+       </div>`
+    : "";
+  return `<!DOCTYPE html><html><head><style>
+  @font-face { font-family: SG; font-weight: 500; src: url("${FONT_MEDIUM}"); }
+  @font-face { font-family: SG; font-weight: 700; src: url("${FONT_BOLD}"); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: ${f.width}px; height: ${f.height}px; overflow: hidden; }
+  body { position: relative; background: #0d1b2a; font-family: SG, sans-serif; }
+  /* The painting's sky across the top, settling into the app's navy. */
+  .sky { position: absolute; inset: 0 0 auto 0; height: 60%;
+    background: url("${SKY}") center / cover; opacity: 0.5;
+    mask-image: linear-gradient(to bottom, black 20%, rgb(0 0 0 / 0.45) 60%, transparent); }
+  /* The owner's painting behind the first slide, the dragon in view. */
+  .painting { position: absolute; inset: 0 0 auto 0; height: 72%;
+    background: url("${PAINTING}") 18% 30% / auto 100%; opacity: 0.6;
+    mask-image: linear-gradient(to bottom, black 35%, rgb(0 0 0 / 0.5) 70%, transparent); }
+  /* Darker behind the headline, so it reads over the bright sky. */
+  .shade { position: absolute; left: 50%; top: ${titleTop + f.title * 1.1}px;
+    width: ${f.width * 1.25}px; height: ${f.title * 4.4}px; transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, rgb(13 27 42 / ${slide.painting ? 0.9 : 0.78}), rgb(13 27 42 / ${slide.painting ? 0.55 : 0.35}) 70%, transparent); }
+  .callout { position: absolute; z-index: 10; background-repeat: no-repeat;
+    box-shadow: 0 0 0 ${f.width * 0.003}px rgb(166 173 230 / 0.55),
+      0 ${f.width * 0.03}px ${f.width * 0.08}px rgb(0 0 0 / 0.65),
+      0 0 ${f.width * 0.08}px rgb(139 147 217 / 0.35); }
+  /* A periwinkle glow behind the phone, as on the website. */
+  .glow { position: absolute; left: 50%; top: ${phoneTop + f.phoneWidth * 0.9}px;
+    width: ${f.width * 1.3}px; height: ${f.phoneWidth * 1.6}px; transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, rgb(139 147 217 / 0.32), transparent); }
+  .brand { position: absolute; left: 0; right: 0; display: flex; justify-content: center;
+    align-items: center; gap: ${f.title * 0.3}px; }
+  .brand .icon { border-radius: 22%; box-shadow: 0 10px 30px rgb(0 0 0 / 0.35); }
+  .copy { position: absolute; left: 7%; right: 7%; top: ${titleTop}px; text-align: center; }
+  h1 { margin: 0; font-weight: 700; font-size: ${f.title}px; line-height: 1.04;
+    letter-spacing: -0.025em; color: #e4e5f2;
+    text-shadow: 0 2px 30px rgb(13 27 42 / 0.55); }
+  h1 em { font-style: normal; color: #a6ade6; }
+  p { margin: ${f.sub * 0.75}px auto 0; max-width: 92%; font-weight: 500; font-size: ${f.sub}px;
+    line-height: 1.3; color: rgb(228 229 242 / 0.8); text-shadow: 0 1px 20px rgb(13 27 42 / 0.6); }
+  .phone { position: absolute; background: #05070c;
+    box-shadow: 0 0 0 ${f.width * 0.0025}px rgb(166 173 230 / 0.35),
+      0 ${f.width * 0.04}px ${f.width * 0.1}px rgb(0 0 0 / 0.55),
+      0 0 ${f.width * 0.12}px rgb(139 147 217 / 0.22); }
+  .phone img { display: block; width: 100%; aspect-ratio: 1290 / 2796; }
+  .chips { position: absolute; left: 6%; right: 6%; display: flex; flex-wrap: wrap;
+    justify-content: center; gap: ${f.sub * 0.5}px; }
+  .chips span { padding: ${f.sub * 0.45}px ${f.sub * 0.8}px; border-radius: 999px; font-weight: 500;
+    font-size: ${f.sub * 0.9}px; color: #e4e5f2; background: rgb(24 34 58 / 0.85);
+    border: ${f.width * 0.002}px solid rgb(166 173 230 / 0.45); }
+  /* Under a callout the phone steps back, so the lifted part leads. */
+  .under-callout .phone img { filter: brightness(0.55) saturate(0.8); }
+</style></head><body>
+  ${slide.painting ? '<div class="painting"></div>' : '<div class="sky"></div>'}
+  <div class="shade"></div>
+  <div class="glow"></div>
+  ${brand}
+  <div class="copy"><h1>${titleHtml(slide.title)}</h1><p>${slide.sub}</p></div>
+  <div class="${slide.callout ? "under-callout" : ""}">${slide.phones.map((p, i) => phoneHtml(p, f, phoneTop, i + 1)).join("\n")}</div>
+  ${slide.callout ? calloutHtml(slide.callout, f) : ""}
+  ${slide.chips ? `<div class="chips" style="top:${f.height * 0.64}px">${slide.chips.map((c) => `<span>${c}</span>`).join("")}</div>` : ""}
+</body></html>`;
+}
+
+/**
+ * Google Play's feature graphic (1024×500): the painting, the icon and
+ * lettering with one line on the left, the sideways board on the right.
+ * Play may lay its own UI over the edges, so everything keeps clear of them.
+ */
+const FEATURE = { width: 1024, height: 500 };
+
+function featureHtml() {
+  const f = FEATURE;
+  const phoneW = 218;
+  const bezel = phoneW * 0.026;
+  const radius = phoneW * 0.15;
+  return `<!DOCTYPE html><html><head><style>
+  @font-face { font-family: SG; font-weight: 500; src: url("${FONT_MEDIUM}"); }
+  @font-face { font-family: SG; font-weight: 700; src: url("${FONT_BOLD}"); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: ${f.width}px; height: ${f.height}px; overflow: hidden; }
+  body { position: relative; background: #0d1b2a; font-family: SG, sans-serif; }
+  .painting { position: absolute; inset: 0; background: url("${PAINTING}") 30% 35% / cover;
+    opacity: 0.75; }
+  /* Darker on the left, under the words; the painting shows on the right. */
+  .shade { position: absolute; inset: 0;
+    background: linear-gradient(to right, rgb(13 27 42 / 0.88) 0%, rgb(13 27 42 / 0.7) 40%,
+      rgb(13 27 42 / 0.25) 75%, rgb(13 27 42 / 0.35) 100%); }
+  .copy { position: absolute; left: 64px; top: 50%; transform: translateY(-50%); width: 430px; }
+  .brand { display: flex; align-items: center; gap: 22px; }
+  .brand .icon { height: 112px; border-radius: 22%; box-shadow: 0 10px 30px rgb(0 0 0 / 0.45); }
+  .brand .word { height: 58px; }
+  h1 { margin: 26px 0 0; font-weight: 700; font-size: 42px; line-height: 1.08;
+    letter-spacing: -0.02em; color: #e4e5f2; text-shadow: 0 2px 24px rgb(13 27 42 / 0.7); }
+  h1 em { font-style: normal; color: #a6ade6; }
+  .phone { position: absolute; left: ${f.width - 290 - phoneW / 2}px; top: ${f.height / 2 - (phoneW * 2796) / 1290 / 2 - bezel}px;
+    width: ${phoneW}px; padding: ${bezel}px; border-radius: ${radius}px; background: #05070c;
+    transform: rotate(-90deg);
+    box-shadow: 0 0 0 1.5px rgb(166 173 230 / 0.4), 0 24px 60px rgb(0 0 0 / 0.6),
+      0 0 80px rgb(139 147 217 / 0.3); }
+  .phone img { display: block; width: 100%; aspect-ratio: 1290 / 2796; border-radius: ${radius - bezel}px; }
+</style></head><body>
+  <div class="painting"></div>
+  <div class="shade"></div>
+  <div class="copy">
+    <div class="brand"><img class="icon" src="${ICON}"><img class="word" src="${WORDMARK}"></div>
+    <h1>Keep score<br>at the table.<br><em>Keep every match.</em></h1>
+  </div>
+  <div class="phone"><img src="${shot("board-landscape")}"></div>
+</body></html>`;
+}
+
+async function render(html, f, file, tmp) {
+  const page = path.join(tmp, "slide.html");
+  const png = path.join(tmp, "slide.png");
+  await writeFile(page, html);
+  await run(CHROME, [
+    "--headless=new",
+    "--disable-gpu",
+    "--hide-scrollbars",
+    "--force-device-scale-factor=1",
+    "--allow-file-access-from-files",
+    "--run-all-compositor-stages-before-draw",
+    "--virtual-time-budget=5000",
+    `--user-data-dir=${path.join(tmp, "profile")}`,
+    `--window-size=${f.width},${f.height}`,
+    `--screenshot=${png}`,
+    url(page),
+  ]);
+  // Opaque, exactly the store size.
+  await sharp(await readFile(png))
+    .resize(f.width, f.height, { fit: "cover", position: "top" })
+    .flatten({ background: "#0d1b2a" })
+    .png()
+    .toFile(file);
+}
+
+async function main() {
+  const only = process.argv[2];
+  const tmp = await mkdtemp(path.join(os.tmpdir(), "riftlog-store-"));
+  try {
+    for (const [store, f] of Object.entries(FORMATS)) {
+      await mkdir(path.join(OUT, store), { recursive: true });
+      for (const [i, slide] of SLIDES.entries()) {
+        if (only && slide.name !== only) continue;
+        const file = path.join(OUT, store, `${String(i + 1).padStart(2, "0")}-${slide.name}.png`);
+        await render(slideHtml(slide, f), f, file, tmp);
+        console.log(`✓ ${path.relative(WEB, file)}`);
+      }
+    }
+    if (!only || only === "feature") {
+      const file = path.join(OUT, "android", "feature-graphic.png");
+      await render(featureHtml(), FEATURE, file, tmp);
+      console.log(`✓ ${path.relative(WEB, file)}`);
+    }
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
