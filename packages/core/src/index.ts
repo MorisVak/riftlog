@@ -66,6 +66,7 @@ export {
   type CardIssue,
   type CardMatch,
   type Catalog,
+  type CatalogBan,
   type CatalogCard,
   type CatalogIndex,
   type CatalogPrinting,
@@ -73,6 +74,14 @@ export {
   type DeckCheck,
   type ListSection,
 } from './catalog/match';
+export { bannedCardNames, isBannedMatch, isDeckIllegal } from './catalog/legality';
+export {
+  NEEKO_LEGENDS,
+  NEEKO_NAME_KEY,
+  legendRuleIssue,
+  playsNeeko,
+  type LegendRuleIssue,
+} from './decks/neeko';
 export {
   PRINTING_CODE,
   collectorNumber,

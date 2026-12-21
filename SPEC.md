@@ -71,7 +71,7 @@ writing the logic that drives them. Things to know:
 
 2. **Decks are modelled by section.** A `DeckList` holds `legend`,
    `champion`, `main`, `battlefields`, `runes`, `sideboard` (and
-   `additionalLegends`, not in the game yet and hidden while empty) as
+   `additionalLegends`, Neeko's three extra legends, hidden while empty) as
    `CardRef { name, code, count }`. `main` **excludes the chosen-champion
    copy**, matching the text export: 39 + the champion = 40. `code` is null for
    text imports; a deck-code import holds the full printing code (e.g.

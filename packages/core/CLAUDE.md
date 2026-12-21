@@ -41,6 +41,7 @@ So nothing here can assume a specific runtime. Pure TS only.
     │   ├── sections.ts       DeckSection, DECK_TARGETS, sectionTotals, emptyDeckList
     │   ├── domains.ts        DOMAINS, domainFromRuneName, deckDomains
     │   ├── diff.ts           diffDeckLists (per-section card changes), deckCardKey
+    │   ├── neeko.ts          Neeko's additional legends: playsNeeko, legendRuleIssue
     │   ├── deckCode.ts       deck codes: decode / encode / DeckCodeError, deckCodeSetId,
     │   │                     deckCodeCanCarry — the ONLY importer of
     │   │                     @piltoverarchive/riftbound-deck-codes (pinned 1.5.0)
@@ -54,6 +55,7 @@ So nothing here can assume a specific runtime. Pure TS only.
     │   ├── legendArt.ts      LegendArt (profile display preference), parseLegendArt,
     │   │                     legendArtPrinting / legendArtOptions
     │   ├── match.ts          Catalog types, buildCatalogIndex, matchCard, checkDeckList
+    │   ├── legality.ts       banned cards: bannedCardNames, isDeckIllegal, isBannedMatch
     │   ├── deckFromCode.ts   deckListFromCode (sort by type, unknown → unsorted),
     │   │                     resortUnsorted, deckCodeFromList
     │   └── __fixtures__/     catalog-kennen.json (real catalog rows for the Kennen deck)
@@ -92,8 +94,18 @@ A Riftbound decklist is a `DeckList`, by section: `legend`, `champion`,
   named by their code. `resortUnsorted` moves them into place for display
   once the catalog knows the code; the text format writes them under
   `Unsorted:` and the parser reads the codes back, so editing keeps them.
-- `additionalLegends` isn't in the game yet. It exists so an import with extra
-  legend lines loses nothing; UIs hide it while empty.
+- `additionalLegends` are **Neeko's** three extra legends (Neeko - Blending
+  In: "choose 3 different legends in addition to your starting legend").
+  Deck codes carry them; the text format lists them as extra `Legend:` lines,
+  which the parser takes without a warning when the deck plays Neeko.
+  `legendRuleIssue` (`decks/neeko.ts`) says what's off: Neeko without exactly
+  three, extra legends without Neeko (Neeko in the sideboard allows them), or
+  two legends sharing a name. A note, never a blocker.
+- **Banned cards** (`catalog/legality.ts`): `bannedCardNames` /
+  `isDeckIllegal` check every section against `CatalogIndex.bannedCardIds` —
+  the catalog's `bans` (`card_bans`), Standard only, in effect as of the day
+  the index is built (`buildCatalogIndex(catalog, today?)`). A deck with any
+  banned card is illegal; counts never are.
 - Parser diagnostics carry a 1-based `line` (null for deck-level checks) and a
   `section`, so a UI can show each one where it belongs. Errors mean a line
   was dropped; warnings mean it was kept as written.

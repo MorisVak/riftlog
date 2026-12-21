@@ -10,7 +10,7 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.m-mecke.riftlog",
       "usesAppleSignIn": true,
       "infoPlist": {
@@ -20,7 +20,7 @@
     "android": {
       "package": "com.mmecke.riftlog",
       "adaptiveIcon": {
-        "backgroundColor": "#8B93D9",
+        "backgroundColor": "#111633",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"

@@ -111,7 +111,7 @@ function resultFor(winnerId: string | null): Result {
 }
 
 /** Points line "p1–p2" from a game's `scores_at_end` JSON. */
-function scoreLine(scores: GameRow['scores_at_end']): string {
+function scoreLine(scores: GameRow['scores_at_end'] | null): string {
   const s = (scores ?? {}) as Partial<Record<PlayerId, number>>;
   return `${s.p1 ?? 0}${EN_DASH}${s.p2 ?? 0}`;
 }

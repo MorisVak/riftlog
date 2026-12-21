@@ -22,6 +22,7 @@ import {
 import { getLastAuthMethod, type AuthMethod } from '@/lib/authPrefs';
 import { usePageSheetInsets } from '@/lib/pageSheetInsets';
 import { CTA_GLOW } from '@/components/ctaGlow';
+import Wordmark from '@/components/wordmark';
 
 // Icon `color` and placeholderTextColor are props, not classNames, so they take
 // raw values. These mirror the design tokens 1:1 (see tailwind.config.js).
@@ -114,7 +115,8 @@ const Login = () => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View className="mb-8 flex-row justify-end">
+          <View className="mb-8 flex-row items-center justify-between">
+            <Wordmark height={30} label="Riftlog" />
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel="Close"
@@ -126,7 +128,7 @@ const Login = () => {
           </View>
 
           <Text className="font-display-bold text-[28px] tracking-tight text-ink-primary">
-            Sign in to Riftlog
+            Sign in
           </Text>
           <Text className="mb-8 mt-2 text-[15px] leading-5 text-ink-secondary">
             Keep your match history and stats across devices. No account yet?

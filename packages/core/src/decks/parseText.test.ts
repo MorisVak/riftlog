@@ -200,6 +200,22 @@ describe('parseDeckText — warnings', () => {
     ]);
   });
 
+  it('takes three extra legends without a warning when the deck plays Neeko', () => {
+    const { list, diagnostics } = parseDeckText(
+      legal({
+        legend:
+          'Legend:\n1 Kennen, Heart of the Tempest\n1 Rengar, Pridestalker\n1 Jayce, Defender of Tomorrow\n1 Lillia, Bashful Bloom',
+        champion: 'Champion:\n1 Neeko, Blending In',
+      }),
+    );
+    expect(list.additionalLegends.map((c) => c.name)).toEqual([
+      'Rengar, Pridestalker',
+      'Jayce, Defender of Tomorrow',
+      'Lillia, Bashful Bloom',
+    ]);
+    expect(diagnostics.filter((d) => d.code === 'extra_legend')).toEqual([]);
+  });
+
   it('moves a second champion line into the main deck, with a warning', () => {
     const { list, diagnostics } = parseDeckText(
       legal({

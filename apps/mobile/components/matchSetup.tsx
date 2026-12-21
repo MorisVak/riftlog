@@ -30,6 +30,8 @@ import { useAuth } from '@/contexts/authContext';
 import { useProfile } from '@/contexts/profileContext';
 import { toDeckSnapshot, type Deck } from '@/lib/decks';
 import DeckPicker from './deck/deckPicker';
+import { listNames } from './deck/legality';
+import { useBannedCards } from '@/hooks/useDeckLegality';
 import { LegendPortrait } from './deck/cardArt';
 import { LegendSheet, useLegends } from './match/legendPicker';
 import DurationPicker from './durationPicker';
@@ -300,6 +302,7 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
   };
 
   const deckChosen = signedIn && deck !== null;
+  const bannedInDeck = useBannedCards(deckChosen ? deck?.list : null);
   const shownYourLegend = deckChosen ? (deck?.list.legend ?? null) : yourLegend;
   // Required — unless there's no catalog to pick from (first launch offline).
   const legendsAvailable = useLegends().length > 0;
@@ -517,6 +520,20 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
                         defaultDeckId={profile?.defaultDeckId ?? null}
                         preselect
                       />
+                      {bannedInDeck.length > 0 && (
+                        <View
+                          className="mt-2 flex-row items-start gap-2 px-1"
+                          accessible
+                          accessibilityLiveRegion="polite"
+                          accessibilityLabel={`Warning: this deck isn't legal. ${listNames(bannedInDeck)} ${bannedInDeck.length === 1 ? 'is' : 'are'} banned.`}
+                        >
+                          <Icon name="alert-triangle" size={13} className="mt-0.5 text-banned-text" />
+                          <Text className="flex-1 text-[13px] leading-[18px] text-banned-text">
+                            This deck isn&apos;t legal: {listNames(bannedInDeck)}{' '}
+                            {bannedInDeck.length === 1 ? 'is' : 'are'} banned.
+                          </Text>
+                        </View>
+                      )}
                     </View>
                   )}
 

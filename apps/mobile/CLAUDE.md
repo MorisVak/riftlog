@@ -58,10 +58,12 @@ Parent conventions in `../../CLAUDE.md` (pnpm-only, Riot policy, etc.) apply.
     exactly (the picker, the sheet). Deck codes never change. Sign
     out is a row in Account, not an icon by your name, so a stray tap
     can't reach it.
-  - `login.tsx` / `verify-otp.tsx` — modal auth routes
+  - `login.tsx` / `verify-otp.tsx` — modal auth routes (sign-in carries
+    the "RIFTLOG" lettering beside its ✕, over a plain "Sign in")
   - **First-launch intro** — `components/firstLaunchIntro.tsx`, an overlay
     in `_layout.tsx` (not a route): a welcome page (the app icon — read from
-    `assets/images/icon.png`, so a new icon shows up there by itself — what
+    `assets/images/icon.png`, so a new icon shows up there by itself — then
+    "Welcome to" over the lettering (`components/wordmark.tsx`), what
     Riftlog is, its three main features, and a thank-you), three pages each
     showing a real screen (Keep score, Log every match, Track your decks),
     "More to come" (Matchmode, Sideboard guide, Stats, Tags, Quick log —
@@ -88,10 +90,12 @@ Parent conventions in `../../CLAUDE.md` (pnpm-only, Riot policy, etc.) apply.
   `matchContext`)
 - `hooks/` — shared hooks that aren't components (`useScreenIntro`)
 - `assets/` — icons, splash images. The app icon, Android adaptive layers,
-  splash mark and web favicon are **generated** from the wordmark badge by
-  `pnpm --filter @riftlog/web icons` (`apps/web/scripts/generate-icons.mjs`) —
-  regenerate rather than editing the PNGs. A new icon or splash needs a new
-  native build to show on a device.
+  splash mark, web favicon and `wordmark.png` (the lettering, for the
+  intro and sign-in) are **generated** from the owner's art (`apps/web/assets/brand/`: the creature
+  icon and the "RIFTLOG" lettering) by `pnpm --filter @riftlog/web icons`
+  (`apps/web/scripts/generate-icons.mjs`) — regenerate rather than editing
+  the PNGs. A new icon or splash needs a new native build to show on a
+  device (`expo prebuild --platform ios --no-install`, then build).
 
 ## Styling
 
@@ -316,6 +320,22 @@ bracket).
   and the Legal Jibber Jabber statement, verbatim). Small and unobtrusive, but
   visible without opening anything, and always shown. Nowhere else in the app — not on deck screens, the card sheet or
   the import preview.
+- **Banned cards and illegal decks** (Riot's Standard ban list, the
+  catalog's `card_bans`; core `bannedCardNames`): a banned card gets a red
+  "Banned" pill (`components/deck/legality.tsx`) — at the end of its row
+  (after CC, so the pills line up), top-right on
+  its gallery tile, under the legend / champion in the header. A deck with
+  one gets "Illegal": a badge in the deck view's header (no names — the
+  cards carry their own pills), and
+  as a chip beside the domains on its Decks row and in the `DeckPicker`
+  (rows and field). Match setup warns under "Your deck" when the chosen
+  deck is illegal; it doesn't block Start (casual games are fine). Their own
+  `banned` tokens — not `loss` or `cut`. No catalog yet → nothing is called
+  illegal.
+- **Additional legends (Neeko)** are drawn as a row of card tiles (no
+  count badge) in both layouts, as Piltover Archive shows them, under the
+  domain chips; the section also appears when the deck plays Neeko but has
+  fewer than three, with a note (core `legendRuleIssue`) on what's off.
 - **Flags, never color alone:** a card not in the catalog, a code that's a
   different card than its name, or a card of the wrong type for its section
   gets an icon + words on its row ("Not in the card catalog", "Unit in this
@@ -1112,7 +1132,10 @@ Rules that are easy to get wrong:
 - **Legacy placeholder names are normalized.** Matches started with blank name
   fields stored the literal `"Player 1"` / `"Player 2"`; those render as
   `You` / `Opponent` rather than being shown as if they were real names.
-- **Home** (`app/(tabs)/index.tsx`), top to bottom: the brand; the
+- **Home** (`app/(tabs)/index.tsx`) has **no brand header**: you know
+  which app you opened, and the lettering is a drawing, out of place on a
+  working screen (owner, 2026-12-21; it lives on the intro's welcome page
+  and sign-in instead). Top to bottom: the
   **hero** (`components/home/heroCard.tsx`) — "Start a match" on your
   **default deck's** legend art (`CardBackdrop`), the deck named in the
   corner with **Change** beside it (a `DeckPicker` with `renderTrigger`, so

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
+import { SkyBackdrop } from "@/components/SkyBackdrop";
 
 // Display family for UI/headings; mono family for numerals (scores).
 // Mirrors the mobile app's Space Grotesk + IBM Plex Mono pairing.
@@ -67,6 +68,7 @@ export default function RootLayout({
         </noscript>
       </head>
       <body className="flex min-h-full flex-col bg-background text-ink-primary">
+        <SkyBackdrop />
         {children}
         {/* Cookieless page-view counts (see /privacy). */}
         <Analytics />

@@ -4,6 +4,8 @@ import * as Haptics from 'expo-haptics';
 import { deckDomains } from '@riftlog/core';
 import type { Deck } from '@/lib/decks';
 import { DomainChips } from '@/components/deck/domain';
+import { IllegalBadge } from '@/components/deck/legality';
+import { useBannedCards } from '@/hooks/useDeckLegality';
 import Icon from '@/components/icon';
 import { CardBackdrop } from '@/components/deck/cardArt';
 import PressOverlay from '@/components/pressOverlay';
@@ -51,6 +53,7 @@ const DeckRow = ({
   onLongPress?: () => void;
 }) => {
   const domains = deckDomains(deck.list);
+  const illegal = useBannedCards(deck.list).length > 0;
   const shownDate = formatDate(
     date === 'created' ? deck.createdAt : deck.updatedAt,
   );
@@ -92,9 +95,10 @@ const DeckRow = ({
         >
           {deck.list.legend?.name ?? 'No legend'}
         </Text>
-        {domains && (
-          <View className="mt-2">
-            <DomainChips domains={domains} />
+        {(domains || illegal) && (
+          <View className="mt-2 flex-row flex-wrap items-center gap-2">
+            {domains && <DomainChips domains={domains} />}
+            {illegal && <IllegalBadge />}
           </View>
         )}
       </View>
@@ -131,7 +135,7 @@ const DeckRow = ({
           {({ isOpen, close }) => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${deck.name}${deck.list.legend ? `, ${deck.list.legend.name}` : ''}, ${date} ${shownDate}`}
+              accessibilityLabel={`${deck.name}${deck.list.legend ? `, ${deck.list.legend.name}` : ''}${illegal ? ', illegal: has banned cards' : ''}, ${date} ${shownDate}`}
               accessibilityState={selecting ? { selected } : undefined}
               // Selecting: toggle. Otherwise a tap on an open row closes it
               // instead of opening the deck.

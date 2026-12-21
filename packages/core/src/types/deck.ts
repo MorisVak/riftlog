@@ -20,8 +20,10 @@ export type CardRef = {
  * main deck. Anything that displays or counts the main deck adds the champion
  * back — use `sectionTotals` rather than re-deriving it.
  *
- * `additionalLegends` isn't part of the game yet. It exists so an import that
- * lists more than one legend loses nothing; the UI hides it while empty.
+ * `additionalLegends` are the three legends Neeko - Blending In brings
+ * ("choose 3 different legends in addition to your starting legend"). Deck
+ * codes carry them; text exports list them as extra "Legend:" lines. Kept
+ * without Neeko too, so an import loses nothing (`legendRuleIssue` flags it).
  */
 export type DeckList = {
   legend: CardRef | null;

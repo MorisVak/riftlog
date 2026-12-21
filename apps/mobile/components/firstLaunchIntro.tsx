@@ -26,6 +26,7 @@ import * as Haptics from 'expo-haptics';
 import type { ScoringMode } from '@riftlog/core';
 import { CTA_GLOW } from '@/components/ctaGlow';
 import Icon from '@/components/icon';
+import Wordmark from '@/components/wordmark';
 import { SCORING_LABEL } from '@/components/scoringChoice';
 import { glow } from '@/lib/glow';
 import { SCREEN_EASING } from '@/hooks/useScreenIntro';
@@ -142,10 +143,13 @@ const Welcome = () => (
           accessibilityIgnoresInvertColors
         />
       </View>
-      <Text className="mt-6 text-center font-display-bold text-[28px] tracking-tight text-ink-primary">
-        Welcome to Riftlog
-      </Text>
-      <Text className="mt-1.5 text-center text-[15px] leading-5 text-ink-secondary">
+      <View accessible accessibilityRole="header" accessibilityLabel="Welcome to Riftlog" className="mt-6 items-center">
+        <Text className="font-display text-[17px] text-ink-secondary">Welcome to</Text>
+        <View className="mt-2">
+          <Wordmark height={44} />
+        </View>
+      </View>
+      <Text className="mt-3 text-center text-[15px] leading-5 text-ink-secondary">
         Your companion app for Riftbound.
       </Text>
     </View>

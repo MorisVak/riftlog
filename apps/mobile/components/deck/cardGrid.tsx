@@ -4,6 +4,7 @@ import { deckCardKey, type CardRef, type DeckCardChange, type ListSection } from
 import CardArt from '@/components/deck/cardArt';
 import { issueLabel, type CardChange } from '@/components/deck/cardRow';
 import Icon from '@/components/icon';
+import { BannedBadge } from '@/components/deck/legality';
 import { useCardSheet } from '@/contexts/cardSheetContext';
 import { useCardMatch } from '@/hooks/useCardMatch';
 
@@ -28,6 +29,7 @@ const CardGrid = ({
   lead = [],
   changes,
   section,
+  counts = true,
 }: {
   cards: CardRef[];
   /** Tiles placed first, e.g. the chosen champion (`chosen`). */
@@ -35,6 +37,8 @@ const CardGrid = ({
   changes?: DeckCardChange[];
   /** To flag cards of the wrong type. */
   section?: ListSection;
+  /** The "×n" badge; off where every card is a single copy (additional legends). */
+  counts?: boolean;
 }) => {
   const [width, setWidth] = useState(0);
   const tileW = width > 0 ? (width - GAP * (COLUMNS - 1)) / COLUMNS : 0;
@@ -63,7 +67,13 @@ const CardGrid = ({
     >
       {tileW > 0 &&
         tiles.map((t, i) => (
-          <CardTile key={`${t.card.name}-${i}`} tile={t} width={tileW} section={section} />
+          <CardTile
+            key={`${t.card.name}-${i}`}
+            tile={t}
+            width={tileW}
+            section={section}
+            count={counts}
+          />
         ))}
     </View>
   );
@@ -73,13 +83,15 @@ const CardTile = ({
   tile,
   width,
   section,
+  count,
 }: {
   tile: Tile;
   width: number;
   section?: ListSection;
+  count: boolean;
 }) => {
   const { card, chosen = false, change } = tile;
-  const { issue } = useCardMatch(card, section);
+  const { issue, banned } = useCardMatch(card, section);
   const { openCard } = useCardSheet();
   const up = change !== undefined && change.after > change.before;
   const removed = change !== undefined && change.after === 0;
@@ -100,7 +112,7 @@ const CardTile = ({
       onPress={() => openCard(card)}
       accessibilityLabel={`${card.count} ${card.name}${chosen ? ', chosen champion' : ''}${
         label ? `, ${label.replace('−', 'minus ')}` : ''
-      }${issue ? `, ${issueLabel(issue)}` : ''}`}
+      }${banned ? ', banned' : ''}${issue ? `, ${issueLabel(issue)}` : ''}`}
       style={{ width, opacity: removed ? 0.55 : 1 }}
       // self-start: keep the tile's own height in a wrapping row, so badges
       // sit on a landscape (shorter) card rather than below it.
@@ -114,20 +126,28 @@ const CardTile = ({
           <Text className="font-display text-[10px] text-ink-primary">Check</Text>
         </View>
       )}
+      {/* Banned, top-right over the art, as on Piltover Archive. */}
+      {banned && (
+        <View className="absolute right-1.5 top-1.5">
+          <BannedBadge />
+        </View>
+      )}
       {/* ×n, bottom-right over the art, as on Piltover Archive. */}
-      <View
-        className={`absolute bottom-1.5 right-1.5 rounded-md px-1.5 py-0.5 ${
-          change ? (up ? 'bg-added-tint' : 'bg-cut-tint') : 'bg-background/80'
-        }`}
-      >
-        <Text
-          className={`font-mono-medium text-[12px] ${
-            change ? (up ? 'text-added' : 'text-cut') : 'text-ink-primary'
-          } ${removed ? 'line-through' : ''}`}
+      {count && (
+        <View
+          className={`absolute bottom-1.5 right-1.5 rounded-md px-1.5 py-0.5 ${
+            change ? (up ? 'bg-added-tint' : 'bg-cut-tint') : 'bg-background/80'
+          }`}
         >
-          ×{card.count}
-        </Text>
-      </View>
+          <Text
+            className={`font-mono-medium text-[12px] ${
+              change ? (up ? 'text-added' : 'text-cut') : 'text-ink-primary'
+            } ${removed ? 'line-through' : ''}`}
+          >
+            ×{card.count}
+          </Text>
+        </View>
+      )}
       {(chosen || label) && (
         <View className="absolute left-1.5 top-1.5 flex-row gap-1">
           {chosen && (

@@ -18,9 +18,9 @@ const PAGE = 1000; // PostgREST's default row cap per request
 /**
  * Bump when the columns fetched below change, so a cache written by an older
  * app (without the new column) counts as missing and is refetched once.
- * 2: printings gained `rarity`. 3: cards gained `tags`.
+ * 2: printings gained `rarity`. 3: cards gained `tags`. 4: `bans` (card_bans).
  */
-const CACHE_FORMAT = 3;
+const CACHE_FORMAT = 4;
 
 /** The cached catalog, or null if there is none (or it's unreadable). */
 export async function readCachedCatalog(): Promise<Catalog | null> {
@@ -72,7 +72,7 @@ async function fetchAll<T>(
 
 /** Downloads the whole catalog — only the columns the app reads. */
 async function fetchCatalog(version: number): Promise<Catalog> {
-  const [sets, cards, printings] = await Promise.all([
+  const [sets, cards, printings, bans] = await Promise.all([
     fetchAll((from, to) =>
       supabase
         .from('sets')
@@ -96,8 +96,21 @@ async function fetchCatalog(version: number): Promise<Catalog> {
         .order('code')
         .range(from, to),
     ),
+    fetchAll((from, to) =>
+      supabase
+        .from('card_bans')
+        .select('card_id, format, effective_on')
+        .order('id')
+        .range(from, to),
+    ),
   ]);
-  return { version, sets, cards, printings };
+  return {
+    version,
+    sets,
+    cards,
+    printings,
+    bans: bans.map((b) => ({ ...b, format: b.format === '2v2' ? '2v2' : 'standard' })),
+  };
 }
 
 /**
