@@ -210,6 +210,18 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   of the board, and fades out (0.35 s) — no frozen frame. `LoopVideo` plays
   only while on screen, never with reduced motion (the poster still stands
   in). Only the face-off is a clip.
+- **Store screenshots:** `pnpm --filter @riftlog/web store-screenshots`
+  (`scripts/store-screenshots.mjs`) lays each slide out as HTML (headline +
+  subline over the painting's sky, the app on a phone, sometimes a part of
+  the screen lifted out enlarged) and captures it with headless Chrome:
+  `store-screenshots/ios/` 1290×2796 (App Store 6.9") and `android/`
+  1080×1920 (Play), opaque PNGs, plus Play's feature graphic
+  (`android/feature-graphic.png`, 1024×500: the painting, icon, lettering,
+  one line and the sideways board; `pnpm store-screenshots feature` renders
+  only it). Slides, copy and crops are the `SLIDES`
+  list; it reads `screenshots-raw/` (`home-v2` is Home as it is now, with
+  no brand header). Slide 1 carries the icon + lettering over the
+  painting; the rest share the sky. Copy only claims what the app does.
 - **Icons:** `pnpm --filter @riftlog/web icons` renders the owner's art
   (`assets/brand/`) into the web favicons **and** the mobile app icon,
   Android adaptive layers (+ a themed silhouette) and splash mark, plus the
