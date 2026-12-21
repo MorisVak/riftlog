@@ -92,6 +92,16 @@ module.exports = {
           tint: '#3A3017',
         },
 
+        // A banned card and an illegal deck (Riot's ban list): the "Banned"
+        // pill on a card, the "Illegal" badge on a deck. Its own family — red
+        // elsewhere means a loss (result) or a cut card (deck changes). Always
+        // with an icon and the word, never color alone.
+        banned: {
+          DEFAULT: '#F05252',
+          text: '#FF8A8A',
+          tint: '#3D1416',
+        },
+
         // The foil sheen on rare-and-better card art (`components/deck/foil.tsx`
         // mirrors these as gradient stops). Decorative only: rarity is also
         // named in the card sheet's rarity chip.

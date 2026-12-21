@@ -52,11 +52,20 @@ export type CatalogPrinting = {
   status: 'spoiler' | 'released';
 };
 
+/** A banned card (`card_bans`): per format, from a date (ISO `YYYY-MM-DD`). */
+export type CatalogBan = {
+  card_id: string;
+  format: 'standard' | '2v2';
+  effective_on: string;
+};
+
 export type Catalog = {
   version: number;
   sets: CatalogSet[];
   cards: CatalogCard[];
   printings: CatalogPrinting[];
+  /** Riot's ban lists. Optional: catalogs cached before bans existed have none. */
+  bans?: CatalogBan[];
 };
 
 export type CatalogIndex = {
@@ -75,6 +84,11 @@ export type CatalogIndex = {
   basePrinting: Map<string, CatalogPrinting>;
   /** Every printing of each card, by card id, in catalog order. */
   printingsByCard: Map<string, CatalogPrinting[]>;
+  /**
+   * Cards banned in Standard (the format matches are played in) as of the
+   * day the index was built. A ban announced ahead counts from its date.
+   */
+  bannedCardIds: Set<string>;
 };
 
 const looseKey = (key: string) => key.replace(/'/g, '');
@@ -91,7 +105,14 @@ function looseIndex(cards: CatalogCard[]): Map<string, CatalogCard> {
   return out;
 }
 
-export function buildCatalogIndex(catalog: Catalog): CatalogIndex {
+/**
+ * `today` (ISO `YYYY-MM-DD`, UTC) decides which bans are in effect; it
+ * defaults to the current date.
+ */
+export function buildCatalogIndex(
+  catalog: Catalog,
+  today: string = new Date().toISOString().slice(0, 10),
+): CatalogIndex {
   const released = new Map(catalog.sets.map((s) => [s.code, s.released_on]));
   const byCard = new Map<string, CatalogPrinting[]>();
   for (const p of catalog.printings) {
@@ -115,6 +136,11 @@ export function buildCatalogIndex(catalog: Catalog): CatalogIndex {
     printingByCode: new Map(catalog.printings.map((p) => [p.code, p])),
     basePrinting,
     printingsByCard: byCard,
+    bannedCardIds: new Set(
+      (catalog.bans ?? [])
+        .filter((b) => b.format === 'standard' && b.effective_on <= today)
+        .map((b) => b.card_id),
+    ),
   };
 }
 

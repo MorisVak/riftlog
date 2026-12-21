@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { CardIssue, CardMatch, CardRef, ListSection } from '@riftlog/core';
 import CardArt from '@/components/deck/cardArt';
 import Icon from '@/components/icon';
+import { BannedBadge } from '@/components/deck/legality';
 import { useCardSheet } from '@/contexts/cardSheetContext';
 import { useCardMatch } from '@/hooks/useCardMatch';
 
@@ -56,7 +57,7 @@ const changeLabel = ({ before, after }: CardChange): string =>
 const CardRow = ({ card, chosen = false, divider = true, change, section }: CardRowProps) => {
   const up = change !== undefined && change.after > change.before;
   const removed = change !== undefined && change.after === 0;
-  const { match, issue } = useCardMatch(card, section);
+  const { match, issue, banned } = useCardMatch(card, section);
   const { openCard } = useCardSheet();
   const subline = issue ? issueLabel(issue) : typeLine(match);
   return (
@@ -70,7 +71,7 @@ const CardRow = ({ card, chosen = false, divider = true, change, section }: Card
             ? `, removed (was ${change.before})`
             : `, ${changeLabel(change).replace('−', 'minus ')}`
           : ''
-      }${subline ? `, ${subline}` : ''}`}
+      }${banned ? ', banned' : ''}${subline ? `, ${subline}` : ''}`}
       // A changed row is an inset pill in its change color — rounded and
       // inside the section's padding, so it never meets the card's own rounded
       // edges; it drops the hairline (the pill separates itself).
@@ -134,6 +135,8 @@ const CardRow = ({ card, chosen = false, divider = true, change, section }: Card
           {changeLabel(change)}
         </Text>
       ) : null}
+      {/* Last, so it lines up down the list whatever sits before it (CC, +n). */}
+      {banned && <BannedBadge />}
     </Pressable>
   );
 };

@@ -1,5 +1,7 @@
 import { PRINTING_CODE } from '../catalog/printingCode';
 import type { CardRef, DeckList } from '../types/deck';
+import { NEEKO_LEGENDS, NEEKO_NAME_KEY } from './neeko';
+import { normalizeCardName } from '../catalog/names';
 import {
   DECK_TARGETS,
   emptyDeckList,
@@ -218,9 +220,13 @@ export function parseDeckText(input: string): ParsedDeck {
   list.sideboard = entries.sideboard.map((e) => e.card);
   if (unsorted.length) list.unsorted = unsorted.map((e) => e.card);
 
-  // Legend: the first is the deck's legend. More than one isn't part of the
-  // game yet — keep them rather than silently dropping what was pasted.
+  // Legend: the first is the deck's legend; more are additional legends,
+  // which Neeko brings (three of them). Without Neeko they're kept anyway
+  // rather than silently dropping what was pasted, with a warning.
   const [legend, ...extraLegends] = entries.legend;
+  const neeko = [...entries.champion, ...entries.main, ...entries.sideboard].some(
+    (e) => normalizeCardName(e.card.name) === NEEKO_NAME_KEY,
+  );
   if (legend) {
     list.legend = legend.card;
     if (legend.card.count > 1) {
@@ -233,16 +239,19 @@ export function parseDeckText(input: string): ParsedDeck {
       });
     }
   }
-  for (const extra of extraLegends) {
+  extraLegends.forEach((extra, i) => {
     list.additionalLegends.push(extra.card);
+    if (neeko && i < NEEKO_LEGENDS) return;
     diagnostics.push({
       line: extra.line,
       section: 'legend',
       severity: 'warning',
       code: 'extra_legend',
-      message: 'A deck has one legend. This one was kept as an additional legend.',
+      message: neeko
+        ? 'Neeko adds three legends. This one was kept as an additional legend.'
+        : 'A deck has one legend unless it plays Neeko. This one was kept as an additional legend.',
     });
-  }
+  });
 
   // Champion: the first is the chosen champion. Any other champion line is a
   // regular main-deck card — it's put there so nothing pasted is lost.

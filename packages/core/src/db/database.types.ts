@@ -13,7 +13,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.17"
+    PostgrestVersion: "17.1"
   }
   graphql_public: {
     Tables: {
@@ -42,6 +42,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      card_bans: {
+        Row: {
+          card_id: string
+          created_at: string
+          effective_on: string
+          format: string
+          id: string
+          source_note: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          created_at?: string
+          effective_on: string
+          format?: string
+          id?: string
+          source_note?: string | null
+          updated_at?: string
+        }
+        Update: {
+          card_id?: string
+          created_at?: string
+          effective_on?: string
+          format?: string
+          id?: string
+          source_note?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_bans_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       card_errata: {
         Row: {
           card_id: string
@@ -56,6 +95,7 @@ export type Database = {
           status: Database["public"]["Enums"]["catalog_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           card_id: string
           created_at?: string
@@ -116,6 +156,7 @@ export type Database = {
           updated_at: string
           variant: string
         }
+        ComputedFields: never
         Insert: {
           alt_art?: boolean
           artist?: string | null
@@ -198,6 +239,7 @@ export type Database = {
           type: Database["public"]["Enums"]["card_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_text?: string
@@ -241,6 +283,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -257,6 +300,7 @@ export type Database = {
           updated_at: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           id?: boolean
           updated_at?: string
@@ -277,8 +321,9 @@ export type Database = {
           note: string | null
           riftcodex_id: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           field: string
@@ -286,7 +331,7 @@ export type Database = {
           note?: string | null
           riftcodex_id: string
           updated_at?: string
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           created_at?: string
@@ -295,7 +340,7 @@ export type Database = {
           note?: string | null
           riftcodex_id?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -303,6 +348,7 @@ export type Database = {
         Row: {
           created_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
         }
@@ -320,6 +366,7 @@ export type Database = {
           name: string
           read_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -343,21 +390,22 @@ export type Database = {
           created_at: string
           deck_id: string
           id: string
-          list: Json
+          list: NonNullable<Json>
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deck_id: string
           id?: string
-          list: Json
+          list: NonNullable<Json>
           owner_id: string
         }
         Update: {
           created_at?: string
           deck_id?: string
           id?: string
-          list?: Json
+          list?: NonNullable<Json>
           owner_id?: string
         }
         Relationships: [
@@ -382,6 +430,7 @@ export type Database = {
           source_code: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           created_at?: string
@@ -422,6 +471,7 @@ export type Database = {
           id: string
           read_at: string | null
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -443,6 +493,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -458,6 +509,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -472,25 +524,26 @@ export type Database = {
         Row: {
           created_at: string
           ended_at: string | null
-          events: Json
+          events: NonNullable<Json>
           game_index: number
           id: string
           match_id: string
           notes: string | null
-          scores_at_end: Json
+          scores_at_end: NonNullable<Json>
           started_at: string
           user_id: string
           winner_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           ended_at?: string | null
-          events?: Json
+          events?: NonNullable<Json>
           game_index: number
           id: string
           match_id: string
           notes?: string | null
-          scores_at_end: Json
+          scores_at_end: NonNullable<Json>
           started_at: string
           user_id?: string
           winner_id?: string | null
@@ -498,12 +551,12 @@ export type Database = {
         Update: {
           created_at?: string
           ended_at?: string | null
-          events?: Json
+          events?: NonNullable<Json>
           game_index?: number
           id?: string
           match_id?: string
           notes?: string | null
-          scores_at_end?: Json
+          scores_at_end?: NonNullable<Json>
           started_at?: string
           user_id?: string
           winner_id?: string | null
@@ -529,12 +582,13 @@ export type Database = {
           host_user_id: string | null
           id: string
           notes: string | null
-          players: Json
+          players: NonNullable<Json>
           started_at: string
           time_limit_seconds: number | null
           user_id: string
           winner_id: string | null
         }
+        ComputedFields: never
         Insert: {
           best_of: number
           clock_paused_ms?: number
@@ -545,7 +599,7 @@ export type Database = {
           host_user_id?: string | null
           id: string
           notes?: string | null
-          players: Json
+          players: NonNullable<Json>
           started_at: string
           time_limit_seconds?: number | null
           user_id?: string
@@ -561,7 +615,7 @@ export type Database = {
           host_user_id?: string | null
           id?: string
           notes?: string | null
-          players?: Json
+          players?: NonNullable<Json>
           started_at?: string
           time_limit_seconds?: number | null
           user_id?: string
@@ -583,19 +637,20 @@ export type Database = {
           default_deck_id: string | null
           display_name: string
           id: string
-          legend_art: Json
+          legend_art: NonNullable<Json>
           onboarded_at: string | null
           scoring_mode: string
           updated_at: string
           username: string
           username_changed_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           default_deck_id?: string | null
           display_name: string
           id: string
-          legend_art?: Json
+          legend_art?: NonNullable<Json>
           onboarded_at?: string | null
           scoring_mode?: string
           updated_at?: string
@@ -607,7 +662,7 @@ export type Database = {
           default_deck_id?: string | null
           display_name?: string
           id?: string
-          legend_art?: Json
+          legend_art?: NonNullable<Json>
           onboarded_at?: string | null
           scoring_mode?: string
           updated_at?: string
@@ -628,6 +683,7 @@ export type Database = {
         Row: {
           name: string
         }
+        ComputedFields: never
         Insert: {
           name: string
         }
@@ -648,6 +704,7 @@ export type Database = {
           status: Database["public"]["Enums"]["catalog_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -678,6 +735,7 @@ export type Database = {
           email: string
           privacy_version: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -694,6 +752,7 @@ export type Database = {
         Row: {
           created_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
         }
@@ -707,7 +766,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      bump_catalog_version: { Args: never; Returns: undefined }
+      bump_catalog_version: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       claim_username: { Args: { p_username: string }; Returns: string }
       complete_onboarding: {
         Args: { p_display_name: string; p_username: string }
@@ -725,13 +787,19 @@ export type Database = {
       delete_deck: { Args: { p_deck_id: string }; Returns: undefined }
       delete_decks: { Args: { p_deck_ids: string[] }; Returns: number }
       delete_feedback: { Args: { p_ids: string[] }; Returns: number }
-      delete_my_account: { Args: never; Returns: undefined }
-      feedback_unread_count: { Args: never; Returns: number }
+      delete_my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      feedback_unread_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       insert_seed_profile: {
         Args: { p_display_name: string; p_uid: string }
         Returns: undefined
       }
-      is_catalog_admin: { Args: never; Returns: boolean }
+      is_catalog_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_deck_list: { Args: { p_list: Json }; Returns: boolean }
       is_feedback_admin: { Args: { p_uid: string }; Returns: boolean }
       is_name_reserved: { Args: { p_name: string }; Returns: boolean }
@@ -741,7 +809,7 @@ export type Database = {
         Returns: string
       }
       list_feedback: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           body: string
           created_at: string
@@ -750,7 +818,7 @@ export type Database = {
           read_at: string
         }[]
       }
-      require_account: { Args: never; Returns: string }
+      require_account: { Args: Record<PropertyKey, never>; Returns: string }
       seed_display_name: {
         Args: { p_email: string; p_meta: Json }
         Returns: string

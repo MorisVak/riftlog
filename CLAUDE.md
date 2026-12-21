@@ -281,6 +281,13 @@ place (the card id is kept).
 `current_text`, set `manually_edited = true` so imports keep your wording,
 and add a `card_errata` row (`card_id`, `previous_text`, `new_text`,
 `effective_on`, `source_note`). The app doesn't show errata yet.
+**Banned cards** live in `card_bans` (per format, with `effective_on`),
+seeded with Riot's lists as of 2026-11-23 (Rules Hub, "Constructed Format
+Legality"). The app marks banned cards and calls a deck with one "Illegal"
+(Standard only), and setup warns when such a deck is chosen. **A new ban
+wave** (Riot posts them on playriftbound.com): add a row per card in the
+dashboard (steps in `supabase/CLAUDE.md`); nothing else, no app update.
+
 
 **Editing any imported row by hand:** set `manually_edited = true` on it, or
 the next import puts Riftcodex's value back. Prefer `overrides.json` for

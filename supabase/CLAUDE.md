@@ -320,6 +320,17 @@ publishable key, and card art from our own bucket.
   landscape), `riftcodex_id` (unique — Riftcodex's `riftbound_id` is not).
 - **`card_errata`** — `card_id`, previous / new text, `effective_on`,
   `source_note`. **Empty; nothing writes it yet.**
+- **`card_bans`** — Riot's ban lists: `card_id`, `format` (`standard` |
+  `2v2`), `effective_on`, `source_note`; one row per card and format. The
+  app marks a card "Banned" and a deck holding one "Illegal" (Standard only,
+  from `effective_on`, so a ban announced ahead can go in early). Seeded with
+  Riot's Rules Hub lists as of 2026-11-23 (22 Standard; 2v2 = those plus
+  Master Yi - Wuju Bladesman). The importer never touches it. **A new ban
+  wave:** Table Editor → `card_bans` → insert a row per card (the card's
+  `id` from `cards`, `format`, `effective_on`, a `source_note` naming the
+  announcement) — for 2v2 too. A lifted ban: delete its row. The catalog
+  version moves by itself; apps pick it up on their next check. No
+  `source` / `manually_edited` / `status` columns — it's hand-kept only.
 - Every row above has `source` (`riftcodex | manual | riot`),
   `manually_edited` (**imports never overwrite a row where it's true**) and
   `status` (`spoiler | released`).

@@ -15,6 +15,8 @@ import { deckDomains, splitCardName } from '@riftlog/core';
 import type { Deck } from '@/lib/decks';
 import { myDecksCache, useMyDecks } from '@/lib/sessionCache';
 import { DomainChips } from '@/components/deck/domain';
+import { IllegalBadge } from '@/components/deck/legality';
+import { useBannedCards } from '@/hooks/useDeckLegality';
 import Icon from '@/components/icon';
 import { CardBackdrop } from '@/components/deck/cardArt';
 import PressOverlay from '@/components/pressOverlay';
@@ -148,6 +150,8 @@ const DeckPicker = ({
     setOpen(true);
   };
 
+  const valueIllegal = useBannedCards(value?.list).length > 0;
+
   const pickLegend = (name: string | null) => {
     Haptics.selectionAsync();
     setLegend(name);
@@ -161,19 +165,22 @@ const DeckPicker = ({
       ) : (
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={`${title}: ${value ? value.name : noneLabel}`}
+          accessibilityLabel={`${title}: ${value ? value.name : noneLabel}${valueIllegal ? ', illegal' : ''}`}
           onPress={openSheet}
           // TouchableOpacity dims everything, the legend art included.
           className="relative min-h-[52px] flex-row items-center gap-3 overflow-hidden rounded-xl border border-border bg-elevated px-4 py-3"
         >
           {value?.list.legend && <CardBackdrop card={value.list.legend} fill="elevated" />}
           <View className="flex-1">
-            <Text
-              className={`text-base ${value ? 'font-display text-ink-primary' : 'text-ink-secondary'}`}
-              numberOfLines={1}
-            >
-              {value ? value.name : noneLabel}
-            </Text>
+            <View className="flex-row items-center gap-2">
+              <Text
+                className={`flex-shrink text-base ${value ? 'font-display text-ink-primary' : 'text-ink-secondary'}`}
+                numberOfLines={1}
+              >
+                {value ? value.name : noneLabel}
+              </Text>
+              {valueIllegal && <IllegalBadge />}
+            </View>
             {value?.list.legend && (
               <Text className="mt-0.5 text-[13px] text-ink-secondary" numberOfLines={1}>
                 {value.list.legend.name}
@@ -392,6 +399,7 @@ const DeckOption = ({
   onPress: () => void;
 }) => {
   const domains = deckDomains(deck.list);
+  const illegal = useBannedCards(deck.list).length > 0;
   // Built once, outside the press callback: a press then redraws only
   // the overlay, not the art and text (that made taps lag).
   const content = (
@@ -416,9 +424,10 @@ const DeckOption = ({
             {deck.list.legend.name}
           </Text>
         )}
-        {domains && (
-          <View className="mt-2">
-            <DomainChips domains={domains} />
+        {(domains || illegal) && (
+          <View className="mt-2 flex-row flex-wrap items-center gap-2">
+            {domains && <DomainChips domains={domains} />}
+            {illegal && <IllegalBadge />}
           </View>
         )}
       </View>
@@ -436,7 +445,7 @@ const DeckOption = ({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${deck.name}${deck.list.legend ? `, ${deck.list.legend.name}` : ''}${isDefault ? ', default deck' : ''}`}
+      accessibilityLabel={`${deck.name}${deck.list.legend ? `, ${deck.list.legend.name}` : ''}${isDefault ? ', default deck' : ''}${illegal ? ', illegal: has banned cards' : ''}`}
       onPress={onPress}
       // The legend art is the backdrop, so the fill stays `bg-surface` (a
       // tinted fill would show a seam where the art fades in) — selection is

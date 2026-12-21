@@ -320,6 +320,22 @@ bracket).
   different card than its name, or a card of the wrong type for its section
   gets an icon + words on its row ("Not in the card catalog", "Unit in this
   section") or a "Check" badge on its tile, and the deck gets a summary line.
+- **Banned cards and illegal decks** (Riot's Standard ban list, the
+  catalog's `card_bans`; core `bannedCardNames`): a banned card gets a red
+  "Banned" pill (`components/deck/legality.tsx`) — at the end of its row
+  (after CC, so the pills line up), top-right on
+  its gallery tile, under the legend / champion in the header. A deck with
+  one gets "Illegal": a badge in the deck view's header (no names — the
+  cards carry their own pills), and
+  as a chip beside the domains on its Decks row and in the `DeckPicker`
+  (rows and field). Match setup warns under "Your deck" when the chosen
+  deck is illegal; it doesn't block Start (casual games are fine). Their own
+  `banned` tokens — not `loss` or `cut`. No catalog yet → nothing is called
+  illegal.
+- **Additional legends (Neeko)** are drawn as a row of card tiles (no
+  count badge) in both layouts, as Piltover Archive shows them, under the
+  domain chips; the section also appears when the deck plays Neeko but has
+  fewer than three, with a note (core `legendRuleIssue`) on what's off.
   Sections still come from the text export's headers; there's no "Unsorted"
   section.
 - **Card art in the app is rendered here only**; the website shows it in pre-rendered screenshots and clips (allowed since 2026-11-05), never by loading images itself.

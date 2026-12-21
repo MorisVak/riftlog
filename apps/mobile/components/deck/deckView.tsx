@@ -5,6 +5,8 @@ import Icon from '@/components/icon';
 import {
   DECK_TARGETS,
   deckDomains,
+  legendRuleIssue,
+  NEEKO_LEGENDS,
   resortUnsorted,
   sectionTotals,
   splitCardName,
@@ -13,8 +15,11 @@ import {
   type DeckList,
   type DeckSection as SectionName,
   type DeckSectionDiff,
+  type LegendRuleIssue,
   type ListSection,
 } from '@riftlog/core';
+import { BannedBadge, IllegalBadge, listNames } from '@/components/deck/legality';
+import { useBannedCards } from '@/hooks/useDeckLegality';
 import CardArt from '@/components/deck/cardArt';
 import DeckCheckNote from '@/components/deck/deckCheckNote';
 import { useCardSheet } from '@/contexts/cardSheetContext';
@@ -80,6 +85,8 @@ const DeckView = ({
     );
   const totals = sectionTotals(list);
   const domains = deckDomains(list);
+  const banned = useBannedCards(list);
+  const legendIssue = legendRuleIssue(list);
   // undefined (no annotation) unless Show changes is on.
   const changesFor = (s: SectionName | 'unsorted'): DeckCardChange[] | undefined =>
     changes ? (changes.find((d) => d.section === s)?.changes ?? []) : undefined;
@@ -99,6 +106,18 @@ const DeckView = ({
         </Text>
       )}
 
+      {/* Riot's ban list: the deck can't be played in Standard. The banned
+          cards carry their own pill below; names up here were clutter. */}
+      {banned.length > 0 && (
+        <View
+          className="mt-3"
+          accessible
+          accessibilityLabel={`Illegal deck: ${listNames(banned)} ${banned.length === 1 ? 'is' : 'are'} banned`}
+        >
+          <IllegalBadge size="md" />
+        </View>
+      )}
+
       <View className="mt-4 flex-row gap-3">
         <IdentityCard label="Legend" card={list.legend} isNew={legendChanged} section="legend" />
         <IdentityCard label="Chosen champion" card={list.champion} section="champion" />
@@ -115,13 +134,23 @@ const DeckView = ({
         </View>
       )}
 
-      {/* Not in the game yet; only shown if an import actually had one. */}
-      {list.additionalLegends.length > 0 && (
+      {/* Neeko's three extra legends, as cards in a row (as Piltover
+          Archive shows them) in both layouts. Shown with Neeko in the deck
+          even before any are chosen, so it's clear where they go. */}
+      {(list.additionalLegends.length > 0 || legendIssue) && (
         <DeckSection
           title="Additional legends"
-          count={list.additionalLegends.length}
+          count={list.additionalLegends.reduce((n, c) => n + c.count, 0)}
+          target={NEEKO_LEGENDS}
         >
-          <CardList cards={list.additionalLegends} section="additionalLegends" />
+          {legendIssue && <LegendIssueNote issue={legendIssue} />}
+          {list.additionalLegends.length > 0 && (
+            <CardGrid
+              cards={list.additionalLegends}
+              section="additionalLegends"
+              counts={false}
+            />
+          )}
         </DeckSection>
       )}
 
@@ -240,6 +269,29 @@ const DeckView = ({
   );
 };
 
+/** What's off with Neeko's legends, in words. */
+const legendIssueText = (issue: LegendRuleIssue): string => {
+  switch (issue.kind) {
+    case 'neeko_needs_legends':
+      return issue.chosen === 0
+        ? 'Neeko brings three more legends. Add them as lines under “Legend:” when you edit the list.'
+        : `Neeko brings three more legends; this deck has ${issue.chosen}.`;
+    case 'legends_without_neeko':
+      return 'Only a deck with Neeko can have more than one legend.';
+    case 'legends_repeat':
+      return 'Neeko’s legends must all have different names.';
+  }
+};
+
+const LegendIssueNote = ({ issue }: { issue: LegendRuleIssue }) => (
+  <View className="flex-row items-start gap-2 pb-2 pt-1">
+    <Icon name="alert-triangle" size={12} className="mt-0.5 text-ink-primary" />
+    <Text className="flex-1 text-[13px] leading-[18px] text-ink-primary">
+      {legendIssueText(issue)}
+    </Text>
+  </View>
+);
+
 /** List / Gallery: two icon buttons as one segmented control. */
 const LayoutSwitch = ({
   value,
@@ -300,7 +352,10 @@ const IdentityCard = ({
   section: SectionName;
 }) => {
   const { head, title } = splitCardName(card?.name ?? '');
-  const { issue } = useCardMatch(card ?? { name: '', code: null }, card ? section : undefined);
+  const { issue, banned } = useCardMatch(
+    card ?? { name: '', code: null },
+    card ? section : undefined,
+  );
   const { openCard } = useCardSheet();
 
   return (
@@ -309,7 +364,9 @@ const IdentityCard = ({
       onPress={() => card && openCard(card)}
       accessibilityRole={card ? 'button' : undefined}
       accessibilityLabel={
-        card ? `${label}: ${card.name}${issue ? `, ${issueLabel(issue)}` : ''}` : `${label}: none`
+        card
+          ? `${label}: ${card.name}${banned ? ', banned' : ''}${issue ? `, ${issueLabel(issue)}` : ''}`
+          : `${label}: none`
       }
       accessibilityHint={card ? "Shows the card's details" : undefined}
       className="flex-1 flex-row items-center gap-3 rounded-2xl border border-border bg-surface p-3 active:opacity-70"
@@ -347,6 +404,11 @@ const IdentityCard = ({
           </>
         ) : (
           <Text className="mt-1 text-[13px] text-ink-tertiary">None</Text>
+        )}
+        {banned && (
+          <View className="mt-1.5">
+            <BannedBadge />
+          </View>
         )}
         {issue && (
           <View className="mt-1 flex-row items-center gap-1">
