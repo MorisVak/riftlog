@@ -3,7 +3,6 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'rea
 import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '@/contexts/authContext';
 import { useMatch } from '@/contexts/matchContext';
@@ -27,7 +26,6 @@ import { matchHistoryCache, myDecksCache, useMatchHistory, useMyDecks } from '@/
 import { playIntro, useRise } from '@/hooks/useScreenIntro';
 import { useInGameScreen } from '@/hooks/useInGameScreen';
 
-const BACKGROUND = '#0D1B2A'; // for Feather icons inside accent fills
 // The matches container's own height around its content: padding (2 × 12),
 // the gap between Last 10 and the panel (12), and both borders (2 × 2).
 const CARD_CHROME = 40;
@@ -152,28 +150,16 @@ const Home = () => {
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,
-          paddingTop: insets.top + 6,
+          paddingTop: insets.top + 12,
           paddingHorizontal: 14,
           // A clear gap above the tab bar, so the decks don't read as part of it.
           paddingBottom: 24,
         }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Brand header. No profile button: Profile is a tab. */}
-        <Animated.View
-          style={headerStyle}
-          className="mb-4 mt-1 flex-row items-center justify-between"
-        >
-          <View className="flex-row items-center gap-2.5">
-            <View className="h-[30px] w-[30px] items-center justify-center rounded-[9px] bg-accent">
-              <Feather name="hexagon" size={16} color={BACKGROUND} />
-            </View>
-            <Text className="font-display-bold text-[21px] tracking-tight text-ink-primary">
-              Riftlog
-            </Text>
-          </View>
-        </Animated.View>
-
+        {/* No brand header: you know which app you opened, so Home leads
+            with its main action. The lettering lives on the intro's welcome
+            page and sign-in instead; Profile is a tab. */}
         {/* Guest notice. Renders nothing when signed in; rides the header's
             entrance so it doesn't pop in against the staggered intro. */}
         <Animated.View style={headerStyle}>

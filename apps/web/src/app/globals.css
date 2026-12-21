@@ -222,3 +222,59 @@
       0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent);
   }
 }
+
+/*
+ * The hero painting's edge fade (Hero.tsx). Eased stops, not a straight
+ * ramp: a linear fade shows where it starts and reads as a hard line. Short, so most of the painting
+ * stays sharp. Narrower screens: the painting starts at the hero's top
+ * left corner, so its bottom and right edges fade (the right one is inside
+ * the screen on tablets). Wide screens: all four edges.
+ */
+.hero-art-fade {
+  --ease: transparent 1.5%, rgb(0 0 0 / 0.08) 3.5%, rgb(0 0 0 / 0.25) 6%,
+    rgb(0 0 0 / 0.5) 8.5%, rgb(0 0 0 / 0.75) 11%, rgb(0 0 0 / 0.92) 13.5%,
+    black 16%;
+  --ease-long: transparent 1.5%, rgb(0 0 0 / 0.04) 5%, rgb(0 0 0 / 0.14) 9%,
+    rgb(0 0 0 / 0.3) 13%, rgb(0 0 0 / 0.5) 17%, rgb(0 0 0 / 0.7) 21%,
+    rgb(0 0 0 / 0.86) 25%, rgb(0 0 0 / 0.96) 29%, black 33%;
+  mask-image: linear-gradient(to top, var(--ease-long)),
+    linear-gradient(to left, var(--ease));
+  mask-composite: intersect;
+  /* Masks repeat by default: on a box of fractional width the tile is
+     rounded down and the next tile's opaque edge shows as a 1px line. */
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+}
+@media (min-width: 64rem) {
+  .hero-art-fade {
+    mask-image: linear-gradient(to right, var(--ease)),
+      linear-gradient(to left, var(--ease)),
+      linear-gradient(to bottom, var(--ease)),
+      linear-gradient(to top, var(--ease));
+    mask-composite: intersect;
+  }
+}
+
+/* The hero's art settles into the site's sky at the bottom: an eased fade
+   over the last third, so no line shows where the hero ends. */
+.hero-art-settle {
+  mask-image: linear-gradient(
+    to bottom,
+    black 64%,
+    rgb(0 0 0 / 0.92) 70%,
+    rgb(0 0 0 / 0.75) 76%,
+    rgb(0 0 0 / 0.5) 82%,
+    rgb(0 0 0 / 0.25) 88%,
+    rgb(0 0 0 / 0.08) 94%,
+    transparent 99%
+  );
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+}
+
+/* Hero copy over the painting: a soft halo in the page colour that follows
+   the letters, so text reads without a box hiding the art. */
+.hero-copy :is(h1, p, span, a, label) {
+  text-shadow: 0 0 2px var(--color-background),
+    0 1px 14px color-mix(in srgb, var(--color-background) 85%, transparent);
+}

@@ -19,12 +19,16 @@ export const contentType = "image/png";
 
 export default async function Image() {
   const asset = (file: string) => readFile(join(process.cwd(), "assets", file));
-  const [bold, medium, board] = await Promise.all([
+  const [bold, medium, board, wordmark, mark] = await Promise.all([
     asset("fonts/SpaceGrotesk_700Bold.ttf"),
     asset("fonts/SpaceGrotesk_500Medium.ttf"),
     asset("og-board.png"),
+    asset("wordmark.png"), // 240 px tall, from `pnpm icons`
+    asset("brand-mark.png"),
   ]);
   const boardSrc = `data:image/png;base64,${board.toString("base64")}`;
+  const wordmarkSrc = `data:image/png;base64,${wordmark.toString("base64")}`;
+  const markSrc = `data:image/png;base64,${mark.toString("base64")}`;
 
   return new ImageResponse(
     (
@@ -41,30 +45,11 @@ export default async function Image() {
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 680 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-            <div
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: 17,
-                background: ACCENT,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {/* Feather hexagon, as in the wordmark */}
-              <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
-                  stroke={BACKGROUND}
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-            <div style={{ fontSize: 40, fontWeight: 700, color: INK }}>Riftlog</div>
+          {/* Badge + lettering, as in the site header. The wordmark PNG is
+              825×240; both shown 64 px tall. */}
+          <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+            <img src={markSrc} width={64} height={64} alt="" />
+            <img src={wordmarkSrc} width={220} height={64} alt="" />
           </div>
           <div
             style={{

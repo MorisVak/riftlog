@@ -193,10 +193,14 @@ up:
 - **First-launch intro — built.** Six pages (welcome + thank-you, keep
   score, match history, decks, "More to come" + feedback, sign in) shown
   once per device to a signed-out user; see `apps/mobile/CLAUDE.md`.
-- **App icon and wordmark (owner, in the making).** Then the store
-  paperwork: App Store privacy labels, screenshots, version / build
-  numbers, review notes (guest mode + Sign in with Apple get a reviewer in;
-  no demo account needed).
+- **App icon and wordmark — built (branch `branding-assets`, 2026-12-21).**
+  The owner's creature art (Baron) is the app icon, on an indigo ground;
+  their "RIFTLOG" lettering the wordmark (website header, link preview,
+  the app's intro and sign-in — not Home); their painting the website
+  hero's background, and its sky the whole site's background. Then the store paperwork: App Store
+  privacy labels, screenshots, version / build numbers, review notes
+  (guest mode + Sign in with Apple get a reviewer in; no demo account
+  needed).
 
 ## Card catalog
 
@@ -277,10 +281,6 @@ as conflicts and leaves them alone. To hand a card over to the importer, set
 its rows' `source` to `riftcodex` and run a dry run: it then updates them in
 place (the card id is kept).
 
-**Errata** (by hand, until there's an admin screen): update the card's
-`current_text`, set `manually_edited = true` so imports keep your wording,
-and add a `card_errata` row (`card_id`, `previous_text`, `new_text`,
-`effective_on`, `source_note`). The app doesn't show errata yet.
 **Banned cards** live in `card_bans` (per format, with `effective_on`),
 seeded with Riot's lists as of 2026-11-23 (Rules Hub, "Constructed Format
 Legality"). The app marks banned cards and calls a deck with one "Illegal"
@@ -288,6 +288,10 @@ Legality"). The app marks banned cards and calls a deck with one "Illegal"
 wave** (Riot posts them on playriftbound.com): add a row per card in the
 dashboard (steps in `supabase/CLAUDE.md`); nothing else, no app update.
 
+**Errata** (by hand, until there's an admin screen): update the card's
+`current_text`, set `manually_edited = true` so imports keep your wording,
+and add a `card_errata` row (`card_id`, `previous_text`, `new_text`,
+`effective_on`, `source_note`). The app doesn't show errata yet.
 
 **Editing any imported row by hand:** set `manually_edited = true` on it, or
 the next import puts Riftcodex's value back. Prefer `overrides.json` for
