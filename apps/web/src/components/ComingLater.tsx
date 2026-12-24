@@ -156,7 +156,7 @@ export function ComingLater() {
             aria-hidden
             className="absolute bottom-6 left-5 top-5 w-px bg-linear-to-b from-accent via-border to-transparent lg:hidden"
           />
-          <ol className="relative grid grid-cols-1 gap-8 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-10">
+          <ol className="relative grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-x-6 lg:gap-y-10">
             {ITEMS.map(({ id, phase, icon: Icon, title, body, points }, i) => {
               const next = phase === "next";
               const rowEnd = (i + 1) % PER_ROW === 0;
@@ -197,11 +197,11 @@ export function ComingLater() {
                   </span>
 
                   <article
-                    className={`flex h-full flex-col rounded-2xl border bg-surface p-6 ${
+                    className={`flex h-full flex-col rounded-2xl border bg-surface p-4 lg:p-6 ${
                       next ? "border-accent/50" : "border-border"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="hidden items-center justify-between gap-3 lg:flex">
                       <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15">
                         <Icon
                           size={20}
@@ -219,13 +219,14 @@ export function ComingLater() {
                         {PHASE_LABEL[phase]}
                       </span>
                     </div>
-                    <h3 className="mt-5 font-display text-lg font-semibold text-ink-primary">
+                    <h3 className="font-display text-lg font-semibold text-ink-primary lg:mt-5">
                       {title}
                     </h3>
-                    <p className="mt-2 font-display text-[15px] leading-relaxed text-ink-secondary">
+                    <p className="mt-1 font-display text-[15px] leading-relaxed text-ink-secondary lg:mt-2">
                       {body}
                     </p>
-                    <ul className="mt-5 space-y-2 border-t border-border/60 pt-5">
+                    {/* Phones get the short version: title and one line. */}
+                    <ul className="mt-5 hidden space-y-2 border-t border-border/60 pt-5 lg:block">
                       {points.map((point) => (
                         <li
                           key={point}

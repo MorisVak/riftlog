@@ -1,5 +1,5 @@
 import Image from "next/image";
-import heroBackground from "../../assets/brand/hero-background.jpg";
+import heroPainting from "../../assets/brand/hero-wide.jpg";
 import { HeroPhone } from "./HeroPhone";
 import { WaitlistForm } from "./WaitlistForm";
 import { Platforms } from "./Platforms";
@@ -7,45 +7,24 @@ import { Platforms } from "./Platforms";
 export function Hero() {
   return (
     <section id="top" className="relative overflow-hidden">
-      {/* The owner's painting, a little larger than the hero (125% of its
-          height, so on most screens it spans the width and only a sliver
-          of blur shows at the sides) and dimmed so the copy reads (more on phones, where the copy
-          sits right on it). Behind it the same painting, blurred across the
-          whole hero and dimmed as much, so its colours carry on past its
-          edges; the sharp copy fades into that on an eased curve
-          (`.hero-art-fade`), so no edge shows. At the bottom both fade into
-          the site's sky (`SkyBackdrop`), and one shade sits behind the
-          copy. */}
-      {/* Both art layers fade out together at the hero's bottom
-          (`.hero-art-settle`): the zoomed painting runs past the hero, and
-          cut off there it was a hard line. */}
-      <div aria-hidden className="hero-art-settle pointer-events-none absolute inset-0">
+      {/* The owner's painting, in a slightly wider copy
+          (`scripts/hero-wide.mjs`), so it fills the hero from edge to edge:
+          no blurred sides, no zooming in. Dimmed so the copy reads, more on
+          phones, where the copy sits right on it. It fades out at the
+          bottom into the site's sky (`SkyBackdrop`), so no line shows. */}
+      <div
+        aria-hidden
+        className="hero-art pointer-events-none absolute inset-x-0 top-0 h-136 lg:h-full"
+      >
         <Image
-          src={heroBackground}
+          src={heroPainting}
           alt=""
           fill
-          sizes="320px"
-          quality={50}
-          className="scale-125 object-cover opacity-30 blur-3xl lg:opacity-40"
+          preload
+          placeholder="blur"
+          sizes="(min-width: 1024px) 100vw, 1000px"
+          className="object-cover object-left-top opacity-35 lg:object-center lg:opacity-75"
         />
-        <div className="hero-art-fade absolute left-0 top-0 aspect-[1920/1358] h-136 lg:left-1/2 lg:top-1/2 lg:h-[125%] lg:-translate-x-1/2 lg:-translate-y-1/2">
-          {/* Inset a few pixels inside the faded box: the box sits on a
-              half pixel, and Chrome lets an image's own edge bleed past
-              the mask there as a 1px line. Narrower screens: the box starts
-              at the hero's top left corner, so only its right edge (on
-              tablets, inside the screen) needs it. */}
-          <div className="absolute inset-y-0 left-0 right-1 lg:inset-1">
-            <Image
-              src={heroBackground}
-              alt=""
-              fill
-              preload
-              placeholder="blur"
-              sizes="(min-width: 1024px) 1500px, 900px"
-              className="object-cover opacity-35 lg:opacity-75"
-            />
-          </div>
-        </div>
       </div>
       <div
         aria-hidden
@@ -62,7 +41,7 @@ export function Hero() {
 
           <h1
             style={{ animationDelay: "80ms" }}
-            className="animate-rise mt-6 font-display text-[2.5rem] font-bold leading-[1.05] tracking-tight text-ink-primary sm:text-6xl"
+            className="animate-rise mt-6 font-display text-[2.5rem] font-bold leading-[1.05] tracking-tight text-ink-primary sm:text-6xl lg:text-5xl xl:text-6xl"
           >
             Keep score.
             <br />
