@@ -17,18 +17,20 @@ const SCREEN_OPTIONS = {
 } as const;
 
 const renderTabBar = (props: BottomTabBarProps) => <TabBar {...props} />;
-const renderNothing = () => null;
+// During a match the board owns the full screen, but only on Home: on any other
+// tab the bar stays, or there'd be no way back.
+const renderMatchTabBar = (props: BottomTabBarProps) =>
+  props.state.routes[props.state.index]?.name === 'index' ? null : <TabBar {...props} />;
 
 // Four tabs, Home first (the app opens on it), then by how often they're
 // used: History after each match, Decks before an event, Profile rarely.
 // Each holds one kind of thing; settings live on Profile, in plain sight.
 export default function TabsLayout() {
   const { phase } = useMatch();
-  // Hidden during a live match (the board owns the full screen).
-  const hidden = phase !== 'idle';
+  const inMatch = phase !== 'idle';
 
   return (
-    <Tabs screenOptions={SCREEN_OPTIONS} tabBar={hidden ? renderNothing : renderTabBar}>
+    <Tabs screenOptions={SCREEN_OPTIONS} tabBar={inMatch ? renderMatchTabBar : renderTabBar}>
       <Tabs.Screen
         name="index"
         options={{

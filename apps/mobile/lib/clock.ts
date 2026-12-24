@@ -47,6 +47,15 @@ export function remainingSeconds(match: Match, now: number = Date.now()): number
   return Math.round(match.timeLimitSeconds - runningMs(match, now) / 1000);
 }
 
+export type ClockState = 'running' | 'half' | 'third' | 'overtime';
+
+/** Where the clock stands: over half left, half or less, a third or less, past zero. */
+export function clockState(remaining: number, limitSeconds: number): ClockState {
+  if (remaining < 0) return 'overtime';
+  if (remaining <= limitSeconds / 3) return 'third';
+  return remaining <= limitSeconds / 2 ? 'half' : 'running';
+}
+
 /**
  * `mm:ss`, zero-padded so the width never jitters as digits change. Negative
  * input is overtime and reads as `+mm:ss` (time played *past* the limit).

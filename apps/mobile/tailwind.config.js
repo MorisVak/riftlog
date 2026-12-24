@@ -92,6 +92,12 @@ module.exports = {
           tint: '#3A3017',
         },
 
+        // The match clock with half the time left (yellow) and a third left
+        // (orange). Its own pair: gold means a draw or a hold. Overtime is
+        // the loss red.
+        'clock-half': '#F5DC5B',
+        'clock-third': '#F58A3C',
+
         // A banned card and an illegal deck (Riot's ban list): the "Banned"
         // pill on a card, the "Illegal" badge on a deck. Its own family — red
         // elsewhere means a loss (result) or a cut card (deck changes). Always

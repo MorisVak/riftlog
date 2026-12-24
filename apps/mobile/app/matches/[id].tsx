@@ -151,11 +151,6 @@ const MatchDetail = () => {
                     <GameCard key={g.n} game={g} first={i === 0} />
                   ))}
                 </View>
-                {state.vm.missingTimelines && (
-                  <Text className="mt-2 px-1 text-[12px] leading-4 text-ink-tertiary">
-                    Score graphs are recorded for games played from now on.
-                  </Text>
-                )}
               </Animated.View>
 
               <Animated.View style={deckStyle}>

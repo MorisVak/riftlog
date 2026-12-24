@@ -7,7 +7,10 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import type { Match } from '@riftlog/core';
 import { useMatch } from '@/contexts/matchContext';
+import { clockState, remainingSeconds } from '@/lib/clock';
+import { useTick } from './matchClock';
 
 /**
  * The line splitting the two player halves. For a Bo3 the series cells sit
@@ -153,6 +156,42 @@ const Cell = ({ state }: { state: PipState }) => {
   );
 };
 
+const TIME_FILL = {
+  running: 'bg-accent',
+  half: 'bg-clock-half',
+  third: 'bg-clock-third',
+  overtime: 'bg-loss',
+} as const;
+
+/**
+ * One arm of the divider. On a timed match it's also the time left: the bright
+ * part shrinks from the board's edge toward the middle, the same for both
+ * players. Yellow from half the time, orange from a
+ * third, solid red in overtime (the
+ * clocks beside it say so in words).
+ */
+const TimeArm = ({ match, side }: { match: Match; side: 'left' | 'right' }) => {
+  // Reads the wall clock during render; see MatchClock.
+  'use no memo';
+  const limit = match.timeLimitSeconds;
+  useTick(limit != null && match.clockPausedAt == null);
+  const remaining = remainingSeconds(match, Date.now());
+  if (limit == null || remaining === null) return <Line />;
+
+  const state = clockState(remaining, limit);
+  const share = state === 'overtime' ? 1 : Math.min(1, remaining / Math.max(1, limit));
+  return (
+    <View
+      className={`h-[3px] flex-1 flex-row bg-border ${side === 'left' ? 'justify-end' : ''}`}
+    >
+      <View
+        style={{ width: `${share * 100}%` }}
+        className={`h-full ${TIME_FILL[state]} ${match.clockPausedAt != null ? 'opacity-50' : ''}`}
+      />
+    </View>
+  );
+};
+
 // `flex-1` here fills the divider ROW horizontally. It only behaves as a line
 // inside the row wrapper below — returned bare into the board's column it grows
 // vertically instead and eats a third of the screen.
@@ -175,17 +214,15 @@ const BoardDivider = () => {
   // whole divider reads as one connected run.
   return (
     <View className="flex-row items-center">
-      <Line />
+      <TimeArm match={match} side="left" />
       {match.bestOf > 1 && (
-        <>
-          <View className="flex-row items-center">
-            {cells.map((state, i) => (
-              <Cell key={i} state={state} />
-            ))}
-          </View>
-          <Line />
-        </>
+        <View className="flex-row items-center">
+          {cells.map((state, i) => (
+            <Cell key={i} state={state} />
+          ))}
+        </View>
       )}
+      <TimeArm match={match} side="right" />
     </View>
   );
 };

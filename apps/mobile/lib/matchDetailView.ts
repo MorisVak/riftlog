@@ -68,8 +68,6 @@ export type MatchDetailVM = HistoryRowVM & {
   detailGames: DetailGameVM[];
   /** Your note on the whole match (the round), if any. */
   notes: string | null;
-  /** At least one game has no recorded score graph (older matches). */
-  missingTimelines: boolean;
 };
 
 export const TITLE: Record<Result, MatchDetailVM['title']> = {
@@ -171,6 +169,5 @@ export function toMatchDetailVM(m: MatchWithGames): MatchDetailVM {
     }),
     detailGames,
     notes: m.notes ?? null,
-    missingTimelines: detailGames.some((g) => g.graph === null),
   };
 }

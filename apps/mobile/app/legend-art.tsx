@@ -52,6 +52,32 @@ const printingLabel = (p: CatalogPrinting): string =>
           ? 'Alt art'
           : 'Standard';
 
+/** One on/off setting: its label and the switch. */
+const SwitchRow = ({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (on: boolean) => void;
+}) => (
+  <View className="flex-row items-center gap-3 px-4 py-3">
+    <Text className="flex-1 font-display text-[15px] text-ink-primary">{label}</Text>
+    <Switch
+      accessibilityLabel={label}
+      value={value}
+      onValueChange={(on) => {
+        Haptics.selectionAsync();
+        onChange(on);
+      }}
+      trackColor={{ false: BORDER, true: ACCENT }}
+      thumbColor={THUMB}
+      ios_backgroundColor={BORDER}
+    />
+  </View>
+);
+
 /**
  * Profile → Legend art: which art replaces a legend's standard art across
  * the app — deck cards, match rows, the hero, the board, the versus screens
@@ -141,49 +167,17 @@ const LegendArtScreen = () => {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View className="gap-3 pb-1">
-            <Text className="px-1 text-[13px] leading-[18px] text-ink-secondary">
-              Replaces a legend&apos;s standard art across the app — your decks, matches and the
-              board. A deck with a special printing (from a deck code) keeps it, and deck codes
-              never change.
-            </Text>
-            <View className="flex-row items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3">
-              <View className="flex-1">
-                <Text className="font-display text-[15px] text-ink-primary">
-                  Prefer overnumbered art
-                </Text>
-                <Text className="mt-0.5 text-[12px] text-ink-tertiary">
-                  For every legend that has it. A legend you pick below keeps your pick.
-                </Text>
-              </View>
-              <Switch
-                accessibilityLabel="Prefer overnumbered art"
+            <View className="rounded-2xl border border-border bg-surface">
+              <SwitchRow
+                label="Prefer overnumbered art"
                 value={pref.overnumbered}
-                onValueChange={(on) => {
-                  Haptics.selectionAsync();
-                  save({ ...pref, overnumbered: on });
-                }}
-                trackColor={{ false: BORDER, true: ACCENT }}
-                thumbColor={THUMB}
-                ios_backgroundColor={BORDER}
+                onChange={(on) => save({ ...pref, overnumbered: on })}
               />
-            </View>
-            <View className="flex-row items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3">
-              <View className="flex-1">
-                <Text className="font-display text-[15px] text-ink-primary">Use in decklists</Text>
-                <Text className="mt-0.5 text-[12px] text-ink-tertiary">
-                  Off: decklists show the legend as imported.
-                </Text>
-              </View>
-              <Switch
-                accessibilityLabel="Use in decklists"
+              <View className="mx-4 h-px bg-border/60" />
+              <SwitchRow
+                label="Use in decklists"
                 value={pref.decklists}
-                onValueChange={(on) => {
-                  Haptics.selectionAsync();
-                  save({ ...pref, decklists: on });
-                }}
-                trackColor={{ false: BORDER, true: ACCENT }}
-                thumbColor={THUMB}
-                ios_backgroundColor={BORDER}
+                onChange={(on) => save({ ...pref, decklists: on })}
               />
             </View>
             <View className="flex-row items-center gap-2 rounded-xl border border-border bg-surface px-3">
@@ -228,7 +222,7 @@ const LegendArtScreen = () => {
                 numberOfLines={1}
               >
                 {p ? printingLabel(p) : '—'}
-                {picked ? ' · your pick' : ''}
+                {picked ? ' · Picked' : ''}
               </Text>
             </Pressable>
           );
@@ -280,14 +274,9 @@ const LegendArtScreen = () => {
                 onPress={() => pick(open, null)}
                 className="mx-5 mb-3 flex-row items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3"
               >
-                <View className="flex-1">
-                  <Text className="font-display text-[15px] text-ink-primary">Automatic</Text>
-                  <Text className="mt-0.5 text-[12px] text-ink-tertiary">
-                    {pref.overnumbered
-                      ? 'Overnumbered art when there is one.'
-                      : 'Each deck’s own printing.'}
-                  </Text>
-                </View>
+                <Text className="flex-1 font-display text-[15px] text-ink-primary">
+                  Automatic
+                </Text>
                 {pref.picks[open.id] === undefined && (
                   <Icon name="check" size={18} className="text-accent" />
                 )}

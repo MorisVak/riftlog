@@ -127,7 +127,7 @@ const FeedbackSheet = ({
           </View>
 
           <Text className="px-5 pt-3 text-[13px] leading-[18px] text-ink-tertiary">
-            Anonymous — your name and account aren&apos;t attached to it.
+            Sent anonymously.
           </Text>
 
           <TextInput

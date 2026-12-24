@@ -240,7 +240,7 @@ const Profile = () => {
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={titleStyle}>
-          <Text className="mb-4 h-11 font-display-bold text-2xl leading-[44px] text-ink-primary">
+          <Text className="mb-4 h-[38px] font-display-bold text-2xl leading-[38px] text-ink-primary">
             Profile
           </Text>
         </Animated.View>

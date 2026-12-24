@@ -57,10 +57,10 @@ const AuthGate = ({ children }: { children: React.ReactNode }) => {
           </View>
 
           <Text className="text-center font-display-bold text-xl text-ink-primary">
-            You need to log in to use this feature!
+            Sign in to see this
           </Text>
           <Text className="mb-6 mt-2 text-center text-sm leading-5 text-ink-secondary">
-            Your matches, stats, and profile live with your account.
+            Your matches and decks are saved to your account.
           </Text>
 
           <TouchableOpacity

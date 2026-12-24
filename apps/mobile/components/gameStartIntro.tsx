@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMatch } from '@/contexts/matchContext';
 import { formatClock } from '@/lib/clock';
 import { splitCardName, type CardRef } from '@riftlog/core';
-import { LegendPortrait } from '@/components/deck/cardArt';
+import { LegendPortrait, type FacePlace } from '@/components/deck/cardArt';
 
 /**
  * The "VS" transition at the start of a game: both legends slide in from the
@@ -45,6 +45,7 @@ const CUT = 11;
 // behind the top label and the bottom names.
 const SHADE_TOP = ['#0D1B2AF5', '#0D1B2ACC', '#0D1B2A00'] as const;
 const SHADE_BOTTOM = ['#0D1B2A00', '#0D1B2AD9', '#0D1B2AFA'] as const;
+const SHADE_ENDS = ['#0D1B2AF5', '#0D1B2A00', '#0D1B2A00', '#0D1B2AF5'] as const;
 const SHADE_VS = ['#0D1B2A00', '#0D1B2AB3', '#0D1B2A00'] as const;
 // A soft dark halo under text that sits over art (a style object, like the
 // shadow rule in apps/mobile/CLAUDE.md asks; `background` mirrored).
@@ -54,13 +55,26 @@ const TEXT_HALO = {
   textShadowRadius: 8,
 } as const;
 
+// Each side's face sits in the middle of the part of its box you can see
+// (the rest runs under the cut), above the names.
+const YOUR_FACE: FacePlace = { x: 0.4, y: 0.42, size: 0.36 };
+const THEIR_FACE: FacePlace = { x: 0.6, y: 0.42, size: 0.36 };
+
 const initialOf = (s: string | undefined | null): string =>
   (s ?? '').trim().charAt(0).toUpperCase() || '?';
 
 /** A side's art: the legend (face crop), or the player's initial, faint. */
-const SideArt = ({ legend, initial }: { legend: CardRef | null; initial: string }) =>
+const SideArt = ({
+  legend,
+  initial,
+  face,
+}: {
+  legend: CardRef | null;
+  initial: string;
+  face: FacePlace;
+}) =>
   legend ? (
-    <LegendPortrait card={legend} />
+    <LegendPortrait card={legend} place={face} />
   ) : (
     <View className="absolute inset-0 items-center justify-center bg-elevated">
       <Text className="font-display-bold text-[120px] text-border">{initial}</Text>
@@ -114,17 +128,15 @@ const IntroOverlay = ({
   format: string;
   onSkip: () => void;
 }) => {
-  const fade = useSharedValue(0);
   const slide = useSharedValue(0);
   const vs = useSharedValue(0);
   const text = useSharedValue(0);
 
   useEffect(() => {
-    fade.value = withTiming(1, { duration: 150 });
     slide.value = withTiming(1, { duration: 600, easing: Easing.linear });
     vs.value = withTiming(1, { duration: 1000, easing: Easing.linear });
     text.value = withTiming(1, { duration: 1300, easing: Easing.linear });
-  }, [fade, slide, vs, text]);
+  }, [slide, vs, text]);
 
   // Rotation is paint-only, so the content is laid out at the screen's
   // landscape size (long side as width) before it's turned. A phone already
@@ -142,7 +154,6 @@ const IntroOverlay = ({
       : Math.max(insets.top, insets.bottom)) + 28;
   const bottom = (landscape ? insets.bottom : 0) + 24;
 
-  const overlayStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
   const leftStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: -W * 0.6 * (1 - SLIDE_EASE(slide.value)) }],
   }));
@@ -166,7 +177,6 @@ const IntroOverlay = ({
   return (
     <Animated.View
       exiting={FadeOut.duration(150)}
-      style={overlayStyle}
       className="absolute inset-0 z-50"
     >
       <Pressable
@@ -185,7 +195,7 @@ const IntroOverlay = ({
         >
           {/* Yours: the left side, running under theirs at the cut. */}
           <Animated.View style={leftStyle} className="absolute bottom-0 left-0 top-0 w-[58%]">
-            <SideArt legend={you.legend} initial={initialOf(you.name)} />
+            <SideArt legend={you.legend} initial={initialOf(you.name)} face={YOUR_FACE} />
           </Animated.View>
 
           {/* Theirs: a box three screens tall, turned CUT° around the middle
@@ -205,7 +215,11 @@ const IntroOverlay = ({
               className="absolute bottom-[33.333%] left-0 right-0 top-[33.333%]"
             >
               <View className="absolute bottom-0 left-[-10%] right-[21%] top-0">
-                <SideArt legend={opponent.legend} initial={initialOf(opponent.name)} />
+                <SideArt
+                  legend={opponent.legend}
+                  initial={initialOf(opponent.name)}
+                  face={THEIR_FACE}
+                />
               </View>
             </View>
           </Animated.View>
@@ -219,6 +233,14 @@ const IntroOverlay = ({
             colors={SHADE_BOTTOM}
             locations={[0, 0.55, 1]}
             style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '52%' }}
+          />
+          {/* Both ends: the card's domain icons can sit in the corner there. */}
+          <LinearGradient
+            colors={SHADE_ENDS}
+            locations={[0, 0.14, 0.86, 1]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
           />
           {/* A dark band behind "VS", so it reads over both legends. */}
           <LinearGradient
@@ -270,15 +292,17 @@ const IntroOverlay = ({
 const GameStartIntro = () => {
   const { match } = useMatch();
   const game = match?.games[match.currentGameIndex] ?? null;
-  const [showingFor, setShowingFor] = useState<string | null>(null);
-  const seen = useRef<Set<string>>(new Set());
-
   const gameId = game?.id ?? null;
   const fresh =
     game !== null &&
     game.endedAt === null &&
     (game.events?.length ?? 0) === 0 &&
     Date.now() - Date.parse(game.startedAt) < FRESH_MS;
+
+  // On from the very first render: set in the effect alone, the empty board
+  // flashed before the intro covered it.
+  const [showingFor, setShowingFor] = useState<string | null>(() => (fresh ? gameId : null));
+  const seen = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (!gameId || !fresh || seen.current.has(gameId)) return;
