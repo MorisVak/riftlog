@@ -6,7 +6,7 @@ import { Platforms } from "./Platforms";
 
 export function Hero() {
   return (
-    <section id="top" className="relative overflow-hidden">
+    <section id="top" className="relative -mt-16 overflow-hidden pt-16">
       {/* The owner's painting, in a slightly wider copy
           (`scripts/hero-wide.mjs`), so it fills the hero from edge to edge:
           no blurred sides, no zooming in. Dimmed so the copy reads, more on
@@ -14,7 +14,7 @@ export function Hero() {
           bottom into the site's sky (`SkyBackdrop`), so no line shows. */}
       <div
         aria-hidden
-        className="hero-art pointer-events-none absolute inset-x-0 top-0 h-136 lg:h-full"
+        className="hero-art pointer-events-none absolute inset-x-0 top-0 h-152 lg:h-full"
       >
         <Image
           src={heroPainting}

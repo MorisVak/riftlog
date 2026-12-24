@@ -118,7 +118,8 @@ so it fills the hero without blurred sides or zooming in. The original
 (`hero-background.jpg`) is never changed, and **nothing in the picture is
 moved, cut out or repainted**: a version with the creature moved beside the
 phone was rejected; text in front of the art is fine (owner, 2026-12-24).
-Dimmed so the copy reads (75%; 35% on phones). **No hard lines** is the
+It runs on behind the header, which is light glass (a dark strip looked
+out of place). Dimmed so the copy reads (75%; 35% on phones). **No hard lines** is the
 owner's rule: the bottom fades into the site's sky on eased stops
 (`.hero-art`), with a `no-repeat` mask. Readability: one soft radial shade
 behind the copy, and a halo around the letters (`.hero-copy`, a text shadow

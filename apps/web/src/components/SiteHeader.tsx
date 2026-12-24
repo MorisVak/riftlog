@@ -9,9 +9,14 @@ const NAV_LINKS = [
   { href: "/#coming-later", label: "Roadmap" },
 ];
 
+/**
+ * A light glass bar, not a dark strip: the hero's painting runs on behind it
+ * (the hero pulls itself up under the bar), and further down the page it takes
+ * the tone of whatever scrolls past.
+ */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-ink-primary/10 bg-background/60 backdrop-blur-lg">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
         <Link href="/" aria-label="Riftlog home">
           <Wordmark />
@@ -22,7 +27,7 @@ export function SiteHeader() {
             <Link
               key={link.href}
               href={link.href}
-              className="font-display text-sm font-medium text-ink-secondary transition-colors hover:text-ink-primary"
+              className="font-display text-[15px] font-semibold text-ink-primary transition-colors hover:text-accent-soft"
             >
               {link.label}
             </Link>
