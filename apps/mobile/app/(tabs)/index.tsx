@@ -54,7 +54,7 @@ const GuestRecentState = () => (
       No history in guest mode
     </Text>
     <Text className="mt-2 text-center text-sm text-ink-secondary">
-      Sign in and every match you finish is saved here automatically.
+      Sign in to save your matches.
     </Text>
   </View>
 );

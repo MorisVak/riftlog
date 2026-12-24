@@ -224,10 +224,13 @@ const BetweenGamesScreen = () => {
   };
 
   // Landscape: as tall as the screen allows, beside the actions. Portrait:
-  // about a third of the screen, so the picture carries the moment.
+  // whatever the rest leaves over (about 400pt), so there's no empty band
+  // above the button.
   const bannerHeight = landscape
     ? Math.min(300, height - insets.top - insets.bottom - 48)
-    : Math.round(Math.min(320, Math.max(216, height * 0.36)));
+    : Math.round(
+        Math.min(440, Math.max(216, height - insets.top - insets.bottom - 400)),
+      );
 
   const banner = (
     <VersusBanner

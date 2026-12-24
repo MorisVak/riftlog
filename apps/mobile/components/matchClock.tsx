@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AppState, Text, View, type ViewStyle } from 'react-native';
 import { useMatch } from '@/contexts/matchContext';
-import { formatClock, remainingSeconds } from '@/lib/clock';
+import { clockState, formatClock, remainingSeconds } from '@/lib/clock';
 
 /**
  * The live match clock for timed games — one countdown for the whole match,
@@ -16,13 +16,27 @@ import { formatClock, remainingSeconds } from '@/lib/clock';
 
 type Variant = 'board' | 'screen';
 
-// `board` sits in the play field's center band, rotated a quarter turn by the
-// caller — the band is sized around this text, so growing one means growing the
-// other (see BAND_H in playField). `screen` is the between-games interstitial.
+// `board` is each player's own clock, upright on their half beside the divider.
+// `screen` is the between-games interstitial.
 const VARIANT: Record<Variant, { time: string; label: string }> = {
-  board: { time: 'text-4xl', label: 'text-xs' },
+  board: { time: 'text-[26px] leading-[30px]', label: 'text-[11px]' },
   screen: { time: 'text-4xl', label: 'text-xs' },
 };
+
+const TIME_COLOR = {
+  running: 'text-ink-primary',
+  half: 'text-clock-half',
+  third: 'text-clock-third',
+  overtime: 'text-loss-text',
+} as const;
+
+// A soft dark halo so the bare digits read over any legend art (a style
+// object, per the shadow rule in CLAUDE.md; `background` mirrored).
+const HALO = {
+  textShadowColor: '#0D1B2A',
+  textShadowOffset: { width: 0, height: 0 },
+  textShadowRadius: 8,
+} as const;
 
 // Sampled twice a second so the displayed second flips promptly — polling at
 // exactly 1s drifts against the wall clock and can look like it skipped.
@@ -39,7 +53,7 @@ const TICK_MS = 500;
  * still drawn with the pre-pause timestamp, so the countdown jumped UP by the
  * length of the pause until the next tick corrected it.
  */
-const useTick = (active: boolean): void => {
+export const useTick = (active: boolean): void => {
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -62,9 +76,7 @@ const useTick = (active: boolean): void => {
 type Props = {
   variant?: Variant;
   /**
-   * Spacing / placement from the caller. Note that *rotation* belongs on a
-   * wrapper with an explicit width, not here: a transform doesn't change how
-   * the text is laid out, so a rotated clock in a narrow slot truncates.
+   * Spacing / placement from the caller.
    */
   className?: string;
   /** Placement that depends on runtime values, e.g. safe-area offsets. */
@@ -88,19 +100,17 @@ const MatchClock = ({ variant = 'board', className = '', style }: Props) => {
   const remaining = match ? remainingSeconds(match, Date.now()) : null;
   if (remaining === null) return null;
 
-  const overtime = remaining < 0;
+  const state = clockState(remaining, match?.timeLimitSeconds ?? 0);
   const v = VARIANT[variant];
-  // A paused clock lights up in the accent — the same color as the glow and the
-  // control that paused it — rather than dimming out. No label: it would grow
-  // the rotated capsule the clock sits in.
-  const label = overtime && !paused ? 'OT' : null;
+  // Every state says so in a word, not only in its color.
+  const label = paused ? 'Paused' : state === 'overtime' ? 'Overtime' : null;
+  const color = paused ? 'text-accent-soft' : TIME_COLOR[state];
 
   return (
     <View style={style} className={`items-center ${className}`}>
       <Text
-        className={`font-mono ${v.time} ${
-          paused ? 'text-accent' : overtime ? 'text-loss-text' : 'text-ink-primary'
-        }`}
+        style={HALO}
+        className={`font-mono ${v.time} ${color}`}
         // The clock must never be unreadable. If the box it's given is too
         // narrow for the current value — overtime adds a "+" and a digit — it
         // scales the text down rather than ellipsizing it away.
@@ -110,12 +120,8 @@ const MatchClock = ({ variant = 'board', className = '', style }: Props) => {
         {formatClock(remaining)}
       </Text>
 
-      {/* Overtime carries a label as well as a color — the same rule the result
-          badges follow, so color is never the only signal. */}
       {label && (
-        <Text
-          className={`font-display-bold ${v.label} tracking-widest text-loss-text`}
-        >
+        <Text style={HALO} className={`font-display-bold ${v.label} ${color}`}>
           {label}
         </Text>
       )}

@@ -32,7 +32,8 @@ older training data — check `node_modules/next/dist/docs/` when unsure.
   three legal pages), `PRIVACY_VERSION`, `LEGAL_UPDATED`.
 - `src/lib/rpc.ts` — `callStatusRpc`, the one PostgREST call both Server
   Actions use (publishable key; import only from `"use server"` files).
-- `scripts/` — `process-screenshots.mjs` and `generate-icons.mjs` (see below).
+- `scripts/` — `process-screenshots.mjs`, `store-screenshots.mjs`,
+  `generate-icons.mjs` and `hero-wide.mjs` (see below).
 - `assets/` — build-time inputs: Space Grotesk TTFs (+ OFL licence),
   `og-board.png` for the link preview, `brand/` (the owner's art: the app
   icon creature, the "RIFTLOG" lettering, the hero painting) and the
@@ -110,29 +111,21 @@ screen. Fixed, so every section shares one sky while you scroll. Keep it
 dim: text and cards must read on it (a plum glow per section and the
 painting behind the waitlist card were tried first and dropped).
 
-**The hero's background is the owner's painting**
-(`assets/brand/hero-background.jpg`), a little larger than the hero (125%
-of its height, so on most screens it spans the width; zoomed out further,
-the blurred sides took over and it lost its charm) and dimmed so the copy
-reads (75%; 35% on phones, where the copy sits right on it). Behind it the
-same painting, blurred across the hero, so its colours carry on past its
-edges. **No hard lines** is the owner's rule here, and each one had a
-cause:
-- the edges fade on eased stops (`.hero-art-fade`), never a straight ramp,
-  which shows where it starts;
-- masks are `no-repeat` and the image sits a few pixels inside its masked
-  box (the box lands on a half pixel; a repeating mask tile or the image's
-  own edge then shows as a 1px line);
-- both art layers fade out together at the hero's bottom
-  (`.hero-art-settle`) into the site's sky, since the zoomed painting runs
-  past the hero.
-Readability: one soft radial shade behind the copy, and a halo around the
-letters (`.hero-copy`, a text shadow in the page colour, not a box). The
-paragraph is `ink-primary/85`, not `ink-secondary`, over the art. Tried
-and dropped (owner, 2026-12-21): filling the hero edge to edge at full
-zoom, a dark left-to-right gradient (a bad fade), an oval feather (a
-porthole), the painting at full brightness (text unreadable), darkening
-its sky, heavy blur at the sides.
+**The hero's background is the owner's painting, edge to edge**, in a
+slightly wider copy: `scripts/hero-wide.mjs` stretches it sideways (the
+creatures hardly, the wall between more) into `assets/brand/hero-wide.jpg`,
+so it fills the hero without blurred sides or zooming in. The original
+(`hero-background.jpg`) is never changed, and **nothing in the picture is
+moved, cut out or repainted**: a version with the creature moved beside the
+phone was rejected; text in front of the art is fine (owner, 2026-12-24).
+Dimmed so the copy reads (75%; 35% on phones). **No hard lines** is the
+owner's rule: the bottom fades into the site's sky on eased stops
+(`.hero-art`), with a `no-repeat` mask. Readability: one soft radial shade
+behind the copy, and a halo around the letters (`.hero-copy`, a text shadow
+in the page colour, not a box). The paragraph is `ink-primary/85`, not
+`ink-secondary`, over the art. Also tried and dropped: blurred copies
+filling the sides (visible bands), a dark left-to-right gradient, an oval
+feather, full brightness (text unreadable), darkening its sky.
 
 ### Motion
 
@@ -165,9 +158,9 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   `pnpm --filter @riftlog/web screenshots` blurs `blur` boxes and writes
   1x/2x WebP plus the size manifest. Every shot is **the whole screen**,
   Dynamic Island included (the Simulator captures it), so `PhoneFrame`
-  draws nothing over it — no empty band. The 9:41 status-bar override drops
-  off after a rotation, so shots with the time get `hideStatusBar` (time
-  and icons painted out) and every phone looks alike. Never crop a phone
+  draws nothing over it — no empty band. Every
+  upright shot shows 9:41 (set the status-bar override again after a
+  rotation, it can drop off). Never crop a phone
   shot on one side only: that once pushed the sideways board off center.
   Landscape shots are captured with Simulator cmd+← (`rotate: 270`, island
   on the left), so the hero's phone turns counter-clockwise into them.

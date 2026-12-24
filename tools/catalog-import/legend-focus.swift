@@ -1,6 +1,7 @@
-// Legend art focus: where each legend printing's art should be cropped when
-// it's a deck card's backdrop (`CardBackdrop` in apps/mobile), so every deck
-// frames its legend the same way — face centered, face the same size.
+// Legend faces: where the face is on each legend printing's art, and how big,
+// so every place that shows a legend (deck rows, setup, the versus banners,
+// the board) can frame that face for its own box (`artRect` in apps/mobile's
+// components/deck/cardArt.tsx).
 //
 //   pnpm catalog:legend-focus [--sheet <out.png>]
 //
@@ -8,63 +9,43 @@
 // only: the legend printings through the publishable key in apps/mobile/.env,
 // and their art from the public `card-images` bucket. Writes
 // apps/mobile/lib/legendArtFocus.json (commit it). `--sheet` also draws every
-// crop on one contact sheet to check by eye.
+// face box on one contact sheet to check by eye.
 //
-// Per printing: the largest face in the illustration (Vision face detection);
-// with none, an upper body's head; with neither (creatures, masks), the area
-// Vision rates most eye-catching; with
-// none of those, a default. Entries in legendArtFocus.manual.json override the
-// detection, for the odd miss.
+// Vision misses about half the legends (creatures, masks, stylised art).
+// Those are placed by hand in legendArtFocus.manual.json, which wins over the
+// detection. One entry covers every copy of the same art: the signed (`*`),
+// OPP- and metal (`m`) printings fall back to the plain code's entry.
 
 import AppKit
 import Foundation
 import Vision
 
-// MARK: - The crop, mirrored by apps/mobile CardBackdrop
+// MARK: - The face
 
-/// Card images are 744 × 1039.
-let imageRatio = 1039.0 / 744.0
-/// The backdrop box (≈70% of a deck card) is about this wide for its height.
-let boxAspect = 2.6
-/// A face fills this share of the box's height.
-let faceShare = 0.55
-/// The focus point sits this far across the box (its left part is faded).
-let focusAt = 0.62
-/// Crop width, as a share of the image width: never tighter (too blurry) or
-/// looser (the card frame shows).
-let minWidth = 0.42, maxWidth = 0.8
 /// The illustration's area on the card, in image fractions: inside the frame,
 /// above the text box.
 let artLeft = 0.1, artRight = 0.93, artTop = 0.03, artBottom = 0.6
 
 struct Focus: Codable {
-  /// Focus point, as fractions of the image's width / height.
+  /// The face's centre, as fractions of the image's width / height.
   var x: Double
   var y: Double
-  /// Crop width as a fraction of the image width.
-  var w: Double
+  /// The face's height (brow to chin) as a fraction of the image's height.
+  var h: Double
   var source: String
-}
-
-/// A crop `w` wide with (cx, cy) at `focusAt` across and halfway down, kept
-/// inside the illustration.
-func crop(cx: Double, cy: Double, w: Double, source: String) -> Focus {
-  let w = min(max(w, minWidth), maxWidth)
-  let hFrac = (w / boxAspect) / imageRatio  // crop height in image heights
-  let x = min(max(cx, artLeft + w * focusAt), artRight - w * (1 - focusAt))
-  let y = min(max(cy, artTop + hFrac / 2), artBottom - hFrac / 2)
-  return Focus(x: round4(x), y: round4(y), w: round4(w), source: source)
 }
 
 func round4(_ v: Double) -> Double { (v * 10000).rounded() / 10000 }
 
-/// Face box (Vision: normalized, origin bottom-left) → crop.
-func cropForFace(_ box: CGRect) -> Focus {
-  let faceH = box.height  // in image heights
-  // Crop height so the face fills `faceShare` of it, then width from aspect.
-  let hFrac = faceH / faceShare
-  let w = hFrac * imageRatio * boxAspect
-  return crop(cx: box.midX, cy: 1 - box.midY, w: w, source: "face")
+/// Face box (Vision: normalized, origin bottom-left) → focus.
+func focusForFace(_ box: CGRect, source: String = "face") -> Focus {
+  Focus(x: round4(box.midX), y: round4(1 - box.midY), h: round4(box.height), source: source)
+}
+
+/// The plain printing's code: `OGN-303*`, `OPP-OGN-255m` → `OGN-303`, `OGN-255`.
+func plainCode(_ code: String) -> String {
+  code.replacingOccurrences(of: "^(OPP|JDG|PR)-", with: "", options: .regularExpression)
+    .replacingOccurrences(of: "[*am]+$", with: "", options: .regularExpression)
 }
 
 // MARK: - Detection
@@ -107,9 +88,9 @@ func detect(_ image: CGImage) -> Focus {
   let found = (faces.results ?? [])
     .filter { inArt($0.boundingBox) && $0.confidence > 0.3 }
     .sorted { $0.boundingBox.height > $1.boundingBox.height }
-  if let face = found.first { return cropForFace(face.boundingBox) }
+  if let face = found.first { return focusForFace(face.boundingBox) }
   // Missed faces are often found again on the illustration alone, enlarged.
-  if let face = faceInArtCrop(image) { return cropForFace(face) }
+  if let face = faceInArtCrop(image) { return focusForFace(face) }
 
   // An upper body: its head is about the top quarter of the box.
   if let body = (bodies.results ?? []).filter({ inArt($0.boundingBox) && $0.confidence > 0.3 })
@@ -117,9 +98,7 @@ func detect(_ image: CGImage) -> Focus {
   {
     let b = body.boundingBox
     let head = CGRect(x: b.minX + b.width * 0.3, y: b.maxY - b.height * 0.28, width: b.width * 0.4, height: b.height * 0.28)
-    var f = cropForFace(head)
-    f.source = "body"
-    return f
+    return focusForFace(head, source: "body")
   }
 
   if let obs = saliency.results?.first, let salient = obs.salientObjects?
@@ -127,10 +106,10 @@ func detect(_ image: CGImage) -> Focus {
     .max(by: { $0.confidence < $1.confidence })
   {
     let b = salient.boundingBox
-    // Frame the top of the subject — usually where a head is — loosely.
-    return crop(cx: b.midX, cy: 1 - b.maxY + b.height * 0.3, w: 0.75, source: "salient")
+    // The top of the subject is usually where a head is.
+    return Focus(x: round4(b.midX), y: round4(1 - b.maxY + b.height * 0.3), h: 0.12, source: "salient")
   }
-  return crop(cx: 0.5, cy: 0.3, w: maxWidth, source: "default")
+  return Focus(x: 0.5, y: 0.25, h: 0.12, source: "default")
 }
 
 // MARK: - IO
@@ -188,7 +167,7 @@ for row in rows {
     print("skip \(row.code): no image")
     continue
   }
-  result[row.code] = manual[row.code] ?? detect(image)
+  result[row.code] = manual[row.code] ?? manual[plainCode(row.code)] ?? detect(image)
   images.append((row.code, image))
 }
 
@@ -201,7 +180,8 @@ print("\(result.count) legend printings → apps/mobile/lib/legendArtFocus.json"
 // MARK: - Contact sheet
 
 if let i = CommandLine.arguments.firstIndex(of: "--sheet"), i + 1 < CommandLine.arguments.count {
-  let cellW = 260.0, cellH = cellW / boxAspect, label = 16.0, cols = 6
+  // The top 62% of each card, its face boxed.
+  let cellW = 200.0, cellH = 173.0, label = 16.0, cols = 9
   let rowsN = (images.count + cols - 1) / cols
   let size = NSSize(width: cellW * Double(cols), height: (cellH + label) * Double(rowsN))
   let sheet = NSImage(size: size)
@@ -210,16 +190,16 @@ if let i = CommandLine.arguments.firstIndex(of: "--sheet"), i + 1 < CommandLine.
   NSRect(origin: .zero, size: size).fill()
   for (n, (code, image)) in images.enumerated() {
     guard let f = result[code] else { continue }
-    let iw = Double(image.width), ih = Double(image.height)
-    let cw = f.w * iw, ch = cw / boxAspect
-    let rect = CGRect(x: f.x * iw - cw * focusAt, y: f.y * ih - ch / 2, width: cw, height: ch)
-    let col = n % cols, rowI = n / cols
-    let ox = Double(col) * cellW, oy = size.height - Double(rowI + 1) * (cellH + label)
-    if let cut = image.cropping(to: rect) {
+    let iw = Double(image.width), ih = Double(image.height), k = cellW / iw
+    let ox = Double(n % cols) * cellW, oy = size.height - Double(n / cols + 1) * (cellH + label)
+    if let cut = image.cropping(to: CGRect(x: 0, y: 0, width: iw, height: cellH / k)) {
       NSImage(cgImage: cut, size: .zero).draw(in: NSRect(x: ox, y: oy, width: cellW, height: cellH))
     }
+    let side = f.h * ih * k
+    NSColor.green.setStroke()
+    NSBezierPath(rect: NSRect(x: ox + f.x * cellW - side / 2, y: oy + cellH - f.y * ih * k - side / 2, width: side, height: side)).stroke()
     ("\(code) \(f.source)" as NSString).draw(
-      at: NSPoint(x: ox + 4, y: oy + cellH + 2),
+      at: NSPoint(x: ox + 4, y: oy + cellH + 1),
       withAttributes: [.foregroundColor: NSColor.white, .font: NSFont.systemFont(ofSize: 11)])
   }
   sheet.unlockFocus()

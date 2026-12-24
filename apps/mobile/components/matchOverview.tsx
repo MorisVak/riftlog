@@ -158,9 +158,6 @@ const MatchOverview = () => {
                         </View>
                       ))}
                   </View>
-                  <Text className="mt-2 px-1 text-[12px] leading-4 text-ink-tertiary">
-                    You can edit these any time from the match in History.
-                  </Text>
                 </Animated.View>
               )}
 

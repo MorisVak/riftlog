@@ -352,7 +352,7 @@ const Decks = () => {
             <Icon name="layers" size={20} className="text-ink-tertiary" />
             <Text className="mt-2 font-display text-[15px] text-ink-primary">No decks yet</Text>
             <Text className="mt-1 text-center text-[13px] leading-[18px] text-ink-secondary">
-              Paste a decklist from Piltover Archive to import your first deck.
+              Paste a decklist or a deck code.
             </Text>
           </TouchableOpacity>
         ) : shownDecks.length === 0 ? (

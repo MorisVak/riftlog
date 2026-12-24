@@ -11,10 +11,8 @@
 //        src/app/opengraph-image.tsx, which can't read WebP)
 //
 // Every shot keeps the whole screen, Dynamic Island included (simctl captures
-// it), so PhoneFrame draws nothing over it. The Simulator's 9:41 status-bar
-// override drops off after a rotation, so some shots have the time and some
-// don't: `hideStatusBar` paints the time and icons out in the color behind
-// them, so every phone looks the same. Only names listed in SHOTS are
+// it), so PhoneFrame draws nothing over it. Upright shots all show 9:41;
+// `hideStatusBar` can paint the time and icons out. Only names listed in SHOTS are
 // processed, so a stray file in the raw folder never reaches the site.
 
 import { createHash } from "node:crypto";
@@ -53,10 +51,7 @@ const SHOTS = {
   home: {},
   setup: {},
   board: {},
-  // The same moment on the simple board (− / + beside each score). The
-  // board's art is identical in both modes, so the raw file's status-bar
-  // strip (top 170px) is copied from board.png, which has none — painting it
-  // out left flat patches over the art. See "ScoringModes" in CLAUDE.md.
+  // The same moment on the simple board (− / + beside each score).
   "board-simple": {},
   // The board held sideways. Captured with cmd+← in the Simulator, so the
   // island is at the top of the raw file and the content turns upright
@@ -69,13 +64,13 @@ const SHOTS = {
   "between-games-landscape": { rotate: 270 },
   "match-complete": {},
   history: {},
-  "history-filters": { hideStatusBar: true },
-  "match-detail": { hideStatusBar: true },
+  "history-filters": {},
+  "match-detail": {},
   decks: {},
-  deck: { hideStatusBar: true },
-  "deck-gallery": { hideStatusBar: true },
-  "card-sheet": { hideStatusBar: true },
-  "legend-art": { hideStatusBar: true },
+  deck: {},
+  "deck-gallery": {},
+  "card-sheet": {},
+  "legend-art": {},
 };
 
 /** Returns the image with each box blurred beyond reading, as a PNG buffer. */

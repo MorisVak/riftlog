@@ -131,8 +131,7 @@ const Login = () => {
             Sign in
           </Text>
           <Text className="mb-8 mt-2 text-[15px] leading-5 text-ink-secondary">
-            Keep your match history and stats across devices. No account yet?
-            Signing in creates one.
+            New here? Signing in creates your account.
           </Text>
 
           {/* Discord — primary. Full width, accent fill. */}
@@ -258,7 +257,7 @@ const Login = () => {
           )}
 
           <Text className="mt-8 text-center text-xs leading-4 text-ink-tertiary">
-            We&apos;ll email you a 6-digit code — no password to remember.
+            We&apos;ll email you a 6-digit code.
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>

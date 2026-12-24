@@ -179,7 +179,7 @@ const DeckPicker = ({
               >
                 {value ? value.name : noneLabel}
               </Text>
-              {valueIllegal && <IllegalBadge />}
+              {valueIllegal && <IllegalBadge size="chip" />}
             </View>
             {value?.list.legend && (
               <Text className="mt-0.5 text-[13px] text-ink-secondary" numberOfLines={1}>
@@ -318,7 +318,7 @@ const DeckPicker = ({
               </Text>
             ) : state.decks.length === 0 ? (
               <Text className="px-1 py-4 text-[14px] leading-5 text-ink-secondary">
-                No decks yet — import one in the Decks tab.
+                No decks yet. Import one in the Decks tab.
               </Text>
             ) : shown.length === 0 ? (
               <View className="items-center px-1 py-6">
@@ -427,7 +427,7 @@ const DeckOption = ({
         {(domains || illegal) && (
           <View className="mt-2 flex-row flex-wrap items-center gap-2">
             {domains && <DomainChips domains={domains} />}
-            {illegal && <IllegalBadge />}
+            {illegal && <IllegalBadge size="chip" />}
           </View>
         )}
       </View>

@@ -448,7 +448,7 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
                         legend={shownYourLegend}
                         caption={deckChosen && deck ? `From ${deck.name}` : undefined}
                         emptyLabel="Your legend"
-                        emptyHint={signedIn ? 'Optional · or pick a deck' : 'Optional'}
+                        emptyHint={'Optional'}
                         onPress={() => setSheet('you')}
                       />
                       <TextInput
@@ -552,7 +552,7 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
                   {/* One clock covers the whole match — for a Bo3 the length of the
                   round — and keeps running between games and into overtime. */}
                   <View className="mt-6">
-                    <Label hint={clock === 'off' ? undefined : 'One clock for the whole match'}>
+                    <Label >
                       Clock
                     </Label>
                     <Segmented<Clock>

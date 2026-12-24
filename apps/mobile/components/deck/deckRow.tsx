@@ -96,9 +96,9 @@ const DeckRow = ({
           {deck.list.legend?.name ?? 'No legend'}
         </Text>
         {(domains || illegal) && (
-          <View className="mt-2 flex-row flex-wrap items-center gap-2">
+          <View className="mt-2 flex-row flex-wrap items-center gap-1.5">
             {domains && <DomainChips domains={domains} />}
-            {illegal && <IllegalBadge />}
+            {illegal && <IllegalBadge size="chip" />}
           </View>
         )}
       </View>

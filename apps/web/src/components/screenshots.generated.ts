@@ -5,92 +5,92 @@ export const SCREENSHOTS = {
   "home": {
     "width": 390,
     "height": 845,
-    "v": "de88ad39"
+    "v": "59cba795"
   },
   "setup": {
     "width": 390,
     "height": 845,
-    "v": "c9dd0783"
+    "v": "46be42e3"
   },
   "board": {
     "width": 390,
     "height": 845,
-    "v": "cc647625"
+    "v": "5a9e5224"
   },
   "board-simple": {
     "width": 390,
     "height": 845,
-    "v": "34844447"
+    "v": "b0365941"
   },
   "board-landscape": {
     "width": 796,
     "height": 367,
-    "v": "31310e10"
+    "v": "9288c960"
   },
   "board-simple-landscape": {
     "width": 796,
     "height": 367,
-    "v": "c117b02c"
+    "v": "c6574838"
   },
   "who-won": {
     "width": 390,
     "height": 845,
-    "v": "61abce65"
+    "v": "a825af9c"
   },
   "between-games": {
     "width": 390,
     "height": 845,
-    "v": "7295f1b8"
+    "v": "b517b0f5"
   },
   "between-games-landscape": {
     "width": 796,
     "height": 367,
-    "v": "1a799396"
+    "v": "d1eaf49b"
   },
   "match-complete": {
     "width": 390,
     "height": 845,
-    "v": "f0cc199f"
+    "v": "d004b732"
   },
   "history": {
     "width": 390,
     "height": 845,
-    "v": "c790b65d"
+    "v": "79972d96"
   },
   "history-filters": {
     "width": 390,
     "height": 845,
-    "v": "16d79904"
+    "v": "0aa5d612"
   },
   "match-detail": {
     "width": 390,
     "height": 845,
-    "v": "229e1355"
+    "v": "7b037ad4"
   },
   "decks": {
     "width": 390,
     "height": 845,
-    "v": "522ebe99"
+    "v": "a8776e24"
   },
   "deck": {
     "width": 390,
     "height": 845,
-    "v": "db59c235"
+    "v": "8dbf0019"
   },
   "deck-gallery": {
     "width": 390,
     "height": 845,
-    "v": "cc95e80d"
+    "v": "d30b2618"
   },
   "card-sheet": {
     "width": 390,
     "height": 845,
-    "v": "d52b8f04"
+    "v": "9a4b4b48"
   },
   "legend-art": {
     "width": 390,
     "height": 845,
-    "v": "adbf7a1f"
+    "v": "e7b57f5d"
   }
 } as const;
 

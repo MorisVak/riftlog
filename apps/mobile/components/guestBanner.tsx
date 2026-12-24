@@ -38,7 +38,7 @@ const GuestBanner = () => {
       </View>
       <View className="flex-1">
         <Text className="font-display text-[13px] text-ink-primary">
-          Playing as guest — games aren&apos;t saved.
+          Guest mode. Games aren&apos;t saved.
         </Text>
         <Text className="mt-0.5 text-[12px] text-ink-secondary">
           Sign in to keep your match history.

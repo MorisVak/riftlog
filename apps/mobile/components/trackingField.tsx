@@ -6,7 +6,7 @@ import { useMatch } from '@/contexts/matchContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import ScoringComponent from './scoringComponent';
 import MatchClock from './matchClock';
-import { LegendPortrait } from './deck/cardArt';
+import { LegendPortrait, type FacePlace } from './deck/cardArt';
 import React from 'react';
 import { CTA_GLOW } from '@/components/ctaGlow';
 
@@ -16,6 +16,13 @@ const ON_ACCENT = '#0D1B2A';
 // `background` mirrored for the gradient stops: a vignette over the legend
 // art, darker toward the divider and the outer edge where text sits.
 const VIGNETTE = ['#0D1B2AD9', '#0D1B2A66', '#0D1B2AD9'] as const;
+
+// Upright, the face sits above the score, between it and the name, so the
+// numeral never covers it. Sideways it's in the middle of the art's panel.
+const UPRIGHT_FACE: FacePlace = { x: 0.5, y: 0.24, size: 0.2, pictureOnly: true };
+const SIDE_FACE: FacePlace = { x: 0.5, y: 0.46, size: 0.5, pictureOnly: true };
+/** How far the clock sits from the divider: clear of the pause button. */
+const CLOCK_TOP = 26;
 
 // Landscape: the art fades out toward the score (clear → the background).
 const SIDE_FADE = ['#0D1B2A00', '#0D1B2A1A', '#0D1B2AF5'] as const;
@@ -39,7 +46,7 @@ const LegendBackground = ({
 }) =>
   !player.legend ? null : landscape ? (
     <View pointerEvents="none" className="absolute bottom-0 left-0 top-0 w-[44%]">
-      <LegendPortrait card={player.legend} />
+      <LegendPortrait card={player.legend} place={SIDE_FACE} />
       <View className="absolute inset-0 bg-background/30" />
       <LinearGradient
         colors={SIDE_FADE}
@@ -51,7 +58,7 @@ const LegendBackground = ({
     </View>
   ) : (
     <View pointerEvents="none" className="absolute inset-0">
-      <LegendPortrait card={player.legend} />
+      <LegendPortrait card={player.legend} place={UPRIGHT_FACE} />
       <View className="absolute inset-0 bg-background/45" />
       <LinearGradient
         colors={VIGNETTE}
@@ -80,11 +87,7 @@ const TrackingField = ({
   if (!player) return null;
 
   // Behind everything on the half: the legend.
-  const backdrop = (
-    <>
-      <LegendBackground player={player} landscape={landscape} />
-    </>
-  );
+  const backdrop = <LegendBackground player={player} landscape={landscape} />;
   // The player's name, larger, on a soft pill so it reads over the art.
   const nameTag = (
     <View className="rounded-full bg-background/70 px-3.5 py-1.5">
@@ -123,17 +126,7 @@ const TrackingField = ({
         <ScoringComponent playerId={playerId} />
 
         <View style={{ right: side }} className="absolute items-center gap-3">
-          {match?.timeLimitSeconds != null && (
-            <View
-              className={`rounded-2xl border-2 bg-elevated px-3 py-1 ${
-                match.clockPausedAt != null
-                  ? 'border-accent'
-                  : 'border-ink-tertiary'
-              }`}
-            >
-              <MatchClock variant="board" />
-            </View>
-          )}
+          <MatchClock />
           {endPill}
         </View>
       </View>
@@ -143,9 +136,20 @@ const TrackingField = ({
   return (
     <View className={`flex-1 items-center justify-center overflow-hidden ${className}`}>
       {backdrop}
-      <View className="absolute top-4">{nameTag}</View>
+      <View className="absolute top-4 max-w-[46%]">{nameTag}</View>
 
       <ScoringComponent playerId={playerId} />
+
+      {/* Your own clock, upright, beside the pause button. The far half is
+          turned around, so its clock goes on its right to land on the same
+          side of the phone. Nothing on an untimed match. */}
+      <View
+        pointerEvents="none"
+        style={{ top: CLOCK_TOP }}
+        className={`absolute ${playerId === 'p1' ? 'left-4' : 'right-4'}`}
+      >
+        <MatchClock />
+      </View>
 
       {/* END pinned to the bottom edge of the active player's half, per the
           design — a wide accent pill with a checkmark. The opponent half has no

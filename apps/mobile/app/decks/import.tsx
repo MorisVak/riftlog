@@ -337,12 +337,6 @@ const ImportDeck = () => {
             </TouchableOpacity>
           </View>
 
-          {editing && (
-            <Text className="-mt-2 mb-5 text-[14px] leading-5 text-ink-secondary">
-              Change a count or a line, or clear it and paste a new list.
-            </Text>
-          )}
-
           {!editing && (
             <>
               <Text className="mb-2 font-display text-base text-ink-secondary">

@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { splitCardName, type CardRef } from '@riftlog/core';
-import { LegendPortrait } from '@/components/deck/cardArt';
+import { LegendPortrait, type FacePlace } from '@/components/deck/cardArt';
 import Icon from '@/components/icon';
 
 // `background` (tailwind.config.js), mirrored for gradient stops (they can't
@@ -11,13 +11,26 @@ const SHADE = ['#0D1B2A00', '#0D1B2A99', '#0D1B2AF7'] as const;
 /** The slant of the cut between the two sides. */
 const CUT = 11;
 
+// Each face sits in the middle of the part of its side you can see (the rest
+// runs under the cut), above the names.
+const YOUR_FACE: FacePlace = { x: 0.42, y: 0.4, size: 0.42 };
+const THEIR_FACE: FacePlace = { x: 0.59, y: 0.4, size: 0.42 };
+
 export type BannerSide = { name: string; legend: CardRef | null };
 
 /** A side's art: the legend (face crop) or a quiet silhouette; darkened if it lost. */
-const BannerArt = ({ legend, lost }: { legend: CardRef | null; lost: boolean }) => (
+const BannerArt = ({
+  legend,
+  lost,
+  face,
+}: {
+  legend: CardRef | null;
+  lost: boolean;
+  face: FacePlace;
+}) => (
   <>
     {legend ? (
-      <LegendPortrait card={legend} />
+      <LegendPortrait card={legend} place={face} />
     ) : (
       <View className="absolute inset-0 items-center justify-center bg-elevated">
         <Icon name="user" size={40} className="text-border" />
@@ -88,7 +101,7 @@ const VersusBanner = ({
   >
     {/* Yours: the left side, running under theirs at the cut. */}
     <View className="absolute bottom-0 left-0 top-0 w-[60%]">
-      <BannerArt legend={you.legend} lost={outcome === 'loss'} />
+      <BannerArt legend={you.legend} lost={outcome === 'loss'} face={YOUR_FACE} />
     </View>
 
     {/* Theirs: a box three banners tall, turned CUT° around the middle of
@@ -106,7 +119,7 @@ const VersusBanner = ({
         className="absolute bottom-[33.333%] left-0 right-0 top-[33.333%]"
       >
         <View className="absolute bottom-0 left-[-12%] right-[28%] top-0">
-          <BannerArt legend={them.legend} lost={outcome === 'win'} />
+          <BannerArt legend={them.legend} lost={outcome === 'win'} face={THEIR_FACE} />
         </View>
       </View>
     </View>
