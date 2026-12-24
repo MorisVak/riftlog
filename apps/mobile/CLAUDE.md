@@ -855,6 +855,11 @@ the list to check new screens against:
   `transformOrigin` on the inner layer made it vanish, so it uses `'left
   center'` too. Card text's keyword badges still use `skewX` and come out
   square on Android (cosmetic, open).
+- **Bottom sheets come in with `SLIDE_UP`** (`lib/slideUp.ts`), never
+  Reanimated's `SlideInDown`: the Modal's window grows after the first
+  layout, and the sheet stopped short of the bottom.
+- **A local `android/` keeps the old icon** until
+  `expo prebuild --platform android --no-install` (EAS always prebuilds).
 - **iOS shadows don't render.** `shadowColor` / `shadowOpacity` /
   `shadow-accent-*` are iOS-only. Glows go through `glow()`
   (`lib/glow.ts`: iOS shadow as before, Android a `boxShadow`); don't use

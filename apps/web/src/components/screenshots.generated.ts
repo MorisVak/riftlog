@@ -40,7 +40,7 @@ export const SCREENSHOTS = {
   "between-games": {
     "width": 390,
     "height": 845,
-    "v": "b517b0f5"
+    "v": "a9c46179"
   },
   "between-games-landscape": {
     "width": 796,

@@ -10,12 +10,13 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import Icon from '@/components/icon';
+import { SLIDE_UP } from '@/lib/slideUp';
 import ResultCard, {
   CARD_RATIO,
   type ShareMatch,
@@ -99,7 +100,7 @@ const ShareSheet = ({
       >
         <Pressable accessibilityLabel="Close" onPress={onClose} className="absolute inset-0" />
         <Animated.View
-          entering={SlideInDown.duration(260)}
+          entering={SLIDE_UP}
           style={{ paddingBottom: insets.bottom + 12 }}
           className="rounded-t-3xl border border-b-0 border-border bg-elevated px-5"
         >

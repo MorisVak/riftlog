@@ -10,6 +10,8 @@ import Icon from '@/components/icon';
 const SHADE = ['#0D1B2A00', '#0D1B2A99', '#0D1B2AF7'] as const;
 /** The slant of the cut between the two sides. */
 const CUT = 11;
+/** From this height the cut would run out past the left art's edge at the top. */
+const TALL_FROM = 280;
 
 // Each face sits in the middle of the part of its side you can see (the rest
 // runs under the cut), above the names.
@@ -71,10 +73,11 @@ export const VersusArt = ({
         the banner's height turns back around that same point (its own left
         edge's middle), so the art in it stands upright. The art ends at the
         banner's edge (right-[28%] of a box 70% wide, from 50%), so a face on
-        the art's right isn't pushed out of view. */}
+        the art's right isn't pushed out of view. Solid behind: art is
+        slightly see-through, and yours would show under theirs. */}
     <View
       style={{ transform: [{ rotate: `${CUT}deg` }], transformOrigin: 'left center' }}
-      className="absolute bottom-[-100%] left-[50%] right-[-20%] top-[-100%] overflow-hidden border-l-2 border-background"
+      className="absolute bottom-[-100%] left-[50%] right-[-20%] top-[-100%] overflow-hidden border-l-2 border-background bg-background"
     >
       <View
         style={{ transform: [{ rotate: `-${CUT}deg` }], transformOrigin: 'left center' }}
@@ -149,7 +152,12 @@ const VersusBanner = ({
     style={{ height }}
     className={`overflow-hidden bg-background ${className}`}
   >
-    <VersusArt you={you.legend} them={them.legend} outcome={outcome} />
+    <VersusArt
+      you={you.legend}
+      them={them.legend}
+      outcome={outcome}
+      tall={height > TALL_FROM}
+    />
 
     <LinearGradient
       colors={SHADE}

@@ -227,13 +227,13 @@ const BetweenGamesScreen = () => {
     concludeMatch();
   };
 
-  // Landscape: as tall as the screen allows, beside the actions. Portrait:
-  // whatever the rest leaves over (about 400pt), so there's no empty band
+  // Landscape: centred, clear of the clocks in the corners (74pt each). Portrait:
+  // whatever the rest leaves over (about 436pt with the overtime labels), so there's no empty band
   // above the button.
   const bannerHeight = landscape
-    ? Math.min(300, height - insets.top - insets.bottom - 48)
+    ? Math.min(300, height - 148)
     : Math.round(
-        Math.min(440, Math.max(216, height - insets.top - insets.bottom - 400)),
+        Math.min(440, Math.max(216, height - insets.top - insets.bottom - 436)),
       );
 
   const banner = (
@@ -341,7 +341,7 @@ const BetweenGamesScreen = () => {
           accessible={false}
           onPress={Keyboard.dismiss}
           className="flex-1 px-5"
-          style={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }}
+          style={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }}
         >
           {/* In the flow, not floating: nothing can sit under it. */}
           <MatchClock variant="screen" className="mb-3 rotate-180" />

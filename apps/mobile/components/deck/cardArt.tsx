@@ -255,7 +255,7 @@ const MAX_ZOOM = 2.4;
 
 /** The printed card frame's width at each edge, as a share of the image. */
 const FRAME_X = 0.07;
-const FRAME_Y = 0.05;
+const FRAME_Y = 0.06;
 /** Where the illustration ends and the card's name bar begins. */
 const PICTURE_BOTTOM = 0.58;
 /** The backdrop's fade into the card's fill, as stops across the box (solid → clear). */
