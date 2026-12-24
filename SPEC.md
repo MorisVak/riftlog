@@ -794,6 +794,43 @@ and card art and text (Features 4 and 6) are built.
 
 ## Roadmap (suggested build order)
 
+### Launch todo
+
+Riftlog 1.0 (build 18) was submitted to App Review on 2026-12-24, with the
+header and search pictures; release is set to manual.
+
+**Before pressing release (owner)**
+
+- [ ] Riot's developer portal: register Riftlog if that hasn't happened yet
+      (public card art needs their approval, see step 9 below).
+- [ ] Watch the Apple developer account's email for the review result or
+      questions. If it's rejected, fix or answer, then resubmit.
+- [ ] Try on build 18: saving a match while offline; signing up with a spare
+      account and deleting it.
+- [ ] Release 1.0 by hand in App Store Connect once it's approved.
+
+**Around launch day (put off by the owner, 2026-12-24)**
+
+- [ ] Waitlist launch email: write a short draft for the owner's OK and
+      decide how to send it (the site only collects addresses so far). One
+      email, not a subscription.
+- [ ] App Store link on riftlog.net: the waitlist button becomes a download
+      button. Publish only once the app is live.
+
+**After launch**
+
+- [ ] Optional: "RIFTLOG" lettering on the App Store header and search
+      pictures. Apple's best practices say no logos, so submit the new
+      pictures on their own through the Asset Library; that needs no new
+      app version.
+- [ ] Google Play: at most 8 screenshots (leave out "Best of one or best of
+      three"); check the closed-test rule for new developer accounts first.
+- [ ] **Before April 2027:** build with the iOS 27 SDK (Xcode 27). From then
+      on Apple refuses uploads built with an older one (ITMS-90725 warning on
+      build 18, which used iOS 26.0). Check which EAS build image and Expo
+      SDK support it, then re-test the app. The live version isn't affected.
+- [ ] Stats (Feature 13) as the first big update.
+
 > **Account deletion — built.** Profile → Delete account (the
 > `delete_my_account` RPC, FK cascades); an account that signs in with Apple
 > first revokes its Apple tokens (the `revoke-apple` Edge Function).

@@ -161,6 +161,9 @@ Open items for a public launch, written up at the top of the `SPEC.md`
 roadmap; raise them whenever release prep, the App Store, auth or email comes
 up:
 
+- **Riftlog 1.0 (build 18) is in App Review** (submitted 2026-12-24, manual
+  release). What's left before, on and after launch day is the **"Launch
+  todo"** checklist in `SPEC.md`; tick items off there.
 - **Smoothness — "buttery", the owner's goal (hard todo, was "History
   lags").** Done so far: the inline row expansion and per-row entrance
   animations are gone; History builds its rows up front; card art stays
