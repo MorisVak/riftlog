@@ -567,17 +567,21 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
                       value={clock}
                       onChange={pickClock}
                     />
-                    <Reveal open={clock === 'custom'}>
-                      <View className="pt-2">
-                        <DurationPicker
-                          minutes={custom.minutes}
-                          seconds={custom.seconds}
-                          onChange={setCustom}
-                        />
-                      </View>
-                    </Reveal>
                   </View>
                 </Pressable>
+
+                {/* Outside the Pressable on purpose: on iOS a ScrollView can't
+                    scroll while a touchable around it holds the touch, so
+                    inside it the wheels wouldn't turn. */}
+                <Reveal open={clock === 'custom'}>
+                  <View className="pt-2">
+                    <DurationPicker
+                      minutes={custom.minutes}
+                      seconds={custom.seconds}
+                      onChange={setCustom}
+                    />
+                  </View>
+                </Reveal>
               </ScrollView>
 
               {/* Pinned, so Start is always in reach. Disabled while something

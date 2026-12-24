@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   ScrollView,
   Text,
@@ -33,6 +34,7 @@ import {
 } from '@/lib/decks';
 import ImportPreview from '@/components/deck/importPreview';
 import Icon from '@/components/icon';
+import KeyboardDoneBar from '@/components/keyboardDoneBar';
 import { useCatalog } from '@/contexts/catalogContext';
 import { CTA_GLOW } from '@/components/ctaGlow';
 import { usePageSheetInsets } from '@/lib/pageSheetInsets';
@@ -54,6 +56,10 @@ const FORMAT_EXAMPLE: { header: string; hint?: string; lines: string[] }[] = [
   { header: 'Runes:', hint: '12', lines: ['9 Chaos Rune', '3 Order Rune'] },
   { header: 'Sideboard:', hint: 'optional', lines: ['2 Decree of Unity', '…'] },
 ];
+
+/** The "Done" bars over the keyboard, one per multi-line field. */
+const CODE_BAR = 'deck-code-done';
+const LIST_BAR = 'decklist-done';
 
 /**
  * "Kennen, Heart of the Tempest" → "Kennen". Riftbound card names read
@@ -225,6 +231,8 @@ const ImportDeck = () => {
       setCodeList(list);
       setText(formatDeckText(list));
       setCodeApplied(true);
+      // Nothing left to type: show the result.
+      Keyboard.dismiss();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
       setCodeError(CODE_MESSAGES[e instanceof DeckCodeError ? e.kind : 'invalid']);
@@ -244,6 +252,8 @@ const ImportDeck = () => {
   const pasteFromClipboard = async (target: 'list' | 'code' = 'list') => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setNotice(null);
+    // Before reading: iOS may ask first, and would bring the keyboard back after.
+    Keyboard.dismiss();
     const clip = await Clipboard.getStringAsync();
     if (clip.trim() === '') {
       if (target === 'code') setCodeError('Your clipboard is empty. Copy the deck code first.');
@@ -321,6 +331,7 @@ const ImportDeck = () => {
             paddingBottom: 40,
           }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           <View className="mb-5 flex-row items-center justify-between">
@@ -409,8 +420,10 @@ const ImportDeck = () => {
                 autoCorrect={false}
                 spellCheck={false}
                 accessibilityLabel="Deck code"
+                inputAccessoryViewID={CODE_BAR}
                 className="max-h-24 min-h-[56px] rounded-xl border border-border bg-elevated px-3 py-2.5 font-mono-medium text-[12px] leading-[18px] text-ink-primary placeholder:text-ink-tertiary"
               />
+              <KeyboardDoneBar id={CODE_BAR} />
               {codeApplied && (
                 <View className="mt-2.5 flex-row items-center gap-1.5">
                   <Icon name="check" size={14} className="text-accent" />
@@ -452,14 +465,14 @@ const ImportDeck = () => {
               )}
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel="Paste from clipboard"
+                accessibilityLabel="Paste decklist from clipboard"
                 onPress={() => void pasteFromClipboard()}
                 hitSlop={8}
                 className="flex-row items-center gap-1.5"
               >
                 <Icon name="clipboard" size={13} className="text-accent" />
                 <Text className="font-display text-[13px] text-accent">
-                  Paste from clipboard
+                  Paste
                 </Text>
               </TouchableOpacity>
             </View>
@@ -479,8 +492,11 @@ const ImportDeck = () => {
             autoCorrect={false}
             spellCheck={false}
             accessibilityLabel="Decklist text"
+            inputAccessoryViewID={LIST_BAR}
             className="max-h-64 min-h-[160px] rounded-xl border border-border bg-elevated px-4 py-3 font-mono-medium text-[13px] leading-5 text-ink-primary placeholder:text-ink-tertiary"
           />
+
+          <KeyboardDoneBar id={LIST_BAR} />
 
           {text.trim() === '' && (
             <View className="mt-4 rounded-2xl border border-border bg-surface px-4 py-3.5">

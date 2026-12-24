@@ -483,6 +483,10 @@ and `p2` the opponent (see the p1-perspective rule below).
   mid-form, and toggling that class throws "Couldn't find a navigation
   context".
 
+- **No ScrollView inside a `Pressable`:** on iOS it can't scroll while the
+  touchable around it holds the touch. The custom-clock wheels sat in the
+  tap-to-dismiss-keyboard `Pressable` and were stuck; they're now outside it.
+
 Still deferred: the track-turns control. See the match flow before extending
 it.
 
@@ -875,6 +879,9 @@ the list to check new screens against:
   `navigationBarTranslucent`, or the window stops short of the bottom and
   the sheet runs up behind the status bar. (Modal flags apply on a fresh
   start, not a fast refresh.)
+- **Closing the keyboard on a multi-line field** (iOS; return adds a line):
+  give it a `KeyboardDoneBar` ("Done" above the keyboard), one per field, as
+  on the deck import screen. Android's keyboard has its own hide button.
 - **The keyboard doesn't shrink the window** (edge to edge): keyboard
   avoiding views use `behavior="padding"` on both platforms; ScrollViews
   that rely on iOS's `automaticallyAdjustKeyboardInsets` are wrapped in
