@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AppState, Text, View, type ViewStyle } from 'react-native';
 import { useMatch } from '@/contexts/matchContext';
+import { timeCall } from '@riftlog/core';
 import { clockState, formatClock, remainingSeconds } from '@/lib/clock';
 
 /**
@@ -103,7 +104,20 @@ const MatchClock = ({ variant = 'board', className = '', style }: Props) => {
   const state = clockState(remaining, match?.timeLimitSeconds ?? 0);
   const v = VARIANT[variant];
   // Every state says so in a word, not only in its color.
-  const label = paused ? 'Paused' : state === 'overtime' ? 'Overtime' : null;
+  // Past time the board says where the round's last turns stand (counted with
+  // "Turn done" beside END).
+  const call = timeCall(match?.turnsDone ?? 0);
+  const label = paused
+    ? 'Paused'
+    : state !== 'overtime'
+      ? null
+      : variant === 'screen'
+        ? 'Overtime'
+        : call.kind === 'current'
+          ? 'Last turn'
+          : call.kind === 'extra'
+            ? `Extra turn ${call.n}/3`
+            : "Time's up";
   const color = paused ? 'text-accent-soft' : TIME_COLOR[state];
 
   return (

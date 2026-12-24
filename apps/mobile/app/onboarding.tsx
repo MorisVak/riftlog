@@ -37,7 +37,7 @@ import { playIntro, useRise } from '@/hooks/useScreenIntro';
 
 /**
  * First-login onboarding: pick a display name, claim an @handle, and choose
- * how you keep score (Detailed / Simple, with a preview of each board).
+ * how you keep score (Classic / Detailed, with a preview of each board).
  *
  * Reachable only while `needsOnboarding` holds (Stack.Protected in
  * app/_layout.tsx). Nothing here is persisted on-device: the one write is
@@ -99,9 +99,9 @@ const Onboarding = () => {
     initial.handle ? 'checking' : 'empty',
   );
   const [variants, setVariants] = useState<string[]>([]);
-  const [scoring, setScoring] = useState<ScoringMode>(
-    profile?.scoringMode ?? 'detailed',
-  );
+  // Classic for a new player, whatever the row's stored default says (saved
+  // on Continue when it differs).
+  const [scoring, setScoring] = useState<ScoringMode>('simple');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 

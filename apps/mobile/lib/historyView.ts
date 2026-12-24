@@ -40,6 +40,8 @@ export type HistoryRowVM = {
   opponentLegend: CardRef | null;
   /** Your legend (your deck's, or picked in setup); null if unknown. */
   yourLegend: CardRef | null;
+  /** Who took the first turn of game 1; null when it wasn't recorded. */
+  first: PlayerId | null;
   format: 'BO1' | 'BO3';
   score: string;
   date: string;
@@ -187,6 +189,7 @@ export function toHistoryRowVM(m: MatchListRow): HistoryRowVM {
     opponent: nameOr(p2?.name, 'Opponent'),
     opponentLegend: p2?.legend ?? null,
     yourLegend: yourLegendFor(p1?.legend ?? null, m.deck),
+    first: p1?.wentFirst ? 'p1' : p2?.wentFirst ? 'p2' : null,
     format: isBo1 ? 'BO1' : 'BO3',
     score,
     date: new Date(m.ended_at).toLocaleDateString(undefined, {

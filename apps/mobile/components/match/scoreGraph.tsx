@@ -105,13 +105,23 @@ const StepLine = ({
  * line ends, the axis shows start and game length, and screen readers get a
  * one-sentence summary instead of the drawing.
  */
-const ScoreGraph = ({ graph }: { graph: GameGraphVM }) => {
+const ScoreGraph = ({
+  graph,
+  height = PLOT_H,
+  bare = false,
+}: {
+  graph: GameGraphVM;
+  height?: number;
+  /** Only the lines, yours in the plain accent (the shared picture). */
+  bare?: boolean;
+}) => {
+  const yours = bare ? () => BASE.you : youColor;
   const [width, setWidth] = useState(0);
   const plotW = Math.max(width - LABEL_W, 1);
 
   const pos: Pos = {
     x: (ms) => (Math.min(ms, graph.durationMs) / graph.durationMs) * plotW,
-    y: (score) => PAD_TOP + (PLOT_H - PAD_TOP) * (1 - score / graph.maxScore),
+    y: (score) => PAD_TOP + (height - PAD_TOP) * (1 - score / graph.maxScore),
   };
 
   const youFinal = graph.you.at(-1)?.score ?? 0;
@@ -130,7 +140,7 @@ const ScoreGraph = ({ graph }: { graph: GameGraphVM }) => {
     <View accessible accessibilityLabel={graph.summary}>
       {/* Legend: what your line's colors mean, and the opponent's line.
           Text in ink tokens; the colored dots carry identity. */}
-      <View
+      {!bare && <View
         className="mb-2 flex-row flex-wrap items-center gap-x-3 gap-y-1"
         importantForAccessibility="no-hide-descendants"
       >
@@ -154,13 +164,13 @@ const ScoreGraph = ({ graph }: { graph: GameGraphVM }) => {
           <View className={`h-2 w-2 rounded-full ${BASE.them}`} />
           <Text className="text-[12px] text-ink-secondary">Opponent</Text>
         </View>
-      </View>
+      </View>}
 
       <View
         onLayout={(e: LayoutChangeEvent) =>
           setWidth(e.nativeEvent.layout.width)
         }
-        style={{ height: PLOT_H }}
+        style={{ height }}
         importantForAccessibility="no-hide-descendants"
       >
         {width > 0 && (
@@ -181,7 +191,7 @@ const ScoreGraph = ({ graph }: { graph: GameGraphVM }) => {
               steps={graph.you}
               endMs={graph.durationMs}
               pos={pos}
-              colorFor={youColor}
+              colorFor={yours}
             />
 
             {/* End markers with a surface ring, so overlapping ends stay
@@ -189,7 +199,7 @@ const ScoreGraph = ({ graph }: { graph: GameGraphVM }) => {
             {(
               [
                 ['them', themFinal, BASE.them],
-                ['you', youFinal, youColor(graph.you.at(-1) ?? graph.you[0]!)],
+                ['you', youFinal, yours(graph.you.at(-1) ?? graph.you[0]!)],
               ] as const
             ).map(([k, score, color]) => (
               <View
@@ -221,7 +231,7 @@ const ScoreGraph = ({ graph }: { graph: GameGraphVM }) => {
         )}
       </View>
 
-      <View
+      {!bare && <View
         className="mt-1.5 flex-row justify-between"
         style={{ marginRight: LABEL_W }}
         importantForAccessibility="no-hide-descendants"
@@ -232,7 +242,7 @@ const ScoreGraph = ({ graph }: { graph: GameGraphVM }) => {
         <Text className="font-mono-medium text-[11px] text-ink-tertiary">
           {graph.durationLabel}
         </Text>
-      </View>
+      </View>}
     </View>
   );
 };

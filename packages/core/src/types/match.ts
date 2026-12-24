@@ -21,6 +21,11 @@ export type Player = {
    */
   legend?: CardRef;
   /**
+   * This player took the first turn of game 1. Absent on both when it wasn't
+   * recorded. Stored with the player in `matches.players`.
+   */
+  wentFirst?: boolean;
+  /**
    * Forward-compatible: Supabase user ID once auth lands.
    * null for players who don't have a Riftlog account.
    */
@@ -33,10 +38,10 @@ export type ScoringAction = 'conquer' | 'hold' | 'special';
 /**
  * How the board scores, a setting on the profile (`profiles.scoring_mode`):
  *
- * - `detailed` — say HOW each point was taken: conquer / hold / special
- *   (the default, and what guests get).
- * - `simple` — a plain counter, − and +, like most score apps. Points are
- *   recorded without an action (`PointEvent.action: null`).
+ * - `simple` — shown as "Classic": a plain counter, − and +. What new players
+ *   and guests get (playtesters mostly just wanted to count points). Points
+ *   are recorded without an action (`PointEvent.action: null`).
+ * - `detailed` — say HOW each point was taken: conquer / hold / special.
  */
 export type ScoringMode = 'detailed' | 'simple';
 
@@ -135,6 +140,15 @@ export type Match = {
    * persisted to Postgres — the recorded points say how each game was scored.
    */
   scoringMode?: ScoringMode;
+
+  /** Who goes first was rolled for (a rematch rolls again). Not persisted. */
+  rolledFirst?: boolean;
+
+  /**
+   * Turns finished since time ran out in the current game (see `timeCall`);
+   * absent = none yet. Live-board state, not persisted to Postgres.
+   */
+  turnsDone?: number;
 
   notes?: string;
   tags?: string[];

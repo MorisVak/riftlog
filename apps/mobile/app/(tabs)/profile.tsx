@@ -110,7 +110,7 @@ const Profile = () => {
 
   // How the board scores, shown optimistically while the save is in flight.
   const [pendingScoring, setPendingScoring] = useState<ScoringMode | undefined>(undefined);
-  const scoringMode = pendingScoring ?? profile?.scoringMode ?? 'detailed';
+  const scoringMode = pendingScoring ?? profile?.scoringMode ?? 'simple';
 
   const [scoringOpen, setScoringOpen] = useState(false);
   const chooseScoring = (mode: ScoringMode) => {

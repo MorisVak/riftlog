@@ -1,9 +1,10 @@
 import { Pressable, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
-import { splitCardName, type CardRef, type Player } from '@riftlog/core';
+import { splitCardName, timeCall, timeCallWinner, type CardRef, type Player } from '@riftlog/core';
 import type { GameResult } from '@/contexts/matchContext';
 import { useMatch } from '@/contexts/matchContext';
+import { winsLabel } from '@/lib/playerText';
 import React from 'react';
 import Animated from 'react-native-reanimated';
 import { LegendPortrait } from './deck/cardArt';
@@ -103,6 +104,17 @@ const EndGamePrompt = ({ onClose }: EndGamePromptProps) => {
   const [p1, p2] = match.players;
   const n = match.currentGameIndex + 1;
 
+  // The round's last turns were counted out: say what the rules make of the
+  // score. The players still pick the result.
+  const scores = { p1: p1?.gameScore ?? 0, p2: p2?.gameScore ?? 0 };
+  const leader = match.players.find((p) => p.id === timeCallWinner(scores));
+  const hint =
+    timeCall(match.turnsDone ?? 0).kind !== 'over'
+      ? 'Tap the winner. This ends the game.'
+      : leader
+        ? `Time's up: ${winsLabel(leader.name)} by ${Math.abs(scores.p1 - scores.p2)}.`
+        : "Time's up: less than 2 points apart is a draw.";
+
   const choose = (result: GameResult) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     endGame(result);
@@ -131,7 +143,7 @@ const EndGamePrompt = ({ onClose }: EndGamePromptProps) => {
           {match.bestOf === 1 ? 'Who won?' : `Who won game ${n}?`}
         </Text>
         <Text className="mb-5 mt-1 text-center text-[13px] text-ink-secondary">
-          Tap the winner. This ends the game.
+          {hint}
         </Text>
 
         <View className="flex-row gap-3">

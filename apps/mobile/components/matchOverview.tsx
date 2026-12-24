@@ -6,12 +6,14 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '@/contexts/authContext';
 import { useMatch } from '@/contexts/matchContext';
-import { resultFor, TITLE, toDetailGameVM } from '@/lib/matchDetailView';
+import { longDate, resultFor, TITLE, toDetailGameVM } from '@/lib/matchDetailView';
 import VersusBanner from './match/versusBanner';
+import ShareSheet from './share/shareSheet';
+import Icon from './icon';
 import GameCard from './match/gameCard';
 import InlineNote from './match/inlineNote';
 import { riseIn } from './transitions';
-import React from 'react';
+import React, { useState } from 'react';
 import AndroidKeyboardAvoider from '@/components/androidKeyboardAvoider';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 
@@ -37,8 +39,9 @@ const RESULT_TEXT = {
  * MatchSync). Done clears it from memory and returns to idle.
  */
 const MatchOverview = () => {
-  const { match, endMatch, setGameNote, setMatchNote } = useMatch();
+  const { match, endMatch, rematch, setGameNote, setMatchNote } = useMatch();
   const { status } = useAuth();
+  const [sharing, setSharing] = useState(false);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   // Android's back button works like Done: ends note editing first, then
@@ -77,16 +80,17 @@ const MatchOverview = () => {
     ),
   );
 
-  // While a note is being typed, Done first ends editing (its blur saves the
+  // While a note is being typed, Done (or Rematch)
+  // first ends editing (its blur saves the
   // note) — also with a hardware keyboard, where no keyboard is showing.
-  const onDone = () => {
+  const leaveWith = (action: () => void) => () => {
     const focused = TextInput.State.currentlyFocusedInput();
     if (focused) {
       TextInput.State.blurTextInput(focused);
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    endMatch();
+    action();
   };
 
   return (
@@ -189,17 +193,49 @@ const MatchOverview = () => {
 
       {/* Pinned, so it's in reach however long the notes run. */}
       <View
-        className="border-t border-border/60 bg-background px-4 pt-3"
+        className="flex-row gap-3 border-t border-border/60 bg-background px-4 pt-3"
         style={{ paddingBottom: insets.bottom + 12 }}
       >
         <Pressable
           accessibilityRole="button"
-          onPress={onDone}
-          className="items-center rounded-full bg-accent px-8 py-4 active:bg-accent-strong"
+          accessibilityLabel="Share match"
+          onPress={() => setSharing(true)}
+          className="h-14 w-14 items-center justify-center rounded-full border border-border bg-surface active:bg-elevated"
         >
-          <Text className="font-display-bold text-lg text-background">Done</Text>
+          <Icon name="share" size={20} className="text-ink-primary" />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={leaveWith(rematch)}
+          className="h-14 flex-1 flex-row items-center justify-center gap-2 rounded-full border border-border bg-surface active:bg-elevated"
+        >
+          <Icon name="repeat" size={17} className="text-ink-primary" />
+          <Text className="font-display-bold text-base text-ink-primary">Rematch</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={leaveWith(endMatch)}
+          className="h-14 flex-1 items-center justify-center rounded-full bg-accent active:bg-accent-strong"
+        >
+          <Text className="font-display-bold text-base text-background">Done</Text>
         </Pressable>
       </View>
+
+      <ShareSheet
+        visible={sharing}
+        onClose={() => setSharing(false)}
+        match={{
+          result,
+          title: TITLE[result],
+          score,
+          you: { name: you, legend: p1?.legend ?? null },
+          them: { name: opponent, legend: p2?.legend ?? null },
+          format: `Best of ${match.bestOf}`,
+          date: longDate(match.endedAt ?? match.startedAt),
+          deck: p1?.deck?.name ?? null,
+          games,
+        }}
+      />
     </View>
   );
 };

@@ -1,6 +1,6 @@
 import React, { createContext, ReactNode, useContext, useState } from 'react';
 import { randomUUID } from 'expo-crypto';
-import { normalizeNote } from '@riftlog/core';
+import { EXTRA_TURNS, normalizeNote } from '@riftlog/core';
 import type {
   CardRef,
   DeckSnapshot,
@@ -57,7 +57,11 @@ export type MatchConfig = {
    * guests). Fixed for the whole match; see `Match.scoringMode`.
    */
   scoringMode: ScoringMode;
+  /** Who takes the first turn: not recorded, rolled at the start, or known. */
+  firstTurn: FirstTurn;
 };
+
+export type FirstTurn = 'off' | 'roll' | PlayerId;
 
 /**
  * The result a player declares when ending a game. A real winner, or a draw
@@ -84,6 +88,8 @@ export type MatchContextType = {
   startMatch: (config: MatchConfig) => void;
   resumeMatch: (match: Match) => void;
   endMatch: () => void;
+  /** From the match-over screen: the same players, legends, deck and clock again. */
+  rematch: () => void;
   endGame: (result: GameResult) => void;
   advanceGame: () => void;
   concludeMatch: () => void;
@@ -91,6 +97,11 @@ export type MatchContextType = {
   // Timed mode. No-ops on an untimed match or when already in that state.
   pauseClock: () => void;
   resumeClock: () => void;
+
+  /** Count turns after time ran out (see core `timeCall`): +1, or -1 to undo. */
+  countTurn: (delta: 1 | -1) => void;
+  /** The first turn goes to the other player (the roll's winner may choose). */
+  swapFirst: () => void;
 
   // Score actions (intent-named, player-oriented)
   /**
@@ -155,46 +166,79 @@ const makePlayer = (id: PlayerId, name: string): Player => ({
   userId: null,
 });
 
+/** A fresh match from its setup. */
+const makeMatch = (config: MatchConfig): Match => {
+  // Blank name fields fall back to the generic "You" / "Opponent".
+  const nameFor = (i: 0 | 1) => config.playerNames[i].trim() || DEFAULTS.playerNames[i];
+  const first: PlayerId | null =
+    config.firstTurn === 'off'
+      ? null
+      : config.firstTurn === 'roll'
+        ? Math.random() < 0.5
+          ? 'p1'
+          : 'p2'
+        : config.firstTurn;
+  // Your legend: the deck's, else the one picked without a deck.
+  const legend = config.deck?.list.legend ?? config.yourLegend;
+
+  return {
+    id: randomUUID(),
+    bestOf: config.bestOf,
+    players: [
+      {
+        ...makePlayer('p1', nameFor(0)),
+        ...(config.deck ? { deck: config.deck } : {}),
+        ...(legend ? { legend } : {}),
+        ...(first === 'p1' ? { wentFirst: true } : {}),
+      },
+      {
+        ...makePlayer('p2', nameFor(1)),
+        ...(config.opponentLegend ? { legend: config.opponentLegend } : {}),
+        ...(first === 'p2' ? { wentFirst: true } : {}),
+      },
+    ],
+    games: [makeGame()],
+    currentGameIndex: 0,
+    winnerId: null,
+    startedAt: nowIso(),
+    endedAt: null,
+    // The clock is anchored on game 1's startedAt (stamped in the same tick
+    // by makeGame above), so it begins the moment play begins.
+    timeLimitSeconds: config.timeLimitSeconds,
+    clockPausedAt: null,
+    clockPausedMs: 0,
+    scoringMode: config.scoringMode,
+    rolledFirst: config.firstTurn === 'roll',
+    hostUserId: null,
+    guestUserIds: [],
+  };
+};
+
 const MatchProvider = ({ children }: { children: ReactNode }) => {
   const [match, setMatch] = useState<Match | null>(null);
 
-  const startMatch = (config: MatchConfig) => {
-    // Blank name fields fall back to the generic "You" / "Opponent".
-    const nameFor = (i: 0 | 1) =>
-      config.playerNames[i].trim() || DEFAULTS.playerNames[i];
+  const startMatch = (config: MatchConfig) => setMatch(makeMatch(config));
 
-    const newMatch: Match = {
-      id: randomUUID(),
-      bestOf: config.bestOf,
-      players: [
-        (() => {
-          // Your legend: the deck's, else the one picked without a deck.
-          const legend = config.deck?.list.legend ?? config.yourLegend;
-          return {
-            ...makePlayer('p1', nameFor(0)),
-            ...(config.deck ? { deck: config.deck } : {}),
-            ...(legend ? { legend } : {}),
-          };
-        })(),
-        config.opponentLegend
-          ? { ...makePlayer('p2', nameFor(1)), legend: config.opponentLegend }
-          : makePlayer('p2', nameFor(1)),
-      ],
-      games: [makeGame()],
-      currentGameIndex: 0,
-      winnerId: null,
-      startedAt: nowIso(),
-      endedAt: null,
-      // The clock is anchored on game 1's startedAt (stamped in the same tick
-      // by makeGame above), so it begins the moment play begins.
-      timeLimitSeconds: config.timeLimitSeconds,
-      clockPausedAt: null,
-      clockPausedMs: 0,
-      scoringMode: config.scoringMode,
-      hostUserId: null,
-      guestUserIds: [],
-    };
-    setMatch(newMatch);
+  /**
+   * Play the same matchup again, straight from the match-over screen (the
+   * finished match was saved when it ended). A new id and a new clock; the
+   * first turn is rolled again if it was rolled before.
+   */
+  const rematch = () => {
+    setMatch((prev) => {
+      if (!prev || prev.endedAt === null) return prev;
+      const [p1, p2] = prev.players;
+      return makeMatch({
+        bestOf: prev.bestOf,
+        playerNames: [p1?.name ?? '', p2?.name ?? ''],
+        timeLimitSeconds: prev.timeLimitSeconds ?? null,
+        deck: p1?.deck ?? null,
+        yourLegend: p1?.legend ?? null,
+        opponentLegend: p2?.legend ?? null,
+        scoringMode: prev.scoringMode ?? 'detailed',
+        firstTurn: prev.rolledFirst ? 'roll' : 'off',
+      });
+    });
   };
 
   /**
@@ -292,6 +336,7 @@ const MatchProvider = ({ children }: { children: ReactNode }) => {
         players: prev.players.map((p) => ({ ...p, gameScore: 0 })),
         games: [...prev.games, nextGame],
         currentGameIndex: prev.currentGameIndex + 1,
+        turnsDone: undefined,
       };
     });
   };
@@ -334,6 +379,22 @@ const MatchProvider = ({ children }: { children: ReactNode }) => {
         clockPausedMs: (prev.clockPausedMs ?? 0) + Math.max(0, paused),
       };
     });
+  };
+
+  const countTurn = (delta: 1 | -1) => {
+    setMatch((prev) => {
+      if (!prev || prev.endedAt !== null) return prev;
+      const turnsDone = Math.min(EXTRA_TURNS + 1, Math.max(0, (prev.turnsDone ?? 0) + delta));
+      return { ...prev, turnsDone };
+    });
+  };
+
+  const swapFirst = () => {
+    setMatch((prev) =>
+      prev && prev.players.some((p) => p.wentFirst)
+        ? { ...prev, players: prev.players.map((p) => ({ ...p, wentFirst: !p.wentFirst })) }
+        : prev,
+    );
   };
 
   const updatePlayer = (
@@ -436,11 +497,14 @@ const MatchProvider = ({ children }: { children: ReactNode }) => {
         startMatch,
         resumeMatch,
         endMatch,
+        rematch,
         endGame,
         advanceGame,
         concludeMatch,
         pauseClock,
         resumeClock,
+        countTurn,
+        swapFirst,
         setGameNote,
         setMatchNote,
         incrementScore,

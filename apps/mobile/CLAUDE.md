@@ -70,7 +70,7 @@ Parent conventions in `../../CLAUDE.md` (pnpm-only, Riot policy, etc.) apply.
     "More to come" (Matchmode, Sideboard guide, Stats, Tags, Quick log —
     the first five items of the website's roadmap, in its order; keep the
     two in step — and a call for feedback), then Sign in
-    with Home. Keep score has a Detailed / Simple switch that swaps the
+    with Home. Keep score has a Classic / Detailed switch that swaps the
     board shot — a preview only; the mode is chosen at sign-up and on
     Profile. The copy names no tabs (owner's call). "Next" / "Skip" and on
     the last page "Sign in" (opens `login`) / "Not now" (the signed-out
@@ -640,14 +640,21 @@ game counter, nothing taking board space from either player:
 
 Conventions:
 
+- **Classic is the default** (owner, 2026-12-24): playtesters mostly just
+  pressed one button to count up, and the three scoring buttons confused
+  them. "Classic" is the name on screen for the stored `simple`; new players
+  (onboarding), guests and the intro start on it, Detailed is the opt-in. The
+  database default is still `detailed`; onboarding writes the choice. A
+  point makes the numeral swell and light up in the accent, and on Classic a
+  ring spreads from the touch under a larger "+1".
 - **Two scoring modes** (Profile → Scoring mode and onboarding,
   `profiles.scoring_mode`, core `ScoringMode`). Both places pick with
   `components/scoringChoice.tsx`: two cards side by side, each with a small
   board that plays itself (points go on to 8, then a new game; a "+1" rises
   from Conquer / Hold / Special in turn, or the right half lights up), so
   you see how a board scores before choosing it. Plain Views, decorative,
-  still with Reduce Motion. The modes: **Detailed** (the default, and what guests get) is the
-  conquer / hold / special board below; **Simple** is a plain counter — the
+  still with Reduce Motion. The modes: **Detailed** is the
+  conquer / hold / special board below; **Classic** (`simple`) is a plain counter — the
   player's **whole half is the button**: anything left of the middle takes a
   point back, anything right of it scores one (`SimpleBoard`, an absolute
   fill of the tracking field; name, END and the clock are drawn after it so
@@ -740,6 +747,34 @@ Conventions:
   chain (`enqueueWrite`) so a late first save can't overwrite newer notes.
   v1 is **your side only** — the opponent block (their deck, profile,
   head-to-head) waits for match mode.
+- **Games often end before 8** (owner, 2026-12-24): players call a game
+  early all the time, so nothing may depend on reaching the target score —
+  no match point, and a 5–3 win looks like any other win.
+- **Time's up** (core `timeCall` / `timeCallWinner`, from Riot's Tournament
+  Rules 408.2, updated 2026-10-09): once the clock is past zero, "Turn done"
+  appears beside END (`components/turnCounter.tsx`) and counts the turn being
+  finished, then three extra turns; where it stands shows under both clocks.
+  Counted out, "Who won?" says what the rules make of the score (a lead of
+  two wins, closer is a draw) — the players still pick, nothing ends by
+  itself. Between games with the time up, "End round" becomes the main
+  button (no new game starts), starting one stays possible.
+  `Match.turnsDone` is board state only, never saved to Postgres.
+- **First turn** (setup: Off / Roll / You / Them, `MatchConfig.firstTurn`):
+  Roll plays in the game-start intro — the light jumps between the two
+  legends and settles ("Won the roll"). By the rules the roll's winner
+  *chooses* first or last, so the "1st" tag by the name on the board can be
+  tapped to hand it over. Stored as `Player.wentFirst` inside
+  `matches.players` (no migration), for game 1 only; the match detail says
+  who went first.
+- **Rematch** on the match-complete screen (`rematch()`): the same players,
+  legends, deck, format and clock, straight into a new game; a rolled first
+  turn is rolled again.
+- **Share a match as a picture** (`components/share/`): 4:5, 1080×1350, in
+  three looks — Face-off, Spotlight, Score race (needs recorded points) —
+  from the match-complete screen and the match detail. The opponent's name is
+  off unless switched on; stand-in names ("You") never go on it. Captured
+  with `react-native-view-shot` (its size is in points, so divide by the
+  pixel ratio) and handed to the phone's share sheet (`expo-sharing`).
 - **Scoring is a manual tally — no auto-end.** Score can't drop below 0;
   there's no upper bound and no win-at-target logic. Games and the match end
   only via explicit user action (with a confirm prompt), so stray or accidental
@@ -805,7 +840,7 @@ To verify alignment with the SDK after installs:
 pnpm --filter @riftlog/mobile exec expo install --check
 
 **A native module means a new dev client.** After adding one (most recently
-`expo-clipboard`), rebuild: `cd ios && RCT_USE_PREBUILT_RNCORE=0 pod install`
+`react-native-view-shot` and `expo-sharing`), rebuild: `cd ios && RCT_USE_PREBUILT_RNCORE=0 pod install`
 (see the iOS build section), then build for the simulator — XcodeBuildMCP's
 `build_run_sim`, or Xcode. `expo run:ios --device "<simulator name>"`
 misidentified the simulator as a physical device and failed on code signing.

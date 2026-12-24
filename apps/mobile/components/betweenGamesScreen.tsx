@@ -25,6 +25,7 @@ import VersusBanner from './match/versusBanner';
 import Icon from './icon';
 import { badgePop } from './transitions';
 import React, { useEffect, useState } from 'react';
+import { useTimeUp } from '@/hooks/useTimeUp';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { glow as glowShadow } from '@/lib/glow';
 
@@ -161,6 +162,9 @@ const SeriesTracker = ({ match }: { match: Match }) => {
 const BetweenGamesScreen = () => {
   const { match, advanceGame, concludeMatch, setGameNote } = useMatch();
   const { status } = useAuth();
+  // Out of time between games: no new game starts (Tournament Rules 408.2.d),
+  // so ending the round becomes the main button. Playing on stays possible.
+  const timeUp = useTimeUp();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -254,18 +258,22 @@ const BetweenGamesScreen = () => {
           state over it. */}
       <Animated.View className="self-stretch rounded-full bg-accent" style={glowStyle}>
         <Pressable
-          onPress={onNext}
+          onPress={timeUp ? onOpenConfirm : onNext}
           className="items-center rounded-full px-10 py-4 active:bg-accent-strong"
         >
           <Text className="font-display-bold text-lg text-background">
-            Start game {nextGameNumber}
+            {timeUp ? "Time's up · End round" : `Start game ${nextGameNumber}`}
           </Text>
         </Pressable>
       </Animated.View>
 
       {/* Escape hatch: end the round on the current standing (e.g. out of time). */}
-      <Pressable onPress={onOpenConfirm} className="mt-2 px-6 py-2 active:opacity-70">
-        <Text className="font-display-medium text-base text-ink-secondary">End round</Text>
+      <Pressable
+        onPress={timeUp ? onNext : onOpenConfirm}
+        className="mt-2 px-6 py-2 active:opacity-70">
+        <Text className="font-display-medium text-base text-ink-secondary">
+          {timeUp ? `Start game ${nextGameNumber}` : 'End round'}
+        </Text>
       </Pressable>
     </View>
   );
