@@ -47,9 +47,21 @@ export function SiteFooter() {
             shared by Google and used according to terms described in the
             Creative Commons 3.0 Attribution License.
           </p>
-          <p className="pt-1 font-display text-xs text-ink-secondary">
-            © {new Date().getFullYear()} Riftlog
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 pt-1 font-display text-xs text-ink-secondary">
+            <p>© {new Date().getFullYear()} Riftlog</p>
+            {/* The icon creature, the lettering and the hero painting. */}
+            <p>
+              Original art by{" "}
+              <a
+                href="https://www.instagram.com/amon.artwork"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-ink-primary underline underline-offset-2 transition-colors hover:text-accent-soft"
+              >
+                @amon.artwork
+              </a>
+            </p>
+          </div>
         </div>
       </div>
     </footer>

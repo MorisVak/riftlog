@@ -216,6 +216,9 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   list; it reads `screenshots-raw/` (`home-v2` is Home as it is now, with
   no brand header). Slide 1 carries the icon + lettering over the
   painting; the rest share the sky. Copy only claims what the app does.
+- **Art credit:** the brand art is by the artist @amon.artwork; the footer's
+  last line credits them ("Original art by", links to their Instagram).
+  Keep it, and keep it small (owner, 2026-12-24).
 - **Icons:** `pnpm --filter @riftlog/web icons` renders the owner's art
   (`assets/brand/`) into the web favicons **and** the mobile app icon,
   Android adaptive layers (+ a themed silhouette) and splash mark, Google
