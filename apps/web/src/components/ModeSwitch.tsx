@@ -5,12 +5,12 @@ import { useLayoutEffect, useRef, useState } from "react";
 export type ScoringMode = "detailed" | "simple";
 
 const MODES: { mode: ScoringMode; label: string }[] = [
+  { mode: "simple", label: "Classic" },
   { mode: "detailed", label: "Detailed" },
-  { mode: "simple", label: "Simple" },
 ];
 
 /**
- * The Detailed / Simple switch centred above the hero phone: the app's two
+ * The Classic / Detailed switch centred above the hero phone: the app's two
  * scoring modes (Profile → Scoring). No caption — the board under it shows
  * the difference.
  *

@@ -40,7 +40,9 @@ const shot = (name) => url(path.join(RAW, `${name}.png`));
  * *stars* is set in the accent. Copy stays short and plain (owner's style)
  * and only claims what the app does. `callout` lifts a part of the screen
  * (`crop`, in the raw capture's px) out, enlarged over the phone, its top at
- * `top` × the image height. `painting` puts the hero painting behind.
+ * `top` × the image height. `painting` puts the hero painting behind. `cards`
+ * are shared-match pictures (4:5): `w` and `y` over the image height, `x`
+ * from its middle over the width.
  */
 const SLIDES = [
   {
@@ -48,8 +50,8 @@ const SLIDES = [
     brand: true,
     painting: true,
     title: ["Keep score", "*at the table*"],
-    sub: "One phone between you. Tap how each point was scored.",
-    phones: [{ src: "board" }],
+    sub: "One phone between you. Tap to score.",
+    phones: [{ src: "board-simple" }],
   },
   {
     name: "home",
@@ -64,6 +66,18 @@ const SLIDES = [
     sub: "A point-by-point graph for every game.",
     phones: [{ src: "match-detail" }],
     callout: { src: "match-detail", crop: { x: 42, y: 1580, w: 1200, h: 575 }, top: 0.58 },
+  },
+  {
+    name: "share",
+    title: ["Share it with", "*your friends*"],
+    sub: "Turn any match into a picture.",
+    phones: [],
+    // The pictures exactly as the app exports them, fanned out.
+    cards: [
+      { src: "share-spotlight", x: -0.2, y: 0.3, w: 0.27, rotate: -7 },
+      { src: "share-race", x: 0.2, y: 0.325, w: 0.27, rotate: 7 },
+      { src: "share-faceoff", x: 0, y: 0.54, w: 0.335, rotate: 0 },
+    ],
   },
   {
     name: "history",
@@ -91,7 +105,7 @@ const SLIDES = [
     name: "free",
     title: ["Free, fan-made,", "*no ads*"],
     sub: "Made by a player, for players.",
-    phones: [{ src: "board-landscape", rotate: -90, scale: 0.58, y: -0.05 }],
+    phones: [{ src: "board-simple-landscape", rotate: -90, scale: 0.58, y: -0.05 }],
     chips: ["Try it as a guest", "Works offline", "Sideways too"],
   },
 ];
@@ -141,6 +155,11 @@ function phoneHtml(phone, f, top, count) {
   </div>`;
 }
 
+function cardHtml(c, f, i) {
+  const width = c.w * f.height;
+  return `<img class="card" src="${shot(c.src)}" style="left:${f.width / 2 + c.x * f.width - width / 2}px;top:${c.y * f.height}px;width:${width}px;border-radius:${width * 0.055}px;transform:rotate(${c.rotate}deg);z-index:${i + 1}">`;
+}
+
 function calloutHtml(c, f) {
   const width = f.width * 0.9;
   const k = width / c.crop.w;
@@ -179,6 +198,10 @@ function slideHtml(slide, f) {
     box-shadow: 0 0 0 ${f.width * 0.003}px rgb(166 173 230 / 0.55),
       0 ${f.width * 0.03}px ${f.width * 0.08}px rgb(0 0 0 / 0.65),
       0 0 ${f.width * 0.08}px rgb(139 147 217 / 0.35); }
+  .card { position: absolute; aspect-ratio: 4 / 5;
+    box-shadow: 0 0 0 ${f.width * 0.0025}px rgb(166 173 230 / 0.4),
+      0 ${f.width * 0.03}px ${f.width * 0.09}px rgb(0 0 0 / 0.65),
+      0 0 ${f.width * 0.08}px rgb(139 147 217 / 0.25); }
   /* A periwinkle glow behind the phone, as on the website. */
   .glow { position: absolute; left: 50%; top: ${phoneTop + f.phoneWidth * 0.9}px;
     width: ${f.width * 1.3}px; height: ${f.phoneWidth * 1.6}px; transform: translate(-50%, -50%);
@@ -212,6 +235,7 @@ function slideHtml(slide, f) {
   ${brand}
   <div class="copy"><h1>${titleHtml(slide.title)}</h1><p>${slide.sub}</p></div>
   <div class="${slide.callout ? "under-callout" : ""}">${slide.phones.map((p, i) => phoneHtml(p, f, phoneTop, i + 1)).join("\n")}</div>
+  ${(slide.cards ?? []).map((c, i) => cardHtml(c, f, i)).join("\n")}
   ${slide.callout ? calloutHtml(slide.callout, f) : ""}
   ${slide.chips ? `<div class="chips" style="top:${f.height * 0.64}px">${slide.chips.map((c) => `<span>${c}</span>`).join("")}</div>` : ""}
 </body></html>`;
@@ -261,7 +285,7 @@ function featureHtml() {
     <div class="brand"><img class="icon" src="${ICON}"><img class="word" src="${WORDMARK}"></div>
     <h1>Keep score<br>at the table.<br><em>Keep every match.</em></h1>
   </div>
-  <div class="phone"><img src="${shot("board-landscape")}"></div>
+  <div class="phone"><img src="${shot("board-simple-landscape")}"></div>
 </body></html>`;
 }
 

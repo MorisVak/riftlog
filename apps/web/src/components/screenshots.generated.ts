@@ -35,7 +35,7 @@ export const SCREENSHOTS = {
   "who-won": {
     "width": 390,
     "height": 845,
-    "v": "a825af9c"
+    "v": "cf616142"
   },
   "between-games": {
     "width": 390,
@@ -50,7 +50,7 @@ export const SCREENSHOTS = {
   "match-complete": {
     "width": 390,
     "height": 845,
-    "v": "d004b732"
+    "v": "9d83d05c"
   },
   "history": {
     "width": 390,
@@ -65,7 +65,12 @@ export const SCREENSHOTS = {
   "match-detail": {
     "width": 390,
     "height": 845,
-    "v": "7b037ad4"
+    "v": "d8c5acc7"
+  },
+  "share": {
+    "width": 390,
+    "height": 845,
+    "v": "3a6976e8"
   },
   "decks": {
     "width": 390,

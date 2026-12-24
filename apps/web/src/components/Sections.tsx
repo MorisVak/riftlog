@@ -49,12 +49,12 @@ export function TableSection() {
       intro="Each half of the board belongs to one player, with their legend behind the score."
       points={[
         {
-          title: "Detailed or simple",
-          body: "Score each point as Conquer, Hold or Special, or keep a plain − / + count. Pick one in your profile, and try both at the top of this page.",
+          title: "Classic or detailed",
+          body: "Keep a plain − / + count, or score each point as Conquer, Hold or Special. Pick one in your profile, and try both at the top of this page.",
         },
         {
           title: "Take it back",
-          body: "A mis-tap? Tap the score, or − on the simple board, to undo the last point.",
+          body: "A mis-tap? Tap − to undo it, or the score itself on the detailed board.",
         },
         {
           title: "You end the game",
@@ -82,16 +82,16 @@ export function AfterSection() {
       intro="Finished matches are saved to your history, ready when you want to look back."
       points={[
         {
-          title: "Search and filter",
-          body: "By opponent, result, format, date, your deck or either legend.",
+          title: "Search and notes",
+          body: "Find a match by opponent, deck or legend, and add a note whenever you like.",
         },
         {
           title: "Score graphs",
           body: "See how each game played out, point by point.",
         },
         {
-          title: "Notes",
-          body: "Add a note to any game or match, now or later.",
+          title: "Share it",
+          body: "Turn a match into a picture for your friends, in three looks.",
         },
       ]}
       shots={[
@@ -101,9 +101,9 @@ export function AfterSection() {
           caption: "Match history",
         },
         {
-          shot: "match-detail",
-          alt: "Match detail: a 2–1 victory of Riven against Miss Fortune, per-game score bars and a score graph for game 3",
-          caption: "Match details",
+          shot: "share",
+          alt: "Share match: a picture of a 2–1 victory, Riven against Akali, with three looks to pick from and a Share button",
+          caption: "Sharing a match",
         },
       ]}
     />
