@@ -279,14 +279,6 @@ const ResultCard = ({ vm }: { vm: MatchDetailVM }) => {
         <Text className="text-[13px] text-ink-secondary">{vm.formatLong}</Text>
         <Text className="text-[13px] text-ink-tertiary">·</Text>
         <Text className="text-[13px] text-ink-secondary">{vm.dateLong}</Text>
-        {vm.first && (
-          <>
-            <Text className="text-[13px] text-ink-tertiary">·</Text>
-            <Text className="text-[13px] text-ink-secondary">
-              {vm.first === 'p1' ? 'you went first' : 'they went first'}
-            </Text>
-          </>
-        )}
         {vm.timer && (
           <>
             <Text className="text-[13px] text-ink-tertiary">·</Text>

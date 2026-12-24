@@ -5,7 +5,6 @@ import type { CardRef, PlayerId } from '@riftlog/core';
 import { useMatch } from '@/contexts/matchContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import ScoringComponent from './scoringComponent';
-import * as Haptics from 'expo-haptics';
 import MatchClock from './matchClock';
 import TurnCounter from './turnCounter';
 import { LegendPortrait, type FacePlace } from './deck/cardArt';
@@ -81,7 +80,7 @@ const TrackingField = ({
   className = '',
   onEnd,
 }: TrackingFieldProps) => {
-  const { match, swapFirst } = useMatch();
+  const { match } = useMatch();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const landscape = width > height;
@@ -91,33 +90,12 @@ const TrackingField = ({
   // Behind everything on the half: the legend.
   const backdrop = <LegendBackground player={player} landscape={landscape} />;
   // The player's name, larger, on a soft pill so it reads over the art.
-  // Drawn over the board's buttons, so only the "1st" tag takes taps.
+  // Drawn over the board's buttons, so it lets taps through.
   const nameTag = (
-    <View
-      pointerEvents="box-none"
-      className="flex-row items-center gap-2 rounded-full bg-background/70 px-3.5 py-1.5"
-    >
-      <View pointerEvents="none" className="shrink">
-        <Text className="font-display-bold text-[17px] text-ink-primary" numberOfLines={1}>
-          {player.name}
-        </Text>
-      </View>
-      {/* Who took the first turn (game 1). The roll's winner may choose to go
-          last: a tap hands it to the other player. */}
-      {player.wentFirst && match?.currentGameIndex === 0 && (
-        <Pressable
-          onPress={() => {
-            Haptics.selectionAsync();
-            swapFirst();
-          }}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={`${player.name} goes first. Tap to swap`}
-          className="rounded-full bg-accent px-2 py-0.5 active:bg-accent-strong"
-        >
-          <Text className="font-display-bold text-[12px] text-background">1st</Text>
-        </Pressable>
-      )}
+    <View pointerEvents="none" className="rounded-full bg-background/70 px-3.5 py-1.5">
+      <Text className="font-display-bold text-[17px] text-ink-primary" numberOfLines={1}>
+        {player.name}
+      </Text>
     </View>
   );
 

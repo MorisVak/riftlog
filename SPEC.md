@@ -784,7 +784,10 @@ Mark an item here when it does, then add it to the build order below.
 | 7 | Teams & friends | Later | Feature 9 | Match mode | Not yet |
 
 Not on the website but also open: turn tracking (Feature 10), Riftmana
-import (Feature 4), handle rename UI (Feature 7). Piltover Archive deck codes
+import (Feature 4), handle rename UI (Feature 7), and **who goes first**
+(deciding and recording the first turn: a roll inside the game-start intro
+was built and removed on 2026-12-24 because it looked bad; needs a new idea.
+By the rules the player picked at random *chooses* first or last). Piltover Archive deck codes
 and card art and text (Features 4 and 6) are built.
 
 ---

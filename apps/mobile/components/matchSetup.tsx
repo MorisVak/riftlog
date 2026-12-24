@@ -24,7 +24,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { splitCardName, type CardRef } from '@riftlog/core';
-import type { FirstTurn, MatchConfig } from '@/contexts/matchContext';
+import type { MatchConfig } from '@/contexts/matchContext';
 import { useMatch } from '@/contexts/matchContext';
 import { useAuth } from '@/contexts/authContext';
 import { useProfile } from '@/contexts/profileContext';
@@ -281,7 +281,6 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
   const [bestOf, setBestOf] = useState<1 | 3>(1);
   const [p1Name, setP1Name] = useState(signedIn ? (profile?.displayName ?? '') : '');
   const [p2Name, setP2Name] = useState('');
-  const [firstTurn, setFirstTurn] = useState<FirstTurn>('off');
   const [clock, setClock] = useState<Clock>('off');
   const [custom, setCustom] = useState(DEFAULT_CUSTOM);
   const [deck, setDeck] = useState<Deck | null>(null);
@@ -370,7 +369,6 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
       yourLegend: deckChosen ? null : yourLegend,
       // Profile → Scoring. Guests (no profile) get the classic board.
       scoringMode: profile?.scoringMode ?? 'simple',
-      firstTurn,
     };
     startMatch(config);
     // The board replaces Home at once, so no slide-out to wait for.
@@ -548,20 +546,6 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
                       ]}
                       value={bestOf}
                       onChange={setBestOf}
-                    />
-                  </View>
-
-                  <View className="mt-6">
-                    <Label>First turn</Label>
-                    <Segmented<FirstTurn>
-                      options={[
-                        { value: 'off', label: 'Off' },
-                        { value: 'roll', label: 'Roll' },
-                        { value: 'p1', label: 'You' },
-                        { value: 'p2', label: 'Them' },
-                      ]}
-                      value={firstTurn}
-                      onChange={setFirstTurn}
                     />
                   </View>
 

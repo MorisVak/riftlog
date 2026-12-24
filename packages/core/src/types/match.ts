@@ -21,11 +21,6 @@ export type Player = {
    */
   legend?: CardRef;
   /**
-   * This player took the first turn of game 1. Absent on both when it wasn't
-   * recorded. Stored with the player in `matches.players`.
-   */
-  wentFirst?: boolean;
-  /**
    * Forward-compatible: Supabase user ID once auth lands.
    * null for players who don't have a Riftlog account.
    */
@@ -140,9 +135,6 @@ export type Match = {
    * persisted to Postgres — the recorded points say how each game was scored.
    */
   scoringMode?: ScoringMode;
-
-  /** Who goes first was rolled for (a rematch rolls again). Not persisted. */
-  rolledFirst?: boolean;
 
   /**
    * Turns finished since time ran out in the current game (see `timeCall`);

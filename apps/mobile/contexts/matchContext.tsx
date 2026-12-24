@@ -57,11 +57,7 @@ export type MatchConfig = {
    * guests). Fixed for the whole match; see `Match.scoringMode`.
    */
   scoringMode: ScoringMode;
-  /** Who takes the first turn: not recorded, rolled at the start, or known. */
-  firstTurn: FirstTurn;
 };
-
-export type FirstTurn = 'off' | 'roll' | PlayerId;
 
 /**
  * The result a player declares when ending a game. A real winner, or a draw
@@ -100,8 +96,6 @@ export type MatchContextType = {
 
   /** Count turns after time ran out (see core `timeCall`): +1, or -1 to undo. */
   countTurn: (delta: 1 | -1) => void;
-  /** The first turn goes to the other player (the roll's winner may choose). */
-  swapFirst: () => void;
 
   // Score actions (intent-named, player-oriented)
   /**
@@ -170,14 +164,6 @@ const makePlayer = (id: PlayerId, name: string): Player => ({
 const makeMatch = (config: MatchConfig): Match => {
   // Blank name fields fall back to the generic "You" / "Opponent".
   const nameFor = (i: 0 | 1) => config.playerNames[i].trim() || DEFAULTS.playerNames[i];
-  const first: PlayerId | null =
-    config.firstTurn === 'off'
-      ? null
-      : config.firstTurn === 'roll'
-        ? Math.random() < 0.5
-          ? 'p1'
-          : 'p2'
-        : config.firstTurn;
   // Your legend: the deck's, else the one picked without a deck.
   const legend = config.deck?.list.legend ?? config.yourLegend;
 
@@ -189,12 +175,10 @@ const makeMatch = (config: MatchConfig): Match => {
         ...makePlayer('p1', nameFor(0)),
         ...(config.deck ? { deck: config.deck } : {}),
         ...(legend ? { legend } : {}),
-        ...(first === 'p1' ? { wentFirst: true } : {}),
       },
       {
         ...makePlayer('p2', nameFor(1)),
         ...(config.opponentLegend ? { legend: config.opponentLegend } : {}),
-        ...(first === 'p2' ? { wentFirst: true } : {}),
       },
     ],
     games: [makeGame()],
@@ -208,7 +192,6 @@ const makeMatch = (config: MatchConfig): Match => {
     clockPausedAt: null,
     clockPausedMs: 0,
     scoringMode: config.scoringMode,
-    rolledFirst: config.firstTurn === 'roll',
     hostUserId: null,
     guestUserIds: [],
   };
@@ -221,8 +204,7 @@ const MatchProvider = ({ children }: { children: ReactNode }) => {
 
   /**
    * Play the same matchup again, straight from the match-over screen (the
-   * finished match was saved when it ended). A new id and a new clock; the
-   * first turn is rolled again if it was rolled before.
+   * finished match was saved when it ended). A new id and a new clock.
    */
   const rematch = () => {
     setMatch((prev) => {
@@ -236,7 +218,6 @@ const MatchProvider = ({ children }: { children: ReactNode }) => {
         yourLegend: p1?.legend ?? null,
         opponentLegend: p2?.legend ?? null,
         scoringMode: prev.scoringMode ?? 'detailed',
-        firstTurn: prev.rolledFirst ? 'roll' : 'off',
       });
     });
   };
@@ -389,14 +370,6 @@ const MatchProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const swapFirst = () => {
-    setMatch((prev) =>
-      prev && prev.players.some((p) => p.wentFirst)
-        ? { ...prev, players: prev.players.map((p) => ({ ...p, wentFirst: !p.wentFirst })) }
-        : prev,
-    );
-  };
-
   const updatePlayer = (
     playerId: PlayerId,
     updater: (player: Player) => Player,
@@ -504,7 +477,6 @@ const MatchProvider = ({ children }: { children: ReactNode }) => {
         pauseClock,
         resumeClock,
         countTurn,
-        swapFirst,
         setGameNote,
         setMatchNote,
         incrementScore,

@@ -6,15 +6,13 @@ import Animated, {
   interpolate,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withTiming,
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import { useMatch } from '@/contexts/matchContext';
 import { formatClock } from '@/lib/clock';
-import { splitCardName, type CardRef, type PlayerId } from '@riftlog/core';
+import { splitCardName, type CardRef } from '@riftlog/core';
 import { LegendPortrait, type FacePlace } from '@/components/deck/cardArt';
 
 /**
@@ -35,10 +33,6 @@ import { LegendPortrait, type FacePlace } from '@/components/deck/cardArt';
  */
 
 const SHOW_MS = 2200;
-/** With a roll for the first turn: when it starts, how long it runs. */
-const ROLL_AT_MS = 1100;
-const ROLL_MS = 1500;
-const ROLL_SHOW_MS = 4000;
 /** A game older than this when the board mounts is a restore, not a start. */
 const FRESH_MS = 3000;
 
@@ -92,16 +86,12 @@ const SideName = ({
   legend,
   name,
   align,
-  tag,
 }: {
   legend: CardRef | null;
   name: string;
   align: 'left' | 'right';
-  /** "Goes first", over the names. */
-  tag?: React.ReactNode;
 }) => (
   <View className={`flex-1 ${align === 'right' ? 'items-end' : ''}`}>
-    {tag}
     {legend && (
       <Text
         style={TEXT_HALO}
@@ -130,18 +120,12 @@ const IntroOverlay = ({
   opponent,
   label,
   format,
-  first,
-  rolled,
   onSkip,
 }: {
   you: { name: string; legend: CardRef | null };
   opponent: { name: string; legend: CardRef | null };
   label: string;
   format: string;
-  /** Who takes the first turn, if that's recorded. */
-  first: PlayerId | null;
-  /** It was rolled for: the light jumps between the sides, then settles. */
-  rolled: boolean;
   onSkip: () => void;
 }) => {
   const slide = useSharedValue(0);
@@ -153,44 +137,6 @@ const IntroOverlay = ({
     vs.value = withTiming(1, { duration: 1000, easing: Easing.linear });
     text.value = withTiming(1, { duration: 1300, easing: Easing.linear });
   }, [slide, vs, text]);
-
-  // The roll: the light steps from side to side, slowing down, and the last
-  // step lands on the winner (an odd count ends on you, an even one on them).
-  const roll = useSharedValue(0);
-  const steps = first === 'p1' ? 9 : 10;
-  useEffect(() => {
-    if (!rolled) return;
-    roll.value = withDelay(
-      ROLL_AT_MS,
-      withTiming(1, { duration: ROLL_MS, easing: Easing.out(Easing.quad) }),
-    );
-    const done = setTimeout(
-      () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
-      ROLL_AT_MS + ROLL_MS,
-    );
-    return () => clearTimeout(done);
-  }, [rolled, roll]);
-  const dimYou = useAnimatedStyle(() => {
-    const step = Math.ceil(roll.value * steps);
-    return { opacity: step > 0 && step % 2 === 0 ? 0.72 : 0 };
-  });
-  const dimThem = useAnimatedStyle(() => ({
-    opacity: Math.ceil(roll.value * steps) % 2 === 1 ? 0.72 : 0,
-  }));
-  const tagStyle = useAnimatedStyle(() => {
-    const shown = !rolled || roll.value >= 1;
-    return { opacity: shown ? 1 : 0 };
-  });
-  const tag = first && (
-    <Animated.View
-      style={tagStyle}
-      className={`mb-2 rounded-full bg-accent px-4 py-1.5 ${first === 'p1' ? 'self-start' : 'self-end'}`}
-    >
-      <Text className="font-display-bold text-[17px] text-background">
-        {rolled ? 'Won the roll' : 'Goes first'}
-      </Text>
-    </Animated.View>
-  );
 
   // Rotation is paint-only, so the content is laid out at the screen's
   // landscape size (long side as width) before it's turned. A phone already
@@ -235,9 +181,7 @@ const IntroOverlay = ({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}. ${you.name} versus ${opponent.name}.${
-          first ? ` ${first === 'p1' ? you.name : opponent.name} ${rolled ? 'won the roll' : 'goes first'}.` : ''
-        } Tap to skip`}
+        accessibilityLabel={`${label}. ${you.name} versus ${opponent.name}. Tap to skip`}
         onPress={onSkip}
         className="flex-1 items-center justify-center bg-background"
       >
@@ -252,7 +196,6 @@ const IntroOverlay = ({
           {/* Yours: the left side, running under theirs at the cut. */}
           <Animated.View style={leftStyle} className="absolute bottom-0 left-0 top-0 w-[58%]">
             <SideArt legend={you.legend} initial={initialOf(you.name)} face={YOUR_FACE} />
-            <Animated.View style={dimYou} className="absolute inset-0 bg-background" />
           </Animated.View>
 
           {/* Theirs: a box three screens tall, turned CUT° around the middle
@@ -277,7 +220,6 @@ const IntroOverlay = ({
                   initial={initialOf(opponent.name)}
                   face={THEIR_FACE}
                 />
-                <Animated.View style={dimThem} className="absolute inset-0 bg-background" />
               </View>
             </View>
           </Animated.View>
@@ -337,13 +279,8 @@ const IntroOverlay = ({
             style={[textStyle, { paddingHorizontal: edge, paddingBottom: bottom }]}
             className="absolute bottom-0 left-0 right-0 flex-row items-end gap-6"
           >
-            <SideName legend={you.legend} name={you.name} align="left" tag={first === 'p1' && tag} />
-            <SideName
-              legend={opponent.legend}
-              name={opponent.name}
-              align="right"
-              tag={first === 'p2' && tag}
-            />
+            <SideName legend={you.legend} name={you.name} align="left" />
+            <SideName legend={opponent.legend} name={opponent.name} align="right" />
           </Animated.View>
         </View>
       </Pressable>
@@ -362,13 +299,6 @@ const GameStartIntro = () => {
     (game.events?.length ?? 0) === 0 &&
     Date.now() - Date.parse(game.startedAt) < FRESH_MS;
 
-  // Game 1 only: later games' first turn is the loser's choice, not recorded.
-  const first =
-    match?.currentGameIndex === 0
-      ? (match.players.find((p) => p.wentFirst)?.id ?? null)
-      : null;
-  const rolling = first !== null && match?.rolledFirst === true;
-
   // On from the very first render: set in the effect alone, the empty board
   // flashed before the intro covered it.
   const [showingFor, setShowingFor] = useState<string | null>(() => (fresh ? gameId : null));
@@ -378,7 +308,7 @@ const GameStartIntro = () => {
     if (!gameId || !fresh || seen.current.has(gameId)) return;
     seen.current.add(gameId);
     setShowingFor(gameId);
-    const timer = setTimeout(() => setShowingFor(null), rolling ? ROLL_SHOW_MS : SHOW_MS);
+    const timer = setTimeout(() => setShowingFor(null), SHOW_MS);
     return () => clearTimeout(timer);
     // `fresh` is read once when the game id changes; it isn't a trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -400,8 +330,6 @@ const GameStartIntro = () => {
       opponent={{ name: p2?.name ?? 'Opponent', legend: p2?.legend ?? null }}
       label={n === 1 ? 'Match start' : `Game ${n}`}
       format={format}
-      first={first}
-      rolled={rolling}
       onSkip={() => setShowingFor(null)}
     />
   );

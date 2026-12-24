@@ -759,16 +759,11 @@ Conventions:
   itself. Between games with the time up, "End round" becomes the main
   button (no new game starts), starting one stays possible.
   `Match.turnsDone` is board state only, never saved to Postgres.
-- **First turn** (setup: Off / Roll / You / Them, `MatchConfig.firstTurn`):
-  Roll plays in the game-start intro — the light jumps between the two
-  legends and settles ("Won the roll"). By the rules the roll's winner
-  *chooses* first or last, so the "1st" tag by the name on the board can be
-  tapped to hand it over. Stored as `Player.wentFirst` inside
-  `matches.players` (no migration), for game 1 only; the match detail says
-  who went first.
+- **Who goes first: removed** (owner, 2026-12-24: the roll in the
+  game-start intro — a light jumping between the legends — "looks bad").
+  It's an idea for later in `SPEC.md`; don't bring that version back.
 - **Rematch** on the match-complete screen (`rematch()`): the same players,
-  legends, deck, format and clock, straight into a new game; a rolled first
-  turn is rolled again.
+  legends, deck, format and clock, straight into a new game.
 - **Share a match as a picture** (`components/share/`): 4:5, 1080×1350, in
   three looks — Face-off, Spotlight, Score race (needs recorded points) —
   from the match-complete screen and the match detail. The opponent's name is
