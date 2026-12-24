@@ -7,8 +7,6 @@
 //        apps/web/public/screenshots/<name>@2x.webp  (2x)
 //        src/components/screenshots.generated.ts     (names + 1x sizes, so
 //        PhoneFrame can set width/height and the page never shifts)
-//        assets/og-board.png                         (the board as PNG for
-//        src/app/opengraph-image.tsx, which can't read WebP)
 //
 // Every shot keeps the whole screen, Dynamic Island included (simctl captures
 // it), so PhoneFrame draws nothing over it. Upright shots all show 9:41;
@@ -25,7 +23,6 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const RAW_DIR = path.join(ROOT, "screenshots-raw");
 const OUT_DIR = path.join(ROOT, "public", "screenshots");
 const MANIFEST = path.join(ROOT, "src", "components", "screenshots.generated.ts");
-const OG_BOARD = path.join(ROOT, "assets", "og-board.png");
 
 const OUT_WIDTH = 390;
 const OUT_WIDTH_LANDSCAPE = 796;
@@ -152,13 +149,6 @@ async function main() {
         .resize({ width })
         .webp({ quality: QUALITY, effort: 6 })
         .toFile(path.join(OUT_DIR, `${name}${suffix}.webp`));
-    }
-
-    if (name === "board-simple") {
-      // The link preview keeps the island off.
-      const top = Math.round(STATUS_BAR_PT * deviceScale(meta.width));
-      const og = { left: 0, top, width: meta.width, height: meta.height - top };
-      await sharp(input).extract(og).resize({ width: 520 }).png().toFile(OG_BOARD);
     }
 
     // A short hash of the 2x file: PhoneFrame adds it to the URL, so a

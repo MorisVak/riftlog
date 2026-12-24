@@ -10,10 +10,12 @@
 //   apps/web/store-screenshots/ios/NN-name.png       1290×2796 (6.9", optional)
 //   apps/web/store-screenshots/android/NN-name.png   1080×1920 (Play: ≤ 2:1)
 //   apps/web/store-screenshots/android/feature-graphic.png   1024×500
+//   apps/web/store-screenshots/ios-creative/header.png, search.jpg  App Store "Header and Search Results"
+//   apps/web/src/app/opengraph-image.jpg   1200×630, the website's link preview (from search)
 // as opaque PNGs (the stores reject transparency).
 
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -24,6 +26,7 @@ const run = promisify(execFile);
 const WEB = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const RAW = path.join(WEB, "screenshots-raw");
 const OUT = path.join(WEB, "store-screenshots");
+const OG_IMAGE = path.join(WEB, "src/app/opengraph-image.jpg");
 const CHROME =
   process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
@@ -32,6 +35,7 @@ const FONT_MEDIUM = url(path.join(WEB, "assets/fonts/SpaceGrotesk_500Medium.ttf"
 const FONT_BOLD = url(path.join(WEB, "assets/fonts/SpaceGrotesk_700Bold.ttf"));
 const SKY = url(path.join(WEB, "assets/sky.webp"));
 const PAINTING = url(path.join(WEB, "assets/brand/hero-background.jpg"));
+const PAINTING_WIDE = url(path.join(WEB, "assets/brand/hero-wide.jpg"));
 const ICON = url(path.join(WEB, "src/app/icon.png"));
 const WORDMARK = url(path.join(WEB, "assets/wordmark.png"));
 const shot = (name) => url(path.join(RAW, `${name}.png`));
@@ -310,6 +314,76 @@ function featureHtml() {
 </body></html>`;
 }
 
+/**
+ * The App Store's creative assets over the painting: the product page header
+ * (21:9) with the website hero's three lines, the search results picture
+ * (3:2) with a headline and three upright phones. Apple crops them per
+ * device, so the words and the top of the phones stay in its centred safe
+ * area (`safe`); its best practices rule out logos, prices and web addresses.
+ * A sideways board in the middle was tried and dropped (owner, 2026-12-24).
+ */
+const CREATIVE = {
+  header: {
+    width: 3840,
+    height: 1646,
+    safe: { w: 1646, h: 661 },
+    position: "50% 42%",
+    title: ["Keep score.", "Log every match.", "*Track your decks.*"],
+    fontSize: 200,
+    phones: [],
+  },
+  search: {
+    width: 3840,
+    height: 2560,
+    safe: { w: 2168, h: 1030 },
+    position: "50% 50%",
+    title: ["Keep score *at the table*"],
+    fontSize: 184,
+    // Side phones first, so the middle one lies on top. `x` from the middle.
+    phones: [
+      { src: "home-v2", x: -700, y: 1180, w: 600, tilt: -7 },
+      { src: "match-detail", x: 700, y: 1180, w: 600, tilt: 7 },
+      { src: "board-simple", x: 0, y: 1040, w: 680, tilt: 0 },
+    ],
+  },
+};
+
+function creativeHtml(f) {
+  const top = (f.height - f.safe.h) / 2;
+  const phones = f.phones.map((p) => {
+    const bezel = p.w * 0.026;
+    const radius = p.w * 0.15;
+    return `<div class="phone" style="left:${f.width / 2 + p.x - p.w / 2}px; top:${p.y}px; width:${p.w}px;
+      padding:${bezel}px; border-radius:${radius}px; transform:rotate(${p.tilt}deg)"><img
+      style="border-radius:${radius - bezel}px" src="${shot(p.src)}"></div>`;
+  });
+  return `<!DOCTYPE html><html><head><style>
+  @font-face { font-family: SG; font-weight: 700; src: url("${FONT_BOLD}"); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: ${f.width}px; height: ${f.height}px; overflow: hidden; }
+  body { position: relative; background: #0d1b2a; font-family: SG, sans-serif; }
+  .painting { position: absolute; inset: 0; background: url("${PAINTING_WIDE}") ${f.position} / cover;
+    opacity: 0.8; }
+  /* One soft shade behind the middle, so the words stand out. */
+  .shade { position: absolute; inset: 0; background: radial-gradient(ellipse 46% 56% at 50% 50%,
+    rgb(13 27 42 / 0.8) 0%, rgb(13 27 42 / 0.66) 40%, rgb(13 27 42 / 0.28) 75%, rgb(13 27 42 / 0) 100%); }
+  h1 { position: absolute; left: 0; right: 0; top: ${top}px; margin: 0; text-align: center;
+    ${f.phones.length ? "" : `height: ${f.safe.h}px; display: grid; align-content: center;`}
+    font-weight: 700; font-size: ${f.fontSize}px; line-height: 1.08; letter-spacing: -0.02em;
+    color: #e4e5f2; text-shadow: 0 0 40px rgb(13 27 42 / 0.8), 0 4px 90px rgb(13 27 42 / 0.9); }
+  h1 em { font-style: normal; color: #a6ade6; }
+  .phone { position: absolute; background: #05070c;
+    box-shadow: 0 0 0 4px rgb(166 173 230 / 0.4), 0 60px 160px rgb(0 0 0 / 0.6),
+      0 0 200px rgb(139 147 217 / 0.3); }
+  .phone img { display: block; width: 100%; aspect-ratio: 1290 / 2796; }
+</style></head><body>
+  <div class="painting"></div>
+  <div class="shade"></div>
+  <h1><span>${titleHtml(f.title)}</span></h1>
+  ${phones.join("\n")}
+</body></html>`;
+}
+
 async function render(html, f, file, tmp) {
   const page = path.join(tmp, "slide.html");
   const png = path.join(tmp, "slide.png");
@@ -351,6 +425,27 @@ async function main() {
     if (!only || only === "feature") {
       const file = path.join(OUT, "android", "feature-graphic.png");
       await render(featureHtml(), FEATURE, file, tmp);
+      console.log(`✓ ${path.relative(WEB, file)}`);
+    }
+    for (const [name, f] of Object.entries(CREATIVE)) {
+      if (only && only !== "creative") continue;
+      await mkdir(path.join(OUT, "ios-creative"), { recursive: true });
+      const png = path.join(tmp, `creative-${name}.png`);
+      await render(creativeHtml(f), f, png, tmp);
+      // Search as JPEG (the PNG is over 11 MB); the header has to be a PNG.
+      const file = path.join(OUT, "ios-creative", name === "search" ? "search.jpg" : `${name}.png`);
+      if (name === "search") {
+        await sharp(png).jpeg({ quality: 95, chromaSubsampling: "4:4:4" }).toFile(file);
+        // The link preview: the same picture, less sky, all three phones whole.
+        await sharp(png)
+          .extract({ left: 0, top: 510, width: 3840, height: 2016 })
+          .resize(1200, 630)
+          .jpeg({ quality: 88, chromaSubsampling: "4:4:4" })
+          .toFile(OG_IMAGE);
+        console.log(`✓ ${path.relative(WEB, OG_IMAGE)}`);
+      } else {
+        await copyFile(png, file);
+      }
       console.log(`✓ ${path.relative(WEB, file)}`);
     }
   } finally {
