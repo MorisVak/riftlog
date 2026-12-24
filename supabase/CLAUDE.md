@@ -366,10 +366,12 @@ grants** — everything goes through definer RPCs:
 
 - **`feedback`** — `id`, `headline` (trimmed, 1–80), `body` (trimmed,
   1–2000), `created_at`, `read_at` (null = unread). **No user column, on
-  purpose** — don't add one.
+  purpose** — don't add one. `created_at` holds **only the day** (noon UTC): an
+  exact time matched the rate-limit log's and gave the sender away.
 - **`feedback_submissions`** — `user_id`, `created_at`. The rate-limit log,
   deliberately **not linked** to `feedback` (no feedback id), purged of rows
-  older than 24 h on every submit.
+  older than 24 h on every submit and hourly (pg_cron job
+  `purge-feedback-submissions`).
 - **`feedback_admins`** — `user_id`. Who may read feedback. Seeded once by the
   migration from the `morisv` profile; held by id, so renames don't matter.
   Add another admin with a plain SQL insert.

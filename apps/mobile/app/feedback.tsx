@@ -36,13 +36,12 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'read', label: 'Read' },
 ];
 
+// Feedback stores only its day, so the sender can't be matched by time.
 const formatWhen = (iso: string): string =>
-  new Date(iso).toLocaleString(undefined, {
+  new Date(iso).toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
   });
 
 const FilterChip = ({
