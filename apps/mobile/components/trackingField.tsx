@@ -6,6 +6,7 @@ import { useMatch } from '@/contexts/matchContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import ScoringComponent from './scoringComponent';
 import MatchClock from './matchClock';
+import TurnCounter from './turnCounter';
 import { LegendPortrait, type FacePlace } from './deck/cardArt';
 import React from 'react';
 import { CTA_GLOW } from '@/components/ctaGlow';
@@ -89,8 +90,9 @@ const TrackingField = ({
   // Behind everything on the half: the legend.
   const backdrop = <LegendBackground player={player} landscape={landscape} />;
   // The player's name, larger, on a soft pill so it reads over the art.
+  // Drawn over the board's buttons, so it lets taps through.
   const nameTag = (
-    <View className="rounded-full bg-background/70 px-3.5 py-1.5">
+    <View pointerEvents="none" className="rounded-full bg-background/70 px-3.5 py-1.5">
       <Text className="font-display-bold text-[17px] text-ink-primary" numberOfLines={1}>
         {player.name}
       </Text>
@@ -101,9 +103,7 @@ const TrackingField = ({
     <Pressable
       onPress={onEnd}
       style={CTA_GLOW}
-      className={`h-11 flex-row items-center gap-2 rounded-full bg-accent px-6 active:bg-accent-strong ${
-        landscape ? '' : 'absolute bottom-8'
-      }`}
+      className="h-11 flex-row items-center gap-2 rounded-full bg-accent px-6 active:bg-accent-strong"
     >
       <Feather name="check" size={17} color={ON_ACCENT} />
       <Text className="font-display-bold text-base text-background">END</Text>
@@ -119,14 +119,15 @@ const TrackingField = ({
     return (
       <View className={`flex-1 items-center justify-center overflow-hidden ${className}`}>
         {backdrop}
-        <View style={{ left: side }} className="absolute">
+        <ScoringComponent playerId={playerId} />
+
+        <View pointerEvents="box-none" style={{ left: side }} className="absolute">
           {nameTag}
         </View>
 
-        <ScoringComponent playerId={playerId} />
-
         <View style={{ right: side }} className="absolute items-center gap-3">
           <MatchClock />
+          {onEnd && <TurnCounter />}
           {endPill}
         </View>
       </View>
@@ -136,9 +137,11 @@ const TrackingField = ({
   return (
     <View className={`flex-1 items-center justify-center overflow-hidden ${className}`}>
       {backdrop}
-      <View className="absolute top-4 max-w-[46%]">{nameTag}</View>
-
       <ScoringComponent playerId={playerId} />
+
+      <View pointerEvents="box-none" className="absolute top-4 max-w-[46%]">
+        {nameTag}
+      </View>
 
       {/* Your own clock, upright, beside the pause button. The far half is
           turned around, so its clock goes on its right to land on the same
@@ -154,7 +157,12 @@ const TrackingField = ({
       {/* END pinned to the bottom edge of the active player's half, per the
           design — a wide accent pill with a checkmark. The opponent half has no
           END, so nothing sits behind the Dynamic Island up top. */}
-      {endPill}
+      {onEnd && (
+        <View pointerEvents="box-none" className="absolute bottom-8 flex-row items-center gap-3">
+          <TurnCounter />
+          {endPill}
+        </View>
+      )}
     </View>
   );
 };

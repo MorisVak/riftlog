@@ -18,7 +18,7 @@ const PORTRAIT: Record<ScoringMode, Shot> = {
   },
   simple: {
     shot: "board-simple",
-    alt: "Riftlog's simple score board mid-game: 5 to 3, Riven behind your half and Akali behind theirs, a running match clock, and a minus and a plus beside each score",
+    alt: "Riftlog's classic score board mid-game: 5 to 3, Riven behind your half and Akali behind theirs, a running match clock, and a minus and a plus beside each score",
   },
 };
 const LANDSCAPE: Record<ScoringMode, Shot> = {
@@ -28,7 +28,7 @@ const LANDSCAPE: Record<ScoringMode, Shot> = {
   },
   simple: {
     shot: "board-simple-landscape",
-    alt: "Riftlog's simple score board held sideways: 5 to 3, each player's legend beside their score, a clock facing each player, and a minus and a plus beside each score",
+    alt: "Riftlog's classic score board held sideways: 5 to 3, each player's legend beside their score, a clock facing each player, and a minus and a plus beside each score",
   },
 };
 
@@ -62,7 +62,7 @@ function ModeShots({
             shot={shots[m].shot}
             alt={shots[m].alt}
             glow
-            priority={priority && m === "detailed"}
+            priority={priority && m === "simple"}
           />
         </div>
       ))}
@@ -72,7 +72,7 @@ function ModeShots({
 
 /**
  * The hero's score board, with a button that turns the phone sideways to show
- * the landscape board (and back), and a Detailed / Simple switch under it for
+ * the landscape board (and back), and a Classic / Detailed switch under it for
  * the app's two scoring modes (each frame crossfades between them). Hero
  * only — the feature sections stay portrait. The arrow points the way the phone will turn: counter-clockwise
  * into landscape (the shot was taken that way, island on the left),
@@ -107,7 +107,7 @@ const POP_STAGGER_MS = 110;
 const NARROW = "(max-width: 1023.98px)";
 export function HeroPhone() {
   const [landscape, setLandscape] = useState(false);
-  const [mode, setMode] = useState<ScoringMode>("detailed");
+  const [mode, setMode] = useState<ScoringMode>("simple");
   // On load, one thing after the other: the phone rises into place (the
   // hero's `.animate-rise` around it), then the switch and the turn button
   // pop in — timed off the real animation, before its slow tail ends, when

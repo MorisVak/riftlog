@@ -76,6 +76,14 @@ export const TITLE: Record<Result, MatchDetailVM['title']> = {
   draw: 'Draw',
 };
 
+/** e.g. "Dec 24, 2026" */
+export const longDate = (iso: string): string =>
+  new Date(iso).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+
 export const resultFor = (winner: string | null): Result =>
   winner === 'p1' ? 'win' : winner === 'p2' ? 'loss' : 'draw';
 
@@ -162,11 +170,7 @@ export function toMatchDetailVM(m: MatchWithGames): MatchDetailVM {
     ...row,
     title: TITLE[row.result],
     formatLong: row.format === 'BO1' ? 'Best of 1' : 'Best of 3',
-    dateLong: new Date(m.ended_at).toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    }),
+    dateLong: longDate(m.ended_at),
     detailGames,
     notes: m.notes ?? null,
   };

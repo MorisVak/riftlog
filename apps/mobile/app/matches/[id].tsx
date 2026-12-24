@@ -14,6 +14,7 @@ import GameCard from '@/components/match/gameCard';
 import InlineNote from '@/components/match/inlineNote';
 import Icon from '@/components/icon';
 import { CardBackdrop } from '@/components/deck/cardArt';
+import ShareSheet from '@/components/share/shareSheet';
 import VersusBanner from '@/components/match/versusBanner';
 import AndroidKeyboardAvoider from '@/components/androidKeyboardAvoider';
 import { playIntro, useRise } from '@/hooks/useScreenIntro';
@@ -43,6 +44,7 @@ const MatchDetail = () => {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const [sharing, setSharing] = useState(false);
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
 
   const resultIntro = useSharedValue(0);
@@ -115,9 +117,20 @@ const MatchDetail = () => {
         >
           <Icon name="chevron-left" size={18} className="text-ink-secondary" />
         </TouchableOpacity>
-        <Text className="font-display-bold text-lg text-ink-primary">
+        <Text className="flex-1 font-display-bold text-lg text-ink-primary">
           Match detail
         </Text>
+        {state.kind === 'ready' && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Share match"
+            onPress={() => setSharing(true)}
+            hitSlop={8}
+            className="h-10 w-10 items-center justify-center rounded-xl border border-border bg-elevated active:bg-surface"
+          >
+            <Icon name="share" size={17} className="text-ink-secondary" />
+          </TouchableOpacity>
+        )}
       </View>
 
       {state.kind === 'ready' ? (
@@ -220,6 +233,23 @@ const MatchDetail = () => {
         </View>
       )}
 
+      {state.kind === 'ready' && (
+        <ShareSheet
+          visible={sharing}
+          onClose={() => setSharing(false)}
+          match={{
+            result: state.vm.result,
+            title: state.vm.title,
+            score: state.vm.score,
+            you: { name: state.vm.you, legend: state.vm.yourLegend },
+            them: { name: state.vm.opponent, legend: state.vm.opponentLegend },
+            format: state.vm.formatLong,
+            date: state.vm.dateLong,
+            deck: state.vm.deck?.name ?? null,
+            games: state.vm.detailGames,
+          }}
+        />
+      )}
     </View>
   );
 };

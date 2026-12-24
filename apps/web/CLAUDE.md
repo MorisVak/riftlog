@@ -183,8 +183,9 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   and rows of four phones under bullet lists — too much at once
   (2026-11-10). Prefer cutting a feature from the page over adding a
   screen. Copy never names third-party sites (deck builders etc.).
-  **The hero shows both scoring modes** (owner, 2026-11-10): a Detailed /
-  Simple switch (`ModeSwitch`, centred above the hero phone, no caption —
+  **The hero shows both scoring modes** (owner, 2026-11-10), **Classic
+  first** (2026-12-24, as in the app; `simple` in code): a Classic /
+  Detailed switch (`ModeSwitch`, centred above the hero phone, no caption —
   the board shows the difference) crossfades between
   `board` / `board-simple` upright and `board-landscape` /
   `board-simple-landscape` sideways — the same moment (game 2 vs Alex,
@@ -213,7 +214,11 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   (`android/feature-graphic.png`, 1024×500: the painting, icon, lettering,
   one line and the sideways board; `pnpm store-screenshots feature` renders
   only it). Slides, copy and crops are the `SLIDES`
-  list; it reads `screenshots-raw/` (`home-v2` is Home as it is now, with
+  list; files are numbered by slide order, so after adding or moving a
+  slide delete the old numbers. The pictures lead with the Classic board.
+  The "Share it with your friends" slide fans out the three result cards
+  (`cards`: `share-faceoff` / `-spotlight` / `-race.png`, exported by the
+  app itself at 1080×1350). It reads `screenshots-raw/` (`home-v2` is Home as it is now, with
   no brand header). Slide 1 carries the icon + lettering over the
   painting; the rest share the sky. Copy only claims what the app does.
 - **Art credit:** the brand art is by the artist @amon.artwork; the footer's

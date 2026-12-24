@@ -14,7 +14,7 @@ import type { ScoringMode } from '@riftlog/core';
 import Icon from '@/components/icon';
 
 /**
- * Detailed or Simple scoring, as two cards side by side, each with a small
+ * Classic (stored as `simple`) or Detailed scoring, as two cards side by side, each with a small
  * board that plays itself: points go on one by one (up to 8, then a new
  * game), so you see how each board scores before you pick it. Used by
  * onboarding and Profile's scoring sheet.
@@ -29,20 +29,20 @@ const TARGET = 8;
 const FLOAT_MS = 650;
 
 export const SCORING_LABEL: Record<ScoringMode, string> = {
+  simple: 'Classic',
   detailed: 'Detailed',
-  simple: 'Simple',
 };
 
 const OPTIONS: { value: ScoringMode; hint: string; spoken: string }[] = [
   {
-    value: 'detailed',
-    hint: 'Conquer, hold or special',
-    spoken: 'Score each point as conquer, hold or special.',
-  },
-  {
     value: 'simple',
     hint: 'Just the score',
     spoken: 'Tap the right side to add a point, the left to take one back.',
+  },
+  {
+    value: 'detailed',
+    hint: 'Conquer, hold or special',
+    spoken: 'Score each point as conquer, hold or special.',
   },
 ];
 

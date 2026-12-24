@@ -43,7 +43,7 @@ import { SCREEN_EASING } from '@/hooks/useScreenIntro';
  *
  * Each screen page is a real screen of the app (demo-mode shots shared with
  * the website, `apps/web/public/screenshots`), so the tab bar in the shot
- * shows where to find it. The scoring page has a Detailed / Simple switch
+ * shows where to find it. The scoring page has a Classic / Detailed switch
  * that swaps the board; it's only a preview (the mode itself is chosen at
  * sign-up and on Profile). The last page leads to sign-in; "Not now" leaves
  * the user on the signed-out Home.
@@ -278,9 +278,9 @@ const Shot = ({ image }: { image: number }) => (
 );
 
 const SEGMENT_W = 96;
-const MODES: ScoringMode[] = ['detailed', 'simple'];
+const MODES: ScoringMode[] = ['simple', 'detailed'];
 
-/** Detailed / Simple, with the soft accent pill sliding to the chosen one (no bounce). */
+/** Classic / Detailed, with the soft accent pill sliding to the chosen one (no bounce). */
 const ModeSwitch = ({
   mode,
   onChange,
@@ -338,7 +338,7 @@ const FirstLaunchIntro = ({ onDone }: { onDone: (signIn: boolean) => void }) => 
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const x = useSharedValue(0);
   const [page, setPage] = useState(0);
-  const [mode, setMode] = useState<ScoringMode>('detailed');
+  const [mode, setMode] = useState<ScoringMode>('simple');
   const done = useRef(false);
 
   const onScroll = useAnimatedScrollHandler((e) => {
@@ -411,7 +411,7 @@ const FirstLaunchIntro = ({ onDone }: { onDone: (signIn: boolean) => void }) => 
                         <ModeSwitch mode={mode} onChange={setMode} />
                       </View>
                       <Text className="mt-2.5 text-center text-[15px] leading-5 text-ink-secondary">
-                        Track your score in Detailed or Simple mode.
+                        Track your score in Classic or Detailed mode.
                       </Text>
                     </>
                   ) : (

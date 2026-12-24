@@ -25,6 +25,7 @@ import VersusBanner from './match/versusBanner';
 import Icon from './icon';
 import { badgePop } from './transitions';
 import React, { useEffect, useState } from 'react';
+import { useTimeUp } from '@/hooks/useTimeUp';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { glow as glowShadow } from '@/lib/glow';
 
@@ -161,6 +162,9 @@ const SeriesTracker = ({ match }: { match: Match }) => {
 const BetweenGamesScreen = () => {
   const { match, advanceGame, concludeMatch, setGameNote } = useMatch();
   const { status } = useAuth();
+  // Out of time between games: no new game starts (Tournament Rules 408.2.d),
+  // so ending the round becomes the main button. Playing on stays possible.
+  const timeUp = useTimeUp();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -223,13 +227,13 @@ const BetweenGamesScreen = () => {
     concludeMatch();
   };
 
-  // Landscape: as tall as the screen allows, beside the actions. Portrait:
-  // whatever the rest leaves over (about 400pt), so there's no empty band
+  // Landscape: centred, clear of the clocks in the corners (74pt each). Portrait:
+  // whatever the rest leaves over (about 436pt with the overtime labels), so there's no empty band
   // above the button.
   const bannerHeight = landscape
-    ? Math.min(300, height - insets.top - insets.bottom - 48)
+    ? Math.min(300, height - 148)
     : Math.round(
-        Math.min(440, Math.max(216, height - insets.top - insets.bottom - 400)),
+        Math.min(440, Math.max(216, height - insets.top - insets.bottom - 436)),
       );
 
   const banner = (
@@ -254,18 +258,22 @@ const BetweenGamesScreen = () => {
           state over it. */}
       <Animated.View className="self-stretch rounded-full bg-accent" style={glowStyle}>
         <Pressable
-          onPress={onNext}
+          onPress={timeUp ? onOpenConfirm : onNext}
           className="items-center rounded-full px-10 py-4 active:bg-accent-strong"
         >
           <Text className="font-display-bold text-lg text-background">
-            Start game {nextGameNumber}
+            {timeUp ? "Time's up · End round" : `Start game ${nextGameNumber}`}
           </Text>
         </Pressable>
       </Animated.View>
 
       {/* Escape hatch: end the round on the current standing (e.g. out of time). */}
-      <Pressable onPress={onOpenConfirm} className="mt-2 px-6 py-2 active:opacity-70">
-        <Text className="font-display-medium text-base text-ink-secondary">End round</Text>
+      <Pressable
+        onPress={timeUp ? onNext : onOpenConfirm}
+        className="mt-2 px-6 py-2 active:opacity-70">
+        <Text className="font-display-medium text-base text-ink-secondary">
+          {timeUp ? `Start game ${nextGameNumber}` : 'End round'}
+        </Text>
       </Pressable>
     </View>
   );
@@ -333,7 +341,7 @@ const BetweenGamesScreen = () => {
           accessible={false}
           onPress={Keyboard.dismiss}
           className="flex-1 px-5"
-          style={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }}
+          style={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }}
         >
           {/* In the flow, not floating: nothing can sit under it. */}
           <MatchClock variant="screen" className="mb-3 rotate-180" />

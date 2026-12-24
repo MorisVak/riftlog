@@ -10,6 +10,8 @@ import Icon from '@/components/icon';
 const SHADE = ['#0D1B2A00', '#0D1B2A99', '#0D1B2AF7'] as const;
 /** The slant of the cut between the two sides. */
 const CUT = 11;
+/** From this height the cut would run out past the left art's edge at the top. */
+const TALL_FROM = 280;
 
 // Each face sits in the middle of the part of its side you can see (the rest
 // runs under the cut), above the names.
@@ -37,6 +39,57 @@ const BannerArt = ({
       </View>
     )}
     {lost && <View className="absolute inset-0 bg-background/60" />}
+  </>
+);
+
+/**
+ * The two legends meeting at the slanted cut, filling the parent (which must
+ * clip). Shared by the banner and the picture you can share of a match.
+ */
+export const VersusArt = ({
+  you,
+  them,
+  outcome,
+  yourFace = YOUR_FACE,
+  theirFace = THEIR_FACE,
+  tall = false,
+}: {
+  you: CardRef | null;
+  them: CardRef | null;
+  outcome: 'win' | 'loss' | 'draw' | null;
+  yourFace?: FacePlace;
+  theirFace?: FacePlace;
+  /** A box taller than wide: the cut leans further out, so the art runs on under it. */
+  tall?: boolean;
+}) => (
+  <>
+    {/* Yours: the left side, running under theirs at the cut. */}
+    <View className={`absolute bottom-0 left-0 top-0 ${tall ? 'w-[66%]' : 'w-[60%]'}`}>
+      <BannerArt legend={you} lost={outcome === 'loss'} face={yourFace} />
+    </View>
+
+    {/* Theirs: a box three banners tall, turned CUT° around the middle of
+        its left edge — the cut — so its edges never show. Inside, a layer
+        the banner's height turns back around that same point (its own left
+        edge's middle), so the art in it stands upright. The art ends at the
+        banner's edge (right-[28%] of a box 70% wide, from 50%), so a face on
+        the art's right isn't pushed out of view. Solid behind: art is
+        slightly see-through, and yours would show under theirs. */}
+    <View
+      style={{ transform: [{ rotate: `${CUT}deg` }], transformOrigin: 'left center' }}
+      className="absolute bottom-[-100%] left-[50%] right-[-20%] top-[-100%] overflow-hidden border-l-2 border-background bg-background"
+    >
+      <View
+        style={{ transform: [{ rotate: `-${CUT}deg` }], transformOrigin: 'left center' }}
+        className="absolute bottom-[33.333%] left-0 right-0 top-[33.333%]"
+      >
+        <View
+          className={`absolute bottom-0 right-[28%] top-0 ${tall ? 'left-[-20%]' : 'left-[-12%]'}`}
+        >
+          <BannerArt legend={them} lost={outcome === 'win'} face={theirFace} />
+        </View>
+      </View>
+    </View>
   </>
 );
 
@@ -99,30 +152,12 @@ const VersusBanner = ({
     style={{ height }}
     className={`overflow-hidden bg-background ${className}`}
   >
-    {/* Yours: the left side, running under theirs at the cut. */}
-    <View className="absolute bottom-0 left-0 top-0 w-[60%]">
-      <BannerArt legend={you.legend} lost={outcome === 'loss'} face={YOUR_FACE} />
-    </View>
-
-    {/* Theirs: a box three banners tall, turned CUT° around the middle of
-        its left edge — the cut — so its edges never show. Inside, a layer
-        the banner's height turns back around that same point (its own left
-        edge's middle), so the art in it stands upright. The art ends at the
-        banner's edge (right-[28%] of a box 70% wide, from 50%), so a face on
-        the art's right isn't pushed out of view. */}
-    <View
-      style={{ transform: [{ rotate: `${CUT}deg` }], transformOrigin: 'left center' }}
-      className="absolute bottom-[-100%] left-[50%] right-[-20%] top-[-100%] overflow-hidden border-l-2 border-background"
-    >
-      <View
-        style={{ transform: [{ rotate: `-${CUT}deg` }], transformOrigin: 'left center' }}
-        className="absolute bottom-[33.333%] left-0 right-0 top-[33.333%]"
-      >
-        <View className="absolute bottom-0 left-[-12%] right-[28%] top-0">
-          <BannerArt legend={them.legend} lost={outcome === 'win'} face={THEIR_FACE} />
-        </View>
-      </View>
-    </View>
+    <VersusArt
+      you={you.legend}
+      them={them.legend}
+      outcome={outcome}
+      tall={height > TALL_FROM}
+    />
 
     <LinearGradient
       colors={SHADE}

@@ -22,10 +22,10 @@ type ScoringComponentProps = {
  * The score for one player: the numeral, and under it the buttons. The match's
  * scoring mode (Profile → Scoring, fixed when the match starts) picks them:
  *
- * - **Detailed** — the three ways a point is taken: conquer, hold, special. A
+ * - **Detailed** (the opt-in) — the three ways a point is taken: conquer, hold, special. A
  *   point is scored by saying HOW, which reads off the board at a glance and
  *   is recorded with the point (the match detail's graph colors by it).
- * - **Simple** — a plain counter, like most score apps: the left half of the
+ * - **Classic** (`simple`, the default) — a plain counter, like most score apps: the left half of the
  *   field takes a point back, the right half scores one, with a large − and +
  *   either side of the numeral. Points are recorded without an action.
  *
@@ -87,6 +87,9 @@ const ICON_HALO = {
   textShadowRadius: 14,
 } as const;
 const LOSS_TEXT = '#FB8181';
+// A point scored: the numeral swells and lights up in the accent, and settles.
+const LIFT_SCALE = 1.12;
+const LIFT_MS = 80;
 const DIP_SCALE = 0.92;
 const DIP_MS = 90;
 const SETTLE_MS = 260;
@@ -107,6 +110,11 @@ const useFloat = () => {
     opacity: interpolate(fly.value, [0, 0.15, 1], [0, 1, 0]),
     transform: [{ translateY: -FLOAT_PX * fly.value }],
   }));
+  // A ring spreading from the touch as the "+1" lifts (classic board).
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(fly.value, [0, 0.05, 0.8, 1], [0, 0.6, 0, 0]),
+    transform: [{ scale: interpolate(fly.value, [0, 1], [0.15, 1]) }],
+  }));
   const play = () => {
     // Restart from zero so rapid taps each get their own lift rather than
     // continuing a run that's already fading.
@@ -116,7 +124,7 @@ const useFloat = () => {
       easing: Easing.out(Easing.quad),
     });
   };
-  return { style, play };
+  return { style, ringStyle, play };
 };
 
 /**
@@ -173,8 +181,10 @@ const ActionButton = ({
 };
 
 /** The floating "+1" box on the simple board, centred on the touch. */
-const TOUCH_FLOAT_W = 64;
-const TOUCH_FLOAT_H = 32;
+const TOUCH_FLOAT_W = 80;
+const TOUCH_FLOAT_H = 44;
+/** The ring that spreads from the touch. */
+const RING = 150;
 
 /**
  * The simple board: the player's whole half is the button. Anything left of
@@ -232,6 +242,20 @@ const SimpleBoard = ({
         <Animated.View
           pointerEvents="none"
           style={[
+            float.ringStyle,
+            {
+              position: 'absolute',
+              left: touch.x - RING / 2,
+              top: touch.y - RING / 2,
+              width: RING,
+              height: RING,
+            },
+          ]}
+          className="rounded-full border-2 border-accent-soft"
+        />
+        <Animated.View
+          pointerEvents="none"
+          style={[
             float.style,
             {
               position: 'absolute',
@@ -243,7 +267,7 @@ const SimpleBoard = ({
           ]}
           className="items-center justify-center"
         >
-          <Text style={ICON_HALO} className="font-mono text-2xl text-accent-soft">
+          <Text style={ICON_HALO} className="font-mono text-[34px] leading-[40px] text-accent-soft">
             +1
           </Text>
         </Animated.View>
@@ -275,7 +299,7 @@ const ScoringComponent = ({ playerId }: ScoringComponentProps) => {
   const dip = useSharedValue(1);
   const tint = useSharedValue(0);
   const numeralStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(tint.value, [0, 1], [INK_PRIMARY, LOSS_TEXT]),
+    color: interpolateColor(tint.value, [-1, 0, 1], [ACCENT_SOFT, INK_PRIMARY, LOSS_TEXT]),
     transform: [{ scale: dip.value }],
   }));
 
@@ -294,6 +318,15 @@ const ScoringComponent = ({ playerId }: ScoringComponentProps) => {
   const onScore = (action: Action['key'] | null) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     incrementScore(playerId, action);
+    const ease = Easing.out(Easing.quad);
+    dip.value = withSequence(
+      withTiming(LIFT_SCALE, { duration: LIFT_MS, easing: ease }),
+      withTiming(1, { duration: SETTLE_MS, easing: ease }),
+    );
+    tint.value = withSequence(
+      withTiming(-1, { duration: LIFT_MS }),
+      withTiming(0, { duration: SETTLE_MS + 120, easing: ease }),
+    );
   };
 
   const onUndo = () => {

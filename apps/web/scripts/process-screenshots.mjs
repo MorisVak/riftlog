@@ -66,6 +66,7 @@ const SHOTS = {
   history: {},
   "history-filters": {},
   "match-detail": {},
+  share: {},
   decks: {},
   deck: {},
   "deck-gallery": {},
@@ -153,7 +154,7 @@ async function main() {
         .toFile(path.join(OUT_DIR, `${name}${suffix}.webp`));
     }
 
-    if (name === "board") {
+    if (name === "board-simple") {
       // The link preview keeps the island off.
       const top = Math.round(STATUS_BAR_PT * deviceScale(meta.width));
       const og = { left: 0, top, width: meta.width, height: meta.height - top };

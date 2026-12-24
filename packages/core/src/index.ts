@@ -123,6 +123,13 @@ export {
   type ScoreStep,
 } from './matches/timeline';
 export { NOTE_MAX, normalizeNote } from './matches/notes';
+export {
+  EXTRA_TURNS,
+  TIME_CALL_LEAD,
+  timeCall,
+  timeCallWinner,
+  type TimeCall,
+} from './matches/timeCall';
 export type { Profile } from './types/profile';
 
 export {

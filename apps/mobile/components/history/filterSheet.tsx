@@ -8,11 +8,12 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { splitCardName, type CardRef } from '@riftlog/core';
 import { LegendPortrait } from '@/components/deck/cardArt';
+import { SLIDE_UP } from '@/lib/slideUp';
 import Icon from '@/components/icon';
 import {
   NO_FILTER,
@@ -158,7 +159,7 @@ const FilterSheet = ({
           className="absolute inset-0"
         />
         <Animated.View
-          entering={SlideInDown.duration(260)}
+          entering={SLIDE_UP}
           style={{ maxHeight: height - insets.top - 24, paddingBottom: insets.bottom + 12 }}
           className="rounded-t-3xl border border-b-0 border-border bg-elevated"
         >
