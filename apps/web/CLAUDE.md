@@ -229,9 +229,10 @@ dev client flash a blue "Refreshing…" banner — cut around it.
 - **App Store header and search pictures:** `pnpm store-screenshots creative`
   renders `store-screenshots/ios-creative/`: `header.png` (the painting with
   the hero's three lines) and `search.jpg` ("Keep score at the table" over
-  three upright phones). From the same picture comes the website's **link
-  preview**, `src/app/opengraph-image.jpg` (+ `.alt.txt`). Words stay in
-  Apple's centred safe area; no logos (Apple's rule). A sideways board in the
+  three upright phones). It also renders the website's **link preview**,
+  `src/app/opengraph-image.jpg` (+ `.alt.txt`): the same scene with the
+  lettering above. In the App Store pictures, words stay in Apple's centred
+  safe area and there are no logos, the lettering included (Apple's rule). A sideways board in the
   middle was rejected (owner, 2026-12-24).
 - **Art credit:** the brand art is by the artist @amon.artwork; the footer's
   last line credits them ("Original art by", links to their Instagram).
