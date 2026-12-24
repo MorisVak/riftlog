@@ -6,7 +6,8 @@
 //
 // Reads the raw iPhone captures in apps/web/screenshots-raw/ (taken in demo
 // mode, 1290×2796; see apps/web/CLAUDE.md, "Taking the shots") and writes
-//   apps/web/store-screenshots/ios/NN-name.png       1290×2796 (6.9" slot)
+//   apps/web/store-screenshots/ios-medium/NN-name.png  1206×2622 (6.1"/6.3", required)
+//   apps/web/store-screenshots/ios/NN-name.png       1290×2796 (6.9", optional)
 //   apps/web/store-screenshots/android/NN-name.png   1080×1920 (Play: ≤ 2:1)
 //   apps/web/store-screenshots/android/feature-graphic.png   1024×500
 // as opaque PNGs (the stores reject transparency).
@@ -108,10 +109,30 @@ const SLIDES = [
     phones: [{ src: "board-simple-landscape", rotate: -90, scale: 0.58, y: -0.05 }],
     chips: ["Try it as a guest", "Works offline", "Sideways too"],
   },
+  {
+    // The app's own intro page, so it's a real screen; nothing dated or promised.
+    name: "more-to-come",
+    title: ["More is", "*on the way*"],
+    sub: "New features are in the works.",
+    phones: [{ src: "more-to-come" }],
+  },
 ];
 
 /** Layout per store. All sizes in px of the final image. */
 const FORMATS = {
+  // The 6.9" layout at 0.935: App Store Connect requires this size.
+  "ios-medium": {
+    width: 1206,
+    height: 2622,
+    brandTop: 131,
+    titleTop: 234,
+    brandTitleTop: 411,
+    title: 116,
+    sub: 47,
+    phoneTop: 804,
+    brandPhoneTop: 944,
+    phoneWidth: 935,
+  },
   ios: {
     width: 1290,
     height: 2796,
@@ -283,7 +304,7 @@ function featureHtml() {
   <div class="shade"></div>
   <div class="copy">
     <div class="brand"><img class="icon" src="${ICON}"><img class="word" src="${WORDMARK}"></div>
-    <h1>Keep score<br>at the table.<br><em>Keep every match.</em></h1>
+    <h1>Keep score.<br>Log every match.<br><em>Track your decks.</em></h1>
   </div>
   <div class="phone"><img src="${shot("board-simple-landscape")}"></div>
 </body></html>`;

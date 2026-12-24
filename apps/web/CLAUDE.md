@@ -209,7 +209,8 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   (`scripts/store-screenshots.mjs`) lays each slide out as HTML (headline +
   subline over the painting's sky, the app on a phone, sometimes a part of
   the screen lifted out enlarged) and captures it with headless Chrome:
-  `store-screenshots/ios/` 1290×2796 (App Store 6.9") and `android/`
+  `store-screenshots/ios-medium/` 1206×2622 (App Store 6.1"/6.3", the
+  required set), `ios/` 1290×2796 (6.9", optional) and `android/`
   1080×1920 (Play), opaque PNGs, plus Play's feature graphic
   (`android/feature-graphic.png`, 1024×500: the painting, icon, lettering,
   one line and the sideways board; `pnpm store-screenshots feature` renders
@@ -220,7 +221,9 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   (`cards`: `share-faceoff` / `-spotlight` / `-race.png`, exported by the
   app itself at 1080×1350). It reads `screenshots-raw/` (`home-v2` is Home as it is now, with
   no brand header). Slide 1 carries the icon + lettering over the
-  painting; the rest share the sky. Copy only claims what the app does.
+  painting; the rest share the sky. Copy only claims what the app does. The last card
+  (`more-to-come`) shows the app's own intro page, no dates or promises.
+  App Store takes up to 10 cards, Google Play 8.
 - **Art credit:** the brand art is by the artist @amon.artwork; the footer's
   last line credits them ("Original art by", links to their Instagram).
   Keep it, and keep it small (owner, 2026-12-24).
