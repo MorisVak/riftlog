@@ -199,7 +199,9 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   (stop it with `pkill -INT -f "simctl io booted recordVideo"`), find the cut
   points on a contact sheet (`ffmpeg -i x.mp4 -vf "fps=10,scale=-1:160,tile=20x4"
   -frames:v 1 sheet.png`), then cut and encode H.264 (`-crf 26 -movflags
-  +faststart`, no audio) and VP9 (`-crf 38 -b:v 0`). The face-off (`intro`)
+  +faststart`, no audio) and VP9 (`-crf 38 -b:v 0`), **both with
+  `-pix_fmt yuv420p`**: without it the VP9 comes out as RGB, which phones
+  can't play (check with `ffprobe`). `LoopVideo` lists the MP4 first. The face-off (`intro`)
   is the whole screen (`transpose=2,scale=1592:-2`, no crop) and loops
   cleanly: it fades in from `#0D1B2A` (0.25 s), plays the intro and a moment
   of the board, and fades out (0.35 s) — no frozen frame. `LoopVideo` plays

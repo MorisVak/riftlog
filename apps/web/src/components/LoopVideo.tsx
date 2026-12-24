@@ -42,8 +42,10 @@ export function LoopVideo({ name, label }: { name: VideoName; label: string }) {
       aria-label={label}
       className="block h-auto w-full min-w-0"
     >
-      <source src={`/videos/${name}.webm?v=${v}`} type="video/webm" />
+      {/* MP4 first: every phone plays it, and a browser that fails to decode
+          its first pick never tries the next one. */}
       <source src={`/videos/${name}.mp4?v=${v}`} type="video/mp4" />
+      <source src={`/videos/${name}.webm?v=${v}`} type="video/webm" />
     </video>
   );
 }
