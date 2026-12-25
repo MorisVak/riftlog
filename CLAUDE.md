@@ -364,7 +364,8 @@ bucket. The footer carries the fan-made disclaimer and Legal Jibber Jabber.
 
 ## What's intentionally not built yet
 
-- Profile editing — the `@handle` rename UI, profile stats. The
+- Profile editing — the `@handle` rename UI, profile stats (the display name
+  can be changed on Profile). The
   `profiles` table, seeding trigger, onboarding (claim handle + display name),
   and a profile screen (read-only identity, plus a default-deck setting) are
   built; the rename RPC exists but no client UI calls it yet. Profile pictures

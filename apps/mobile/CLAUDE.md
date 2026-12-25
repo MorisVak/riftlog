@@ -736,7 +736,8 @@ Conventions:
   field, saved when it loses focus and only if changed. No modal editor
   (it was removed). On the **match detail** they save to Postgres
   (`updateGameNote` / `updateMatchNote`); on the **between-games** screen
-  (in a small card, the screen shifts up for the keyboard) and the
+  (in a small card; the page scrolls up so the note and Start game sit
+  above the keyboard) and the
   **match-complete** screen they go through `setGameNote` / `setMatchNote` in
   `matchContext` (signed-in only). Each screen ends editing on a tap on
   empty space (`Keyboard.dismiss`, which also covers a hardware keyboard);
@@ -810,6 +811,16 @@ Follow the existing pattern in `matchContext.tsx`:
 2. Implement using `updatePlayer(playerId, updater)` for player-scoped changes.
 3. Use functional `setMatch((prev) => ...)` to avoid stale closures.
 4. Return new objects (immutable update) — don't mutate in place.
+
+## Opening a screen from a sheet
+
+**Let a closing sheet finish before the next screen opens**
+(`lib/sheetClose.ts`). Pushing or swapping screens while a native sheet is
+still sliding away can leave the app frozen on newer iOS versions (seen on
+iOS 27 after saving an imported deck). So the deck import goes back, waits
+`SHEET_CLOSE_MS`, then opens the deck, and the onboarding guard waits
+`LOGIN_CLOSE_MS` after a sign-in. Do the same for any new sheet that leads
+to a screen.
 
 ## Haptics
 
@@ -1095,7 +1106,11 @@ works in both layouts (gallery: tinted badge + label, cut cards faded).
 (`fetchDeckVersions`, oldest first, so "Version 1" is always the first
 import). Once there's more than one, a "Versions" expander card at the bottom
 (`components/deck/deckVersions.tsx`) lists them newest first — number, date,
-"Current" tag, nothing else. Tapping an earlier one opens the same read-only
+"Current" tag, nothing else. **Deleting a version:** swipe its row left, or
+open it and use the trash can at the top (both ask first; never the current
+one) → `deleteDeckVersion` → the `delete_deck_version` RPC, a **soft** delete:
+a match played with it still opens it. `fetchDeckVersions` returns deleted
+ones too (`deleted`), so the others keep their numbers. Tapping an earlier one opens the same read-only
 `?version=` view a match link uses ("Version 1 of 2"); from there "See current
 list" just goes back. Renames never create versions — the name lives on the
 deck — so the history survives any rename.
@@ -1306,6 +1321,8 @@ the only screen. Rules that keep it correct:
   `is_username_available` after a 300ms debounce, guarding against stale
   responses. Suggestions come from `handleSuggestionSource` — provider names
   only, **never the email**.
+- **The display name starts empty when the seeded one is just the email's
+  part before the @** (email sign-ups), so nobody is stuck with it.
 - There is **no deck step**: deck import doesn't exist yet. When it does, an
   optional, skippable step goes *after* `onboarded_at` is set, so it can never
   hold the gate.
@@ -1405,7 +1422,8 @@ is explicitly started:
   list (new version), (soft) delete, the Decks tab, and choosing a deck for a
   match are built.
 - The designed history UI / detail view (only a minimal read-only list exists)
-- Profile **editing** — the handle rename UI and stats. `claim_username`
+- Profile **editing** — the handle rename UI and stats (the display name can
+  be changed: the pencil on Profile, `components/displayNameEditor.tsx`). `claim_username`
   already enforces the rules (30-day limit); nothing calls it from the client
   yet. The only setting on Profile is the default deck.
 - **Profile pictures of any kind** — not deferred, ruled out. One default

@@ -801,8 +801,13 @@ header and search pictures; release is set to manual.
 
 **Before pressing release (owner)**
 
-- [ ] Riot's developer portal: register Riftlog if that hasn't happened yet
-      (public card art needs their approval, see step 9 below).
+- [x] Riot's developer portal: Riftlog is approved (App ID 868190, checked
+      by the owner on 2026-12-25). Still to clear up with Riot: their policy
+      wants card art from the Riot API only; ours comes from Riftcodex and
+      Riot's public gallery.
+- [ ] App Review asked for more information (2.1, 2026-12-25): the answers
+      are in the review notes; a screen recording from the owner's iPhone
+      and the reply are still open.
 - [ ] Watch the Apple developer account's email for the review result or
       questions. If it's rejected, fix or answer, then resubmit.
 - [ ] Try on build 18: saving a match while offline; signing up with a spare
@@ -827,8 +832,17 @@ header and search pictures; release is set to manual.
       three"); check the closed-test rule for new developer accounts first.
 - [ ] **Before April 2027:** build with the iOS 27 SDK (Xcode 27). From then
       on Apple refuses uploads built with an older one (ITMS-90725 warning on
-      build 18, which used iOS 26.0). Check which EAS build image and Expo
-      SDK support it, then re-test the app. The live version isn't affected.
+      build 18, which used iOS 26.0). The live version isn't affected.
+      It means Expo SDK 54 → 58 (React Native 0.81 → 0.88; SDK 58 is the one
+      made for iOS 27, checked 2026-12-25), on its own branch with a full
+      re-test. Watch: iOS 27 makes iPhone apps resizable, so the portrait
+      lock (`ScreenOrientation.lockAsync`) may stop working.
+- [ ] Seller name on the App Store: it's the owner's legal name, because the
+      Apple account is an individual one, and it can't be a brand name.
+      Changing it means having a legal entity (Apple refuses trade names),
+      a D-U-N-S number and a website on its domain, then asking Apple to
+      turn the membership into an organization. Afterwards check the legal
+      notice, `/privacy`, `/terms` and the trader status.
 - [ ] Stats (Feature 13) as the first big update.
 
 > **Account deletion — built.** Profile → Delete account (the
