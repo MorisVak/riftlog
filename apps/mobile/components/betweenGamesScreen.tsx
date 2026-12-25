@@ -1,7 +1,8 @@
 import {
   Keyboard,
-  KeyboardAvoidingView,
+  Platform,
   Pressable,
+  ScrollView,
   Text,
   View,
   useWindowDimensions,
@@ -22,9 +23,11 @@ import type { Match } from '@riftlog/core';
 import MatchClock from './matchClock';
 import InlineNote from './match/inlineNote';
 import VersusBanner from './match/versusBanner';
+import AndroidKeyboardAvoider from './androidKeyboardAvoider';
 import Icon from './icon';
 import { badgePop } from './transitions';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { useTimeUp } from '@/hooks/useTimeUp';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { glow as glowShadow } from '@/lib/glow';
@@ -175,6 +178,23 @@ const BetweenGamesScreen = () => {
   // round now?" (and closes that question if it's open).
   useAndroidBack(() => setConfirmOpen((open) => !open));
 
+  // Typing the note: make room for the keyboard under the content (Android's
+  // avoider does it there) and scroll to the end, so the whole note and "Start
+  // game" show above it. iOS's own keyboard insets only bring the text line
+  // flush against the keyboard. The short wait lets the new height lay out.
+  const scroller = useRef<ScrollView>(null);
+  const keyboard = useKeyboardHeight();
+  const keyboardRoom =
+    Platform.OS === 'ios' ? Math.max(0, keyboard - insets.bottom) : 0;
+  const typing = keyboard > 0;
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (typing) scroller.current?.scrollToEnd({ animated: true });
+      else scroller.current?.scrollTo({ y: 0, animated: true });
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [typing]);
+
   const glow = useSharedValue(0);
   useEffect(() => {
     glow.value = withRepeat(
@@ -296,12 +316,18 @@ const BetweenGamesScreen = () => {
   const side = Math.max(insets.left, insets.right) + 20;
 
   return (
-    // The note field sits mid-screen: shift up for the keyboard, and a tap on
-    // empty space ends editing (which saves the note).
-    <KeyboardAvoidingView
-      behavior="padding"
-      className="flex-1 bg-background"
-    >
+    // The screen fills its height, so there's no slack to give the keyboard:
+    // it scrolls instead, which keeps the note above it. A tap on empty space
+    // ends editing (which saves the note).
+    <View className="flex-1 bg-background">
+      <AndroidKeyboardAvoider>
+        <ScrollView
+          ref={scroller}
+          keyboardDismissMode="interactive"
+          alwaysBounceVertical={false}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: keyboardRoom }}
+          showsVerticalScrollIndicator={false}
+        >
       {/* The clock does not stop for the break — sideboarding is played on the
           same countdown — so it stays on screen. Twice over: the rotated copy
           reads right-way-up for the player across the table, the other for the
@@ -326,15 +352,6 @@ const BetweenGamesScreen = () => {
             {note}
             {actions}
           </View>
-
-          {confirmOpen && (
-            <EndRoundConfirm
-              outcomeLabel={endOutcomeLabel}
-              seriesLabel={seriesLabel}
-              onCancel={() => setConfirmOpen(false)}
-              onConfirm={onConfirmEnd}
-            />
-          )}
         </Pressable>
       ) : (
         <Pressable
@@ -355,18 +372,20 @@ const BetweenGamesScreen = () => {
           <View className="min-h-6 flex-1" />
           {actions}
           <MatchClock variant="screen" className="mt-2" />
-
-          {confirmOpen && (
-            <EndRoundConfirm
-              outcomeLabel={endOutcomeLabel}
-              seriesLabel={seriesLabel}
-              onCancel={() => setConfirmOpen(false)}
-              onConfirm={onConfirmEnd}
-            />
-          )}
         </Pressable>
       )}
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </AndroidKeyboardAvoider>
+
+      {confirmOpen && (
+        <EndRoundConfirm
+          outcomeLabel={endOutcomeLabel}
+          seriesLabel={seriesLabel}
+          onCancel={() => setConfirmOpen(false)}
+          onConfirm={onConfirmEnd}
+        />
+      )}
+    </View>
   );
 };
 
