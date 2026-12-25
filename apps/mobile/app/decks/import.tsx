@@ -38,6 +38,7 @@ import KeyboardDoneBar from '@/components/keyboardDoneBar';
 import { useCatalog } from '@/contexts/catalogContext';
 import { CTA_GLOW } from '@/components/ctaGlow';
 import { usePageSheetInsets } from '@/lib/pageSheetInsets';
+import { SHEET_CLOSE_MS } from '@/lib/sheetClose';
 
 /**
  * The "Expected format" card under the empty decklist box: the export layout
@@ -308,9 +309,14 @@ const ImportDeck = () => {
         ...(fromCode ? { importSource: 'piltover_code' as const, sourceCode: codeInput.trim() } : {}),
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      // Leave the modal, then open the saved deck as a normal screen.
-      if (router.canGoBack()) router.back();
-      router.push(`/decks/${id}`);
+      // Leave the modal, then open the saved deck as a normal screen — only
+      // once the sheet is gone, or iOS can freeze (see lib/sheetClose.ts).
+      if (router.canGoBack()) {
+        router.back();
+        setTimeout(() => router.push(`/decks/${id}`), SHEET_CLOSE_MS);
+      } else {
+        router.replace(`/decks/${id}`);
+      }
     } catch (e) {
       if (__DEV__) console.warn('[decks] save failed:', e);
       setNotice("Couldn't save the deck. Check your connection and try again.");

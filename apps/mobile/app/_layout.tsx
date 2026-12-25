@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -22,6 +22,7 @@ import CardSheetProvider from '@/contexts/cardSheetContext';
 import MatchSync from '@/components/matchSync';
 import FirstLaunchIntro from '@/components/firstLaunchIntro';
 import { getIntroSeen, setIntroSeen } from '@/lib/introPrefs';
+import { LOGIN_CLOSE_MS } from '@/lib/sheetClose';
 import { useEndEditingOnKeyboardHide } from '@/hooks/useEndEditingOnKeyboardHide';
 
 /**
@@ -35,12 +36,31 @@ import { useEndEditingOnKeyboardHide } from '@/hooks/useEndEditingOnKeyboardHide
  */
 const RootStack = () => {
   const { status } = useAuth();
-  const { profileStatus, needsOnboarding } = useProfile();
+  const { profileStatus, needsOnboarding: onboardingDue } = useProfile();
+
+  // Just signed in: the login sheets are still closing. Swapping the stack to
+  // onboarding under them can freeze iOS, so let them finish first.
+  const [loginClosing, setLoginClosing] = useState(false);
+  const lastStatus = useRef(status);
+  useLayoutEffect(() => {
+    const signedIn = lastStatus.current === 'guest' && status === 'authed';
+    lastStatus.current = status;
+    if (!signedIn) {
+      setLoginClosing(false);
+      return;
+    }
+    setLoginClosing(true);
+    const timer = setTimeout(() => setLoginClosing(false), LOGIN_CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [status]);
+  const needsOnboarding = onboardingDue && !loginClosing;
 
   // Signed in but the profile isn't read yet: cover the app so the tabs don't
   // flash and then get yanked away by the guard. An overlay rather than
   // swapping out <Stack> keeps the navigator (and its state) mounted.
-  const holding = status === 'authed' && profileStatus === 'loading';
+  const holding =
+    status === 'authed' &&
+    (profileStatus === 'loading' || (onboardingDue && loginClosing));
 
   // The first-launch intro (components/firstLaunchIntro.tsx): once per
   // device, for a signed-out user. `null` until the flag is read.
