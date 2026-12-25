@@ -9,11 +9,18 @@ import { useAuth } from '@/contexts/authContext';
 import { useProfile } from '@/contexts/profileContext';
 import AuthGate from '@/components/authGate';
 import Avatar from '@/components/avatar';
+import DisplayNameEditor from '@/components/displayNameEditor';
 import Icon from '@/components/icon';
 import RiotDisclaimer from '@/components/riotDisclaimer';
 import DeckPicker from '@/components/deck/deckPicker';
 import { LegendPortrait } from '@/components/deck/cardArt';
-import { deleteMyAccount, revokeAppleSignIn, setDefaultDeck, setScoringMode } from '@/lib/profile';
+import {
+  deleteMyAccount,
+  revokeAppleSignIn,
+  setDefaultDeck,
+  setDisplayName,
+  setScoringMode,
+} from '@/lib/profile';
 import type { ScoringMode } from '@riftlog/core';
 import { appleAuthorizationCode, usesAppleSignIn } from '@/lib/auth';
 import type { Deck } from '@/lib/decks';
@@ -237,6 +244,7 @@ const Profile = () => {
           paddingTop: insets.top + 14,
           paddingBottom: 32,
         }}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={titleStyle}>
@@ -252,23 +260,34 @@ const Profile = () => {
           className="flex-row items-center gap-4 rounded-2xl border border-border bg-surface p-4"
         >
           <Avatar size={56} />
-          <View className="flex-1">
-            {/* Until the row loads, hold the header's shape with placeholders
-              rather than a spinner, so nothing jumps when it arrives. A missing
-              row (the seed trigger swallowed a failure) degrades the same way;
-              onboarding repairs it. */}
-            <Text className="font-display-bold text-lg text-ink-primary" numberOfLines={1}>
-              {profile?.displayName ?? (loaded ? 'Player' : ' ')}
-            </Text>
-            {/* The @handle is the unique identity; display name is cosmetic
-              and may collide. */}
-            <Text
-              className="mt-0.5 font-mono-medium text-[13px] text-ink-secondary"
-              numberOfLines={1}
-            >
-              {profile ? `@${profile.username}` : loaded ? '—' : ' '}
-            </Text>
-          </View>
+          {/* The @handle is the unique identity; display name is cosmetic,
+              may collide, and can be changed here. Until the row loads, hold
+              the header's shape with placeholders rather than a spinner, so
+              nothing jumps when it arrives. A missing row (the seed trigger
+              swallowed a failure) degrades the same way; onboarding repairs
+              it. */}
+          {profile ? (
+            <DisplayNameEditor
+              name={profile.displayName}
+              handle={profile.username}
+              onSave={async (name) => {
+                await setDisplayName(name);
+                await refresh();
+              }}
+            />
+          ) : (
+            <View className="flex-1">
+              <Text className="font-display-bold text-lg text-ink-primary" numberOfLines={1}>
+                {loaded ? 'Player' : ' '}
+              </Text>
+              <Text
+                className="mt-0.5 font-mono-medium text-[13px] text-ink-secondary"
+                numberOfLines={1}
+              >
+                {loaded ? '—' : ' '}
+              </Text>
+            </View>
+          )}
         </Animated.View>
 
         {profileStatus === 'error' && (

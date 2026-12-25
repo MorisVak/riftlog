@@ -81,15 +81,19 @@ const Onboarding = () => {
   const { profile, refresh } = useProfile();
 
   // Prefill once, on mount. A handle the user already claimed wins; otherwise
-  // a slug of the provider name; otherwise empty. Never the email.
+  // a slug of the provider name; otherwise empty. Never the email — for the
+  // display name too: without a provider name (email code, often Apple) the
+  // row is seeded with the address before the @, so start empty instead.
   const [initial] = useState(() => {
     const own =
       profile && !SEEDED_HANDLE.test(profile.username) ? profile.username : null;
     const source = handleSuggestionSource(user?.user_metadata);
+    const seededName = profile?.displayName ?? '';
+    const emailName = (user?.email ?? '').split('@')[0]?.trim().slice(0, DISPLAY_NAME_MAX).trim();
     return {
       handle: own ?? (source ? slugifyHandle(source) : null) ?? '',
       hadSuggestion: own !== null || source !== null,
-      displayName: profile?.displayName ?? '',
+      displayName: seededName === emailName ? '' : seededName,
     };
   });
 

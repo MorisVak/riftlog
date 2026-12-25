@@ -62,6 +62,23 @@ export async function setDefaultDeck(deckId: string | null): Promise<void> {
 }
 
 /**
+ * Change the display name (cosmetic, not unique). A plain owner-scoped update —
+ * `display_name` is client-writable; the DB checks it's trimmed and 1–32
+ * characters.
+ */
+export async function setDisplayName(name: string): Promise<void> {
+  if (DEMO) return;
+  const { data: auth } = await supabase.auth.getSession();
+  const uid = auth.session?.user.id;
+  if (!uid) throw new Error('Not signed in');
+  const { error } = await supabase
+    .from('profiles')
+    .update({ display_name: name.trim() })
+    .eq('id', uid);
+  if (error) throw error;
+}
+
+/**
  * Save which art legends are drawn with (display only). A plain owner-scoped
  * update — `legend_art` is client-writable; the DB checks it's an object.
  */
