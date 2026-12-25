@@ -1,9 +1,10 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  deleteDeckVersion,
   fetchDeck,
   fetchDeckVersions,
   renameDeck,
@@ -12,6 +13,8 @@ import {
 } from '@/lib/decks';
 import { diffDeckLists } from '@riftlog/core';
 import DeckVersions, {
+  DELETE_VERSION_MESSAGE,
+  deleteVersionTitle,
   formatVersionDate,
 } from '@/components/deck/deckVersions';
 import ChangesToggle, {
@@ -128,10 +131,51 @@ const DeckDetail = () => {
     });
   };
 
+  const setDeleted = (versionId: string, deleted: boolean) =>
+    setState((cur) =>
+      cur.kind === 'ready'
+        ? {
+            ...cur,
+            versions: cur.versions.map((v) =>
+              v.id === versionId ? { ...v, deleted } : v,
+            ),
+          }
+        : cur,
+    );
+
+  const deleteFailed = (e: unknown) => {
+    if (__DEV__) console.warn('[decks] version delete failed:', e);
+    Alert.alert('Could not delete', 'Please check your connection and try again.');
+  };
+
+  // From the version list (the swipe has asked already): drop the row at
+  // once, put it back on failure.
+  const deleteFromList = (versionId: string) => {
+    setDeleted(versionId, true);
+    deleteDeckVersion(versionId).catch((e) => {
+      setDeleted(versionId, false);
+      deleteFailed(e);
+    });
+  };
+
   const back = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/decks');
   };
+
+  // The opened version: leave only once it's gone, so the deck underneath
+  // re-reads its list without it.
+  const deleteOpened = (v: DeckVersion, n: number) =>
+    Alert.alert(deleteVersionTitle(n), DELETE_VERSION_MESSAGE, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          deleteDeckVersion(v.id).then(back).catch(deleteFailed);
+        },
+      },
+    ]);
 
   // The version on screen (an earlier one, or the current), and the one
   // before it — what "Show changes" compares against. Version 1 has none.
@@ -150,12 +194,15 @@ const DeckDetail = () => {
             id: v.id,
             label: `Version ${i + 1}`,
             date: formatVersionDate(v.createdAt),
+            deleted: v.deleted,
           }))
+          .filter((v) => !v.deleted)
           .reverse()
       : [];
   const previous =
     state.kind === 'ready' && earlier.length > 0
-      ? (state.versions.find((v) => v.id === (compareId ?? earlier[0]?.id)) ??
+      ? (state.versions.find((v) => v.id === compareId && !v.deleted) ??
+        state.versions.find((v) => v.id === earlier[0]?.id) ??
         null)
       : null;
 
@@ -180,6 +227,19 @@ const DeckDetail = () => {
           <View className="ml-auto mr-2">
             <DefaultDeckToggle deckId={state.deck.id} />
           </View>
+        )}
+        {state.kind === 'ready' && state.played && !state.played.deleted && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={`Delete version ${shownIndex + 1}`}
+            onPress={() => {
+              if (state.played) deleteOpened(state.played, shownIndex + 1);
+            }}
+            hitSlop={8}
+            className="ml-auto h-9 w-9 items-center justify-center rounded-full border border-border bg-elevated active:bg-surface"
+          >
+            <Icon name="trash-2" size={16} className="text-ink-secondary" />
+          </TouchableOpacity>
         )}
         {state.kind === 'ready' && !state.played && (
           <TouchableOpacity
@@ -287,10 +347,12 @@ const DeckDetail = () => {
                 onSelect={setCompareId}
               />
             )}
-            {!state.played && state.versions.length > 1 && (
+            {!state.played &&
+              state.versions.filter((v) => !v.deleted).length > 1 && (
               <DeckVersions
                 versions={state.versions}
                 currentId={state.deck.versionId}
+                onDelete={deleteFromList}
                 onOpen={(versionId) =>
                   router.push({
                     pathname: '/decks/[id]',

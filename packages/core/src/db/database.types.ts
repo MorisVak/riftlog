@@ -387,6 +387,7 @@ export type Database = {
       }
       deck_versions: {
         Row: {
+          archived_at: string | null
           created_at: string
           deck_id: string
           id: string
@@ -395,6 +396,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           created_at?: string
           deck_id: string
           id?: string
@@ -402,6 +404,7 @@ export type Database = {
           owner_id: string
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
           deck_id?: string
           id?: string
@@ -785,6 +788,10 @@ export type Database = {
         Returns: string
       }
       delete_deck: { Args: { p_deck_id: string }; Returns: undefined }
+      delete_deck_version: {
+        Args: { p_version_id: string }
+        Returns: undefined
+      }
       delete_decks: { Args: { p_deck_ids: string[] }; Returns: number }
       delete_feedback: { Args: { p_ids: string[] }; Returns: number }
       delete_my_account: {

@@ -129,24 +129,34 @@ export async function fetchDeck(id: string): Promise<Deck | null> {
 }
 
 /** One saved version of a deck's list. */
-export type DeckVersion = { id: string; list: DeckList; createdAt: string };
+export type DeckVersion = {
+  id: string;
+  list: DeckList;
+  createdAt: string;
+  /** Deleted by the user: out of the version list, but a match played with it
+   *  still opens it. */
+  deleted: boolean;
+};
 
 /**
  * Every version of a deck, OLDEST first — the deck's history, so version 1 is
  * the list it was first imported with. Renames don't touch versions (the name
  * lives on the deck), so a renamed deck keeps its whole history. Versions
- * that somehow aren't a valid list are skipped.
+ * that somehow aren't a valid list are skipped. Deleted ones are included
+ * (flagged), so the others keep their numbers and match links still open.
  */
 export async function fetchDeckVersions(deckId: string): Promise<DeckVersion[]> {
   if (DEMO) return demoDeckVersions(deckId);
   const { data, error } = await supabase
     .from('deck_versions')
-    .select('id, list, created_at')
+    .select('id, list, created_at, archived_at')
     .eq('deck_id', deckId)
     .order('created_at', { ascending: true });
   if (error) throw error;
   return data.flatMap((v) =>
-    isDeckList(v.list) ? [{ id: v.id, list: v.list, createdAt: v.created_at }] : [],
+    isDeckList(v.list)
+      ? [{ id: v.id, list: v.list, createdAt: v.created_at, deleted: v.archived_at !== null }]
+      : [],
   );
 }
 
@@ -221,6 +231,16 @@ export async function updateDeckList(id: string, list: DeckList): Promise<string
 export async function deleteDeck(id: string): Promise<void> {
   if (DEMO) return;
   const { error } = await supabase.rpc('delete_deck', { p_deck_id: id });
+  if (error) throw error;
+}
+
+/**
+ * Delete one earlier version of a deck (never the current one; the server
+ * refuses). Soft, like `deleteDeck`: matches played with it keep their list.
+ */
+export async function deleteDeckVersion(versionId: string): Promise<void> {
+  if (DEMO) return;
+  const { error } = await supabase.rpc('delete_deck_version', { p_version_id: versionId });
   if (error) throw error;
 }
 

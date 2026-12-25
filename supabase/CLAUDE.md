@@ -128,8 +128,9 @@ mirror the `@riftlog/core` domain terms (a **match** is the Bo1/Bo3 series, a
   (null = live; set = deleted), `created_at`, `updated_at` (trigger).
 - **`deck_versions`** — `id` (uuid PK), `deck_id`, `owner_id` (denormalized,
   like `games.user_id`), `list` (jsonb = the core `DeckList`; shape-checked by
-  `is_deck_list()`, ≤ 64 KB), `created_at`. **Immutable** — no update or delete
-  for any client, ever.
+  `is_deck_list()`, ≤ 64 KB), `created_at`, `archived_at` (null = live; set =
+  deleted by the user). **The list is immutable** — no direct update or delete
+  for any client, ever; only `delete_deck_version` stamps `archived_at`.
 
   Two composite FKs keep them honest: a version's `(deck_id, owner_id)` must
   match its deck, and a deck's `(id, current_version_id)` must name one of
@@ -268,6 +269,12 @@ version writes.
 for multi-select, in one round trip; ids that aren't the caller's are skipped
 silently; idempotent; max 200 ids (`too_many`). Matches have no RPC for this —
 a bulk match delete is a plain `delete … in (ids)` under RLS, cascading games.
+
+**`delete_deck_version(p_version_id)`** — archives one earlier version of the
+caller's deck. Soft, because matches pin versions; idempotent. `not_found`
+(`P0002`) if it isn't theirs or the deck is deleted, `current_version`
+(`22023`) for the current one. Clients still read archived versions, to keep
+the numbering and for match links.
 
 **`update_deck_list(p_deck_id, p_list)`** → current version id. Editing a
 list: inserts a new immutable version and moves `current_version_id` to it

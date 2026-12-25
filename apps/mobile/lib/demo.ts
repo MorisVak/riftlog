@@ -131,7 +131,7 @@ function generate(index: CatalogIndex, real: Deck | null): DemoData {
   if (real) {
     decks.push(real);
     weights.push(REAL_WEIGHT);
-    versions.set(real.id, [{ id: real.versionId, list: real.list, createdAt: real.updatedAt }]);
+    versions.set(real.id, [{ id: real.versionId, list: real.list, createdAt: real.updatedAt, deleted: false }]);
   }
   DECKS.forEach((spec, i) => {
     const legend = byName(spec.legend);
@@ -185,12 +185,13 @@ function generate(index: CatalogIndex, real: Deck | null): DemoData {
         ...list,
         main: list.main.map((c, k) => (k === 1 ? { ...c, count: 1 } : c)).slice(0, -1),
       };
-      deckVersions.push({ id: uuid(2, 100 + i), list: older, createdAt: created });
+      deckVersions.push({ id: uuid(2, 100 + i), list: older, createdAt: created, deleted: false });
     }
     deckVersions.push({
       id: uuid(2, i + 1),
       list,
       createdAt: deckVersions.length ? updated : created,
+      deleted: false,
     });
     versions.set(id, deckVersions);
     weights.push(spec.weight);
