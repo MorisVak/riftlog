@@ -796,8 +796,9 @@ and card art and text (Features 4 and 6) are built.
 
 ### Launch todo
 
-Riftlog 1.0 (build 18) was submitted to App Review on 2026-12-24, with the
-header and search pictures; release is set to manual.
+Riftlog 1.0 was submitted to App Review on 2026-12-24 (build 18) and
+resubmitted on 2026-12-25 with build 19, with the header and search pictures;
+release is set to manual.
 
 **Before pressing release (owner)**
 
@@ -805,13 +806,13 @@ header and search pictures; release is set to manual.
       by the owner on 2026-12-25). Still to clear up with Riot: their policy
       wants card art from the Riot API only; ours comes from Riftcodex and
       Riot's public gallery.
-- [ ] App Review asked for more information (2.1, 2026-12-25): the answers
-      are in the review notes; a screen recording from the owner's iPhone
-      and the reply are still open.
+- [x] App Review asked for more information (2.1, 2026-12-25): answered the
+      same day with a screen recording and the Riot approval; build 19
+      resubmitted.
 - [ ] Watch the Apple developer account's email for the review result or
       questions. If it's rejected, fix or answer, then resubmit.
-- [ ] Try on build 18: saving a match while offline; signing up with a spare
-      account and deleting it.
+- [ ] Try on build 19: saving a match while offline. (Signing up and
+      deleting the account: done in the review recording.)
 - [ ] Release 1.0 by hand in App Store Connect once it's approved.
 
 **Around launch day (put off by the owner, 2026-12-24)**
