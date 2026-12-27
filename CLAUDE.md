@@ -350,8 +350,8 @@ bucket. The footer carries the fan-made disclaimer and Legal Jibber Jabber.
   scraping) or Rift Atlas (ask first).
 - **Any other unknown variant** shows its card's plain version, and an unknown
   `R01`–`R06` the normal rune (`findPrinting` in `@riftlog/core`; in the app
-  from the version after 1.0.0 build 19). Deck codes with a `c` variant can't
-  be read: check the deck-code library 1.7.0 (we use 1.5.0).
+  from 1.0.1). Deck codes with a `c` variant or a Legacy (LGC) card need
+  1.0.1 too (deck-code library 1.7.0); 1.0.0 rejects the whole code.
 - **Riot's API** (`riftbound/content/v1/contents`, key in `supabase/.env`)
   works since 2026-12-27: 1415 printings, 1389 of them ours too. It has no
   promos; we lack its signed `VEN-189*`–`VEN-197*` and 17 `T` numbers.

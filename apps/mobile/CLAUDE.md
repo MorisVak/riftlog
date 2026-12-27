@@ -983,6 +983,11 @@ deliberate intent. The project on Expo's servers is `@m_mecke/riftlog`.
 For simulator dev builds (free, no Apple credentials needed):
 `eas build --profile development --platform ios --local`.
 
+**No over-the-air updates** (owner, 2026-12-27): every app change goes through
+Apple's review. `expo-updates` would send a per-install ID to Expo, which
+means changing `/privacy`. Cards, runes, bans and art come from the database
+and need no update anyway.
+
 ## Supabase & persistence
 
 Postgres is the single source of truth for match data. The typed client lives in

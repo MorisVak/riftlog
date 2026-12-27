@@ -44,7 +44,7 @@ So nothing here can assume a specific runtime. Pure TS only.
     │   ├── neeko.ts          Neeko's additional legends: playsNeeko, legendRuleIssue
     │   ├── deckCode.ts       deck codes: decode / encode / DeckCodeError, deckCodeSetId,
     │   │                     deckCodeCanCarry — the ONLY importer of
-    │   │                     @piltoverarchive/riftbound-deck-codes (pinned 1.5.0)
+    │   │                     @piltoverarchive/riftbound-deck-codes (pinned 1.7.0)
     │   ├── validate.ts       isDeckList (runtime guard for stored lists)
     │   ├── *.test.ts         Vitest
     │   └── __fixtures__/     kennen.txt (text export), kennen.code.txt (Piltover code)

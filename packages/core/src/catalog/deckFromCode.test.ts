@@ -178,6 +178,17 @@ describe('printings the catalog lacks', () => {
     expect('deck' in encoded && encoded.deck.cards.map((c) => c.code)).toEqual(['RAD-R05b', 'SFD-R06b', 'UNL-R06']);
   });
 
+  it('reads deck codes with a `c` rune and with the Legacy set', () => {
+    const code = encodeDeckCode(deck([['RAD-R05c', 7], ['SFD-R06c', 5], ['LGC-001', 3]]));
+    const list = deckListFromCode(decodeDeckCode(code), index);
+    expect(list.runes).toEqual([
+      { name: 'Order Rune', code: 'SFD-R06c', count: 5 },
+      { name: 'Chaos Rune', code: 'RAD-R05c', count: 7 },
+    ].sort((a, b) => b.count - a.count));
+    // Not in the catalog yet: kept, not lost, and the rest still imports.
+    expect(list.unsorted).toEqual([{ name: 'LGC-001', code: 'LGC-001', count: 3 }]);
+  });
+
   it('shows any other unknown variant as its plain version', () => {
     const list = deckListFromCode(deck([['SFD-149b', 2]]), index);
     expect(list.main[0]).toMatchObject({ code: 'SFD-149b', count: 2 });
