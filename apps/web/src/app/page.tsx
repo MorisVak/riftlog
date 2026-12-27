@@ -1,11 +1,16 @@
+import type { Metadata } from "next";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Hero } from "@/components/Hero";
 import { FaceOff } from "@/components/FaceOff";
 import { AfterSection, BeforeSection, TableSection } from "@/components/Sections";
 import { HowYouPlay } from "@/components/HowYouPlay";
 import { ComingLater } from "@/components/ComingLater";
-import { WaitlistCta } from "@/components/WaitlistCta";
+import { DownloadCta } from "@/components/DownloadCta";
 import { SiteFooter } from "@/components/SiteFooter";
+import { APP_STORE_ID } from "@/lib/store";
+
+/** Safari on iPhone shows Apple's app banner above the page. */
+export const metadata: Metadata = { itunes: { appId: APP_STORE_ID } };
 
 export default function Home() {
   return (
@@ -19,7 +24,7 @@ export default function Home() {
         <AfterSection />
         <HowYouPlay />
         <ComingLater />
-        <WaitlistCta />
+        <DownloadCta />
       </main>
       <SiteFooter />
     </>

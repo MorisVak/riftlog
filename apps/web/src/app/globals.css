@@ -139,7 +139,7 @@
       opacity 350ms ease 175ms;
   }
 
-  /* A slow breath in the accent glow around the hero phone and the waitlist
+  /* A slow breath in the accent glow around the hero phone and the download
      card, to draw the eye without pulling at it. Static (the old shadow)
      under reduced motion. */
   .phone-glow {

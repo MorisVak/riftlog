@@ -85,7 +85,7 @@ Workspace packages are scoped as `@riftlog/*`:
 
 - `@riftlog/mobile` — Expo app
 - `@riftlog/core` — shared types, schemas, parsers
-- `@riftlog/web` — Next.js marketing site for riftlog.net (waitlist + legal pages)
+- `@riftlog/web` — Next.js marketing site for riftlog.net (App Store link + legal pages)
 
 Internal imports use the scoped name: `import { Match } from '@riftlog/core'`.
 
@@ -161,9 +161,29 @@ Open items for a public launch, written up at the top of the `SPEC.md`
 roadmap; raise them whenever release prep, the App Store, auth or email comes
 up:
 
-- **Riftlog 1.0 (build 19) is in App Review** (resubmitted 2026-12-25, manual
-  release). What's left before, on and after launch day is the **"Launch
-  todo"** checklist in `SPEC.md`; tick items off there.
+- **Riftlog 1.0 (build 19) is live in the App Store** (since 2026-12-27, App
+  ID 6786440978). What's left is the **"Launch todo"** checklist in
+  `SPEC.md`; tick items off there. Name, subtitle and keywords stay as they
+  are (owner, 2026-12-27).
+- **Google Play — started 2026-12-27, not published.** Where it stands:
+  - The owner's **personal** developer account is waiting for Google's ID
+    check (a few days, answer by email); then the phone number has to be
+    confirmed, and only then can the app be created. Declared: not a
+    trader, monetization "not known yet". Selling premium features later
+    means revisiting both, here and at Apple.
+  - **Google's rule for new personal accounts: a closed test with at least
+    12 testers, opted in for 14 days in a row**, before you can apply to
+    publish (that review usually takes up to 7 days). Someone who leaves
+    early doesn't count, so aim for 15–20. Only once per app, not for
+    updates. Testers need an Android phone and join with their Google email.
+    Never use the waitlist for this: those people were promised one launch
+    email.
+  - Still to do on our side: test the current version on the emulator (the
+    changes since build 18 were never tried on Android), store texts, at most 8 screenshots, the
+    data safety form, a web page for account deletion (Google requires a
+    link), and whether Google allows the "Buy me a coffee" link.
+  - The website says "Android coming later" and that the approval process
+    has started. Don't write that the app is in review until it is.
 - **Smoothness — "buttery", the owner's goal (hard todo, was "History
   lags").** Done so far: the inline row expansion and per-row entrance
   animations are gone; History builds its rows up front; card art stays

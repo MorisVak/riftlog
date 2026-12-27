@@ -1,7 +1,6 @@
 import Image from "next/image";
 import heroPainting from "../../assets/brand/hero-wide.jpg";
 import { HeroPhone } from "./HeroPhone";
-import { WaitlistForm } from "./WaitlistForm";
 import { Platforms } from "./Platforms";
 
 export function Hero() {
@@ -59,16 +58,8 @@ export function Hero() {
           </p>
 
           <div
-            id="waitlist-hero"
             style={{ animationDelay: "240ms" }}
-            className="animate-rise mt-9 w-full"
-          >
-            <WaitlistForm />
-          </div>
-
-          <div
-            style={{ animationDelay: "320ms" }}
-            className="animate-rise mt-7"
+            className="animate-rise mt-9"
           >
             <Platforms />
           </div>

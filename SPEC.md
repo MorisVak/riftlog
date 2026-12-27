@@ -796,9 +796,7 @@ and card art and text (Features 4 and 6) are built.
 
 ### Launch todo
 
-Riftlog 1.0 was submitted to App Review on 2026-12-24 (build 18) and
-resubmitted on 2026-12-25 with build 19, with the header and search pictures;
-release is set to manual.
+**Riftlog 1.0 (build 19) is live in the App Store since 2026-12-27.**
 
 **Before pressing release (owner)**
 
@@ -809,19 +807,22 @@ release is set to manual.
 - [x] App Review asked for more information (2.1, 2026-12-25): answered the
       same day with a screen recording and the Riot approval; build 19
       resubmitted.
-- [ ] Watch the Apple developer account's email for the review result or
+- [x] Watch the Apple developer account's email for the review result or
       questions. If it's rejected, fix or answer, then resubmit.
 - [ ] Try on build 19: saving a match while offline. (Signing up and
       deleting the account: done in the review recording.)
-- [ ] Release 1.0 by hand in App Store Connect once it's approved.
+- [x] Release 1.0 by hand in App Store Connect once it's approved.
 
 **Around launch day (put off by the owner, 2026-12-24)**
 
 - [ ] Waitlist launch email: write a short draft for the owner's OK and
       decide how to send it (the site only collects addresses so far). One
       email, not a subscription.
-- [ ] App Store link on riftlog.net: the waitlist button becomes a download
-      button. Publish only once the app is live.
+- [x] App Store link on riftlog.net: the waitlist form is replaced by
+      Apple's badge, a download section with Apple's QR code, and an
+      "Android coming later" note (built 2026-12-27).
+- [ ] After the waitlist email is sent and the addresses are deleted: take
+      the waitlist out of `/privacy` (owner's sign-off).
 
 **After launch**
 
@@ -829,8 +830,16 @@ release is set to manual.
       pictures. Apple's best practices say no logos, so submit the new
       pictures on their own through the Asset Library; that needs no new
       app version.
-- [ ] Google Play: at most 8 screenshots (leave out "Best of one or best of
-      three"); check the closed-test rule for new developer accounts first.
+- [ ] Google Play (started 2026-12-27; rules and state in `CLAUDE.md`,
+      "Before launch"):
+  - [ ] Google's ID check, then confirm the phone number (owner)
+  - [ ] Find 15–20 testers with Android phones (owner; at least 12 needed)
+  - [ ] Test the current version on the Android emulator
+  - [ ] Check whether Google allows the "Buy me a coffee" link
+  - [ ] Store texts, at most 8 screenshots (leave out "Best of one or best
+        of three"), data safety form, account deletion web page
+  - [ ] First build, internal test, then the 14-day closed test
+  - [ ] Apply to publish; then Google Play link on riftlog.net
 - [ ] **Before April 2027:** build with the iOS 27 SDK (Xcode 27). From then
       on Apple refuses uploads built with an older one (ITMS-90725 warning on
       build 18, which used iOS 26.0). The live version isn't affected.

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Wordmark } from "./Wordmark";
 import { CoffeeLink } from "./CoffeeLink";
+import { GetAppLink } from "./GetAppLink";
 
 const NAV_LINKS = [
   { href: "/#before", label: "Decks" },
@@ -36,13 +37,7 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-3">
           <CoffeeLink />
-          <Link
-            href="/#waitlist"
-            className="rounded-full bg-accent px-5 py-2 font-display text-sm font-semibold text-background shadow-accent-btn transition-colors hover:bg-accent-soft active:bg-accent-strong"
-          >
-            <span className="sm:hidden">Waitlist</span>
-            <span className="hidden sm:inline">Join the waitlist</span>
-          </Link>
+          <GetAppLink />
         </div>
       </div>
     </header>
