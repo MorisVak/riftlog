@@ -815,9 +815,11 @@ and card art and text (Features 4 and 6) are built.
 
 **Around launch day (put off by the owner, 2026-12-24)**
 
-- [ ] Waitlist launch email: write a short draft for the owner's OK and
-      decide how to send it (the site only collects addresses so far). One
-      email, not a subscription.
+- [x] Waitlist launch email: sent 2026-12-27 to all 11 addresses
+      (`supabase/emails/`), with a button for one more email on Android.
+- [ ] **By January 10, 2027 (promised in the email):** delete the waitlist
+      rows without `android_requested_at`. The rest get the Android email
+      when it's out and are deleted right after it.
 - [x] App Store link on riftlog.net: the waitlist form is replaced by
       Apple's badge, a download section with Apple's QR code, and an
       "Android coming later" note (built 2026-12-27).
