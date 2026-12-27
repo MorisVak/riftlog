@@ -734,17 +734,23 @@ export type Database = {
       }
       waitlist: {
         Row: {
+          android_requested_at: string | null
+          android_token: string
           created_at: string
           email: string
           privacy_version: string
         }
         ComputedFields: never
         Insert: {
+          android_requested_at?: string | null
+          android_token?: string
           created_at?: string
           email: string
           privacy_version: string
         }
         Update: {
+          android_requested_at?: string | null
+          android_token?: string
           created_at?: string
           email?: string
           privacy_version?: string
@@ -825,6 +831,7 @@ export type Database = {
           read_at: string
         }[]
       }
+      request_android_email: { Args: { p_token: string }; Returns: string }
       require_account: { Args: Record<PropertyKey, never>; Returns: string }
       seed_display_name: {
         Args: { p_email: string; p_meta: Json }

@@ -268,7 +268,11 @@ placeholder for apple.com until "Generate QR Code" is pressed.
 **The collected waitlist** is still in Supabase (`join_waitlist` RPC, table
 `waitlist`) until the one launch email is sent; it's **one email, not a
 subscription**, and nothing else may be sent to those addresses. `/privacy`
-keeps describing it until they're deleted.
+keeps describing it until they're deleted. The launch email links to
+`/android#<token>` (`AndroidRequest`, not in search or the menu): one button
+keeps that address for one more email when Android is out. The token stays
+after the `#` so it never reaches logs or visit counts. Details in
+`../../supabase/CLAUDE.md`, "Waitlist".
 
 `ContactForm` → `sendContact` (`contact.ts`) → the `submit_contact` RPC via
 `callStatusRpc` with the publishable key (no Supabase client dependency),

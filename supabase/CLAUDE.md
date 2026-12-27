@@ -424,6 +424,16 @@ answers `ok` (`on conflict do nothing`), so the form can't reveal who signed
 up. Read or delete entries with the secret key from the CLI only. The privacy
 policy promises the list is deleted after the launch email — honour that.
 
+**The launch email** is `emails/launch.html` / `.txt`, sent by
+`emails/send-launch.mjs` through Resend (`RESEND_API_KEY` in `supabase/.env`,
+send-only): dry run by default, `--test <email>`, `--apply <count>`. Resend
+may only send from **auth.riftlog.net**; replies go to support@. Each person
+gets a personal link, `riftlog.net/android#<android_token>`; the button there
+calls **`request_android_email(p_token)`** → `ok | not_found` (`anon`), which
+stamps `android_requested_at`: consent for exactly one more email, when the
+Android app is out. After the launch email, delete the rows without that
+stamp; after the Android email, delete the rest.
+
 ### Contact form
 
 The riftlog.net contact form (`/contact`), which is also the Impressum's
