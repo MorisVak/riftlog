@@ -58,6 +58,12 @@ supabase/
 │   └── 20261107090000_profile_scoring_mode.sql
 └── config.toml       Supabase CLI config (linked, anon auth OFF)
 
+**`pnpm stats`** (`supabase/stats.mjs`) prints Riftlog's totals from the live
+database: new accounts, decks added (list / deck code), matches saved and by
+how many people, for today, 7 days, 30 days and overall. Read only. Keep it to
+totals: no names or emails, and nothing per deck, legend or card across users
+(Riot's policy). Deleted decks still count as added; guests never show up.
+
 ## Schema
 
 Match, profile, and deck tables plus one lookup table. `matches` / `games`
