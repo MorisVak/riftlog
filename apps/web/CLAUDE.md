@@ -239,6 +239,10 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   scene with "Out now on the App Store". Its credit says "Painting &
   lettering by", not "all art": the phones show Riot's card art. No QR code
   in posts, people read them on their phone.
+- **Instagram launch post:** `pnpm store-screenshots instagram` renders five
+  4:5 pictures into `store-screenshots/social/instagram/`: the cover (the
+  painting sits low, so no words cover the creature), keep score, history,
+  decks, and the whole painting with the artist's credit.
 - **Art credit:** the brand art is by the artist @amon.artwork; the footer's
   last line credits them ("Original art by", links to their Instagram).
   Keep it, and keep it small (owner, 2026-12-24).

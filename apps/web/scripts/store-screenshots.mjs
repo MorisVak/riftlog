@@ -13,6 +13,7 @@
 //   apps/web/store-screenshots/ios-creative/header.png, search.jpg  App Store "Header and Search Results"
 //   apps/web/src/app/opengraph-image.jpg   1200×630, link preview
 //   apps/web/store-screenshots/social/launch-post.jpg   1920×1080, launch post
+//   apps/web/store-screenshots/social/instagram/N-name.jpg   1080×1350, Instagram
 // as opaque PNGs (the stores reject transparency).
 
 import { execFile } from "node:child_process";
@@ -397,6 +398,14 @@ function creativeHtml(f) {
   body { position: relative; background: #0d1b2a; font-family: SG, sans-serif; }
   .painting { position: absolute; inset: 0; background: url("${PAINTING_WIDE}") ${f.position} / cover;
     opacity: 0.8; }
+  /* Portrait: the painting sits lower, its top melting into more of its sky,
+     so the words don't cover the creature. */
+  ${f.paintingTop ? `.sky { position: absolute; inset: 0 0 auto 0; height: 60%;
+    background: url("${SKY}") center / cover; opacity: 0.6;
+    mask-image: linear-gradient(to bottom, black 65%, transparent); }
+  .painting { top: ${f.paintingTop}px; background-image: url("${PAINTING}"); opacity: 0.9;
+    mask-image: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.35) 7%, black 20%); }
+` : ""}
   /* One soft shade behind the middle, so the words stand out. */
   .shade { position: absolute; inset: 0; background: radial-gradient(ellipse 46% 56% at 50% 50%,
     rgb(13 27 42 / 0.8) 0%, rgb(13 27 42 / 0.66) 40%, rgb(13 27 42 / 0.28) 75%, rgb(13 27 42 / 0) 100%); }
@@ -414,13 +423,90 @@ function creativeHtml(f) {
       0 0 200px rgb(139 147 217 / 0.3); }
   .phone img { display: block; width: 100%; aspect-ratio: 1290 / 2796; }
 </style></head><body>
-  <div class="painting"></div>
-  <div class="shade"></div>
+  ${f.paintingTop ? '<div class="sky"></div><div class="painting"></div>' : '<div class="painting"></div><div class="shade"></div>'}
   ${f.wordmark ? `<img class="word" style="top:${f.wordmark.top}px; height:${f.wordmark.height}px" src="${WORDMARK}">` : ""}
   <h1><span>${titleHtml(f.title)}</span></h1>
   ${phones.join("\n")}
   ${f.credit ? `<div class="credit">${f.credit}</div>` : ""}
 </body></html>`;
+}
+
+/**
+ * The Instagram launch post: five 4:5 pictures to swipe through. The cover is
+ * the launch scene in portrait, three store slides follow in this shape, and
+ * the last one shows the painting itself, whole, for the artist.
+ */
+const INSTAGRAM = {
+  width: 1080,
+  height: 1350,
+  titleTop: 76,
+  title: 88,
+  sub: 38,
+  phoneTop: 390,
+  phoneWidth: 640,
+};
+
+const INSTAGRAM_COVER = {
+  width: 2160,
+  height: 2700,
+  position: "3% 50%",
+  paintingTop: 880,
+  wordmark: { top: 120, height: 330 },
+  titleTop: 500,
+  title: ["Out now", "*on the App Store*"],
+  fontSize: 190,
+  phones: [{ src: "board-simple", x: 520, y: 1070, w: 700, tilt: 6 }],
+};
+
+function instagramSlides() {
+  const slide = (name, changes) => ({ ...SLIDES.find((s) => s.name === name), ...changes });
+  const lift = (name, top) => {
+    const { callout } = SLIDES.find((s) => s.name === name);
+    return slide(name, { callout: { ...callout, top } });
+  };
+  return [
+    // The whole phone, so both players' halves show.
+    slide("keep-score", { brand: false, painting: false, phones: [{ src: "board-simple", scale: 0.66 }] }),
+    lift("history", 0.68),
+    slide("decks", {
+      phones: [
+        { src: "deck-gallery", x: -0.2, rotate: -6, scale: 0.8, y: 0.02 },
+        { src: "card-sheet", x: 0.2, rotate: 6, scale: 0.8, y: 0.04 },
+      ],
+    }),
+  ];
+}
+
+function instagramArtHtml(f) {
+  const base = slideHtml(
+    { title: ["Original art,", "*no AI*"], sub: "Painting, icon and lettering by @amon.artwork", phones: [] },
+    f,
+  );
+  return base.replace(
+    "</body>",
+    `<img src="${PAINTING}" style="position:absolute;left:40px;top:490px;width:1000px;border-radius:28px;
+      box-shadow:0 0 0 3px rgb(166 173 230 / 0.4), 0 30px 90px rgb(0 0 0 / 0.6)"></body>`,
+  );
+}
+
+async function renderInstagram(tmp) {
+  const dir = path.join(OUT, "social", "instagram");
+  await mkdir(dir, { recursive: true });
+  const pages = [
+    ["cover", creativeHtml(INSTAGRAM_COVER), INSTAGRAM_COVER],
+    ...instagramSlides().map((slide) => [slide.name, slideHtml(slide, INSTAGRAM), INSTAGRAM]),
+    ["art", instagramArtHtml(INSTAGRAM), INSTAGRAM],
+  ];
+  for (const [i, [name, html, f]] of pages.entries()) {
+    const png = path.join(tmp, `instagram-${name}.png`);
+    await render(html, f, png, tmp);
+    const file = path.join(dir, `${i + 1}-${name}.jpg`);
+    await sharp(png)
+      .resize(INSTAGRAM.width, INSTAGRAM.height)
+      .jpeg({ quality: 93, chromaSubsampling: "4:4:4" })
+      .toFile(file);
+    console.log(`✓ ${path.relative(WEB, file)}`);
+  }
 }
 
 async function render(html, f, file, tmp) {
@@ -461,6 +547,7 @@ async function main() {
         console.log(`✓ ${path.relative(WEB, file)}`);
       }
     }
+    if (!only || only === "instagram") await renderInstagram(tmp);
     if (!only || only === "feature") {
       const file = path.join(OUT, "android", "feature-graphic.png");
       await render(featureHtml(), FEATURE, file, tmp);
