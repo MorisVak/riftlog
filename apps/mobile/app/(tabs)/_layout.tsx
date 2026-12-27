@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import type { ColorValue } from 'react-native';
 import { useMatch } from '@/contexts/matchContext';
 import TabBar from '@/components/tabBar';
 import React from 'react';
@@ -15,6 +16,12 @@ import React from 'react';
 const SCREEN_OPTIONS = {
   headerShown: false,
 } as const;
+
+// TabBar passes plain hex strings; the navigator's type allows any ColorValue.
+const tabIcon = (name: 'home' | 'list' | 'layers' | 'user') =>
+  function TabIcon({ color, size }: { color: ColorValue; size: number }) {
+    return <Feather name={name} color={color as string} size={size} />;
+  };
 
 const renderTabBar = (props: BottomTabBarProps) => <TabBar {...props} />;
 // During a match the board owns the full screen, but only on Home: on any other
@@ -35,28 +42,28 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color, size }) => <Feather name="home" color={color} size={size} />,
+          tabBarIcon: tabIcon('home'),
         }}
       />
       <Tabs.Screen
         name="history"
         options={{
           title: 'History',
-          tabBarIcon: ({ color, size }) => <Feather name="list" color={color} size={size} />,
+          tabBarIcon: tabIcon('list'),
         }}
       />
       <Tabs.Screen
         name="decks"
         options={{
           title: 'Decks',
-          tabBarIcon: ({ color, size }) => <Feather name="layers" color={color} size={size} />,
+          tabBarIcon: tabIcon('layers'),
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ color, size }) => <Feather name="user" color={color} size={size} />,
+          tabBarIcon: tabIcon('user'),
         }}
       />
     </Tabs>

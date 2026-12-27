@@ -8,6 +8,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  type ViewInstance,
   useWindowDimensions,
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -53,7 +54,7 @@ const ShareSheet = ({
 }) => {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const card = useRef<View>(null);
+  const card = useRef<ViewInstance>(null);
   const [look, setLook] = useState<ShareStyle>('faceoff');
   const [showOpponent, setShowOpponent] = useState(false);
   const [busy, setBusy] = useState(false);

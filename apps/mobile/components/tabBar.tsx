@@ -8,7 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import * as Haptics from 'expo-haptics';
 
 // Icon colors are props, not classNames — these mirror the tokens
@@ -67,7 +67,7 @@ const TabButton = ({
  * the next one on a tap (a spring), while that tab's icon pops. The screens
  * themselves cross-fade (the navigator's `animation: 'fade'`).
  */
-const TabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
+const TabBar = ({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) => {
   const insets = useSafeAreaInsets();
   const [rowW, setRowW] = useState(0);
   const tabW = rowW / state.routes.length;
@@ -109,16 +109,16 @@ const TabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
                 label={label}
                 icon={(color) => options?.tabBarIcon?.({ focused, color, size: 22 })}
                 onPress={() => {
-                  const event = navigation.emit({
+                  const event = emitter.emit({
                     type: 'tabPress',
                     target: route.key,
                     canPreventDefault: true,
                   });
                   if (!focused && !event.defaultPrevented) {
-                    navigation.navigate(route.name, route.params);
+                    navigateToTab(route.key);
                   }
                 }}
-                onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+                onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
               />
             );
           })}

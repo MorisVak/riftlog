@@ -5,8 +5,10 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   Text,
   TextInput,
+  type TextInputInstance,
   TouchableOpacity,
   View,
   useWindowDimensions,
@@ -204,10 +206,10 @@ const Reveal = ({ open, children }: { open: boolean; children: React.ReactNode }
       easing: Easing.out(Easing.cubic),
     });
   }, [open, progress]);
-  const style = useAnimatedStyle(
-    () => ({ height: height * progress.value, opacity: progress.value }),
-    [height],
-  );
+  const style = useAnimatedStyle(() => ({
+    height: height * progress.value,
+    opacity: progress.value,
+  }));
   return (
     <Animated.View
       style={[style, { overflow: 'hidden' }]}
@@ -291,8 +293,8 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
   const [sheet, setSheet] = useState<'you' | 'them' | null>(null);
   // Custom opens the wheels at the very bottom; on a short screen, where the
   // sheet is already at its tallest, scroll them into view once they're open.
-  const scroll = useRef<ScrollView>(null);
-  const opponentNameRef = useRef<TextInput>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const opponentNameRef = useRef<TextInputInstance>(null);
   const keyboardH = useKeyboardHeight();
   const pickClock = (c: Clock) => {
     setClock(c);

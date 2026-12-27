@@ -19,7 +19,7 @@ describe _how_ the project works; `SPEC.md` describes _what_ is being built.
 - **TypeScript strict.** No `any` unless explicitly justified. The base
   config in `tsconfig.base.json` enforces strict mode, `noUncheckedIndexedAccess`,
   `noImplicitOverride`, etc. Don't relax these.
-- **Mobile:** Expo SDK 54, Expo Router, NativeWind v4, React 19. Animations
+- **Mobile:** Expo SDK 58, Expo Router, NativeWind v4, React 19. Animations
   via React Native Reanimated 4 (see `apps/mobile/CLAUDE.md`).
 - **Shared:** `@riftlog/core` package — pure TypeScript, no platform code.
   Tested with Vitest: `pnpm test` from the root (see `packages/core/CLAUDE.md`).

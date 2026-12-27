@@ -46,9 +46,9 @@ function writeCachedCatalog(catalog: Catalog): void {
   // Write aside, then swap, so a crash mid-write never leaves half a file.
   const temp = new File(DIR, 'catalog.json.tmp');
   if (temp.exists) temp.delete();
-  temp.write(JSON.stringify({ ...catalog, format: CACHE_FORMAT }));
+  temp.writeSync(JSON.stringify({ ...catalog, format: CACHE_FORMAT }));
   if (FILE.exists) FILE.delete();
-  temp.move(FILE);
+  temp.moveSync(FILE);
 }
 
 /** The catalog's current version on the server (one tiny row). */

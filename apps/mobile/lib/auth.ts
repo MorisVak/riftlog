@@ -1,7 +1,6 @@
 import { Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { getQueryParams } from 'expo-auth-session/build/QueryParams';
 import { supabase } from '@/lib/supabase';
 import { setLastAuthMethod } from '@/lib/authPrefs';
 
@@ -66,6 +65,13 @@ const PROVIDER_LABEL: Record<RedirectProvider, string> = {
   google: 'Google',
 };
 
+/** The parameters of a redirect URL, from both its `?query` and its `#fragment`. */
+function redirectParams(url: string): Record<string, string | undefined> {
+  const [beforeHash = '', hash = ''] = url.split('#', 2);
+  const query = beforeHash.split('?', 2)[1] ?? '';
+  return Object.fromEntries([...new URLSearchParams(query), ...new URLSearchParams(hash)]);
+}
+
 /**
  * The browser flow: open Supabase's authorize URL in an auth session, then
  * trade the tokens on the returned deep link for a session.
@@ -117,9 +123,9 @@ export async function signInWithRedirectProvider(
   }
 
   // Tokens come back in the URL fragment, which Linking.parse doesn't read —
-  // getQueryParams handles both `?` and `#`.
-  const { params, errorCode } = getQueryParams(result.url);
-  if (errorCode) throw new Error(errorCode);
+  // redirectParams handles both `?` and `#`.
+  const params = redirectParams(result.url);
+  if (params.errorCode) throw new Error(params.errorCode);
 
   const accessToken = params.access_token;
   const refreshToken = params.refresh_token;

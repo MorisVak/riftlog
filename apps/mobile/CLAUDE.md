@@ -1,6 +1,6 @@
 # @riftlog/mobile
 
-Expo SDK 54 app, Expo Router file-based routing, React 19, NativeWind v4
+Expo SDK 58 app (React Native 0.88, iOS 16.4 or newer), Expo Router file-based routing, React 19, NativeWind v4
 for styling, TypeScript strict.
 
 Parent conventions in `../../CLAUDE.md` (pnpm-only, Riot policy, etc.) apply.
@@ -310,7 +310,7 @@ The frame stays out via `FRAME_X` / `FRAME_Y`, the domain icons via
   stay plain) — a `foil`-token gradient three
   times the card's size, `mixBlendMode: 'color-dodge'` at 60%, sliding across
   and back (Reanimated, 3 s each way; still with Reduce Motion). No new
-  dependency: blend modes are built into RN 0.81's New Architecture, and the
+  dependency: blend modes are built into React Native's New Architecture, and the
   card frame sets `isolation: 'isolate'` so the blend stays inside the card.
 - **Art ships in every build**, store builds included (owner, 2026-11-07;
   the `CARD_ART` build flag that kept it out of `production` is gone). A
@@ -352,15 +352,15 @@ letter badge and (b) a colored left bar. Don't convey result by color alone.
 ## Animation
 
 Animations use **React Native Reanimated 4** (`react-native-reanimated`
-~4.1.7) with `react-native-worklets` (0.5.1). Both already ship as deps with
+~4.7.1) with `react-native-worklets` (0.13.3). Both already ship as deps with
 the Expo template — there is nothing to install.
 
 - **Don't touch `babel.config.js` for Reanimated.** `babel-preset-expo`
-  (SDK 54) auto-configures the worklets Babel plugin. Manually adding
+  auto-configures the worklets Babel plugin. Manually adding
   `react-native-worklets/plugin` on top of the preset can double-transform
   worklets and break them.
-- Reanimated 4 requires the **New Architecture (Fabric)**, which SDK 54
-  enables by default. Don't disable it.
+- Reanimated 4 requires the **New Architecture (Fabric)**, the only
+  one there is since SDK 55.
 - Reanimated is a **native module**: if animations don't run after you add
   them, clear the Metro cache (`pnpm mobile start --clear`) and rebuild the
   dev client — a JS reload isn't enough.
@@ -842,7 +842,7 @@ Don't use `pnpm add <native-module>`. Use:
 
 pnpm --filter @riftlog/mobile exec expo install <package>
 
-Expo's resolver pins versions compatible with SDK 54. Plain `pnpm add` picks
+Expo's resolver pins versions compatible with our SDK. Plain `pnpm add` picks
 latest, which usually mismatches and causes runtime errors.
 
 To verify alignment with the SDK after installs:
@@ -935,7 +935,9 @@ Use it for website shots so they don't show the owner's real history.
 
 ### iOS native build: RN must be built from source
 
-A fresh `ios/` fails to link with:
+Seen on SDK 54 (not rechecked on SDK 58, which needs Xcode 26.4 or newer to
+build iOS locally; without it, test iOS through an EAS build): a fresh `ios/`
+fails to link with:
 
 ```
 Undefined symbols for architecture arm64
@@ -1350,9 +1352,9 @@ success. Cancellation returns `'cancelled'` rather than throwing, so a dismissed
 sheet doesn't paint a red error.
 
 - **Discord** — browser flow: `signInWithOAuth({ skipBrowserRedirect: true })` →
-  `WebBrowser.openAuthSessionAsync` → `getQueryParams` → `setSession`. Tokens
+  `WebBrowser.openAuthSessionAsync` → `redirectParams` → `setSession`. Tokens
   come back in the URL **fragment**, which `Linking.parse` can't read — hence
-  `expo-auth-session/build/QueryParams`.
+  our own small `redirectParams`.
 
 **The redirect URI is a hard-coded constant, `AUTH_REDIRECT_URI`
 (`riftlog://auth-callback`) — do not "improve" it back into `makeRedirectUri()`.**

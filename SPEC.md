@@ -858,7 +858,9 @@ automatically once approved.
       build 18, which used iOS 26.0). The live version isn't affected.
       It means Expo SDK 54 → 58 (React Native 0.81 → 0.88; SDK 58 is the one
       made for iOS 27, checked 2026-12-25), on its own branch with a full
-      re-test. Watch: iOS 27 makes iPhone apps resizable, so the portrait
+      re-test. **Upgraded on branch `sdk-58` (2026-12-27), tried on the
+      Android emulator; still to do: the test on an iPhone with iOS 27, then
+      ship it with 1.1.** From then on Riftlog needs iOS 16.4. Watch: iOS 27 makes iPhone apps resizable, so the portrait
       lock (`ScreenOrientation.lockAsync`) may stop working.
 - [ ] Seller name on the App Store: it's the owner's legal name, because the
       Apple account is an individual one, and it can't be a brand name.

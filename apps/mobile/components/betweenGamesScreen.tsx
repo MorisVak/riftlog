@@ -3,6 +3,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   Text,
   View,
   useWindowDimensions,
@@ -182,7 +183,7 @@ const BetweenGamesScreen = () => {
   // avoider does it there) and scroll to the end, so the whole note and "Start
   // game" show above it. iOS's own keyboard insets only bring the text line
   // flush against the keyboard. The short wait lets the new height lay out.
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   const keyboard = useKeyboardHeight();
   const keyboardRoom =
     Platform.OS === 'ios' ? Math.max(0, keyboard - insets.bottom) : 0;
