@@ -12,6 +12,7 @@
 //   apps/web/src/app/apple-icon.png                  iOS home screen bookmark
 //   apps/web/assets/wordmark.png                     lettering (trimmed)
 //   apps/web/assets/brand-mark.png                   header badge
+//   apps/web/public/email/header.png                 badge + lettering, emails
 //   apps/web/assets/sky.webp                         the website's background sky
 //   apps/mobile/assets/images/icon.png               iOS app icon (full bleed)
 //   apps/mobile/assets/images/android-icon-*.png     Android adaptive layers
@@ -244,6 +245,23 @@ function ico(pngData, size) {
   return Buffer.concat([header, pngData]);
 }
 
+/** Badge and lettering side by side in one picture, for the emails' header. */
+async function emailHeader(layers, height) {
+  const badge = await rounded(await tile(layers, FULL, height), height, height * 0.3);
+  const letters = await wordmark(height);
+  const { width } = await sharp(letters).metadata();
+  const gap = Math.round(height * 0.3);
+  return sharp({
+    create: { width: height + gap + width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+  })
+    .composite([
+      { input: badge, left: 0, top: 0 },
+      { input: letters, left: height + gap, top: 0 },
+    ])
+    .png()
+    .toBuffer();
+}
+
 async function main() {
   await mkdir(MOBILE_IMAGES, { recursive: true });
   await mkdir(path.join(WEB, "store-screenshots/android"), { recursive: true });
@@ -262,6 +280,8 @@ async function main() {
     [path.join(WEB, "assets/brand-mark.png"), await rounded(await tile(layers, FULL, 168), 168, 168 * 0.3)],
     [path.join(WEB, "assets/wordmark.png"), await wordmark(240)],
     [path.join(WEB, "assets/sky.webp"), await sky()],
+    // Emails load it from riftlog.net, shown 44 px tall (@3x).
+    [path.join(WEB, "public/email/header.png"), await emailHeader(layers, 132)],
     // iOS app icon: full bleed, opaque; iOS applies the rounded mask.
     [path.join(MOBILE_IMAGES, "icon.png"), await tile(layers, FULL, 1024)],
     // Android adaptive: the ground behind, the creature (transparent) in front.
