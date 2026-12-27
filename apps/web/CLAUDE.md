@@ -234,6 +234,11 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   lettering above. In the App Store pictures, words stay in Apple's centred
   safe area and there are no logos, the lettering included (Apple's rule). A sideways board in the
   middle was rejected (owner, 2026-12-24).
+- **Launch post picture:** `pnpm store-screenshots post` renders
+  `store-screenshots/social/launch-post.jpg` (1920×1080, for X): the same
+  scene with "Out now on the App Store". Its credit says "Painting &
+  lettering by", not "all art": the phones show Riot's card art. No QR code
+  in posts, people read them on their phone.
 - **Art credit:** the brand art is by the artist @amon.artwork; the footer's
   last line credits them ("Original art by", links to their Instagram).
   Keep it, and keep it small (owner, 2026-12-24).

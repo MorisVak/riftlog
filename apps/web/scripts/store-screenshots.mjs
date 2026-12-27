@@ -12,6 +12,7 @@
 //   apps/web/store-screenshots/android/feature-graphic.png   1024×500
 //   apps/web/store-screenshots/ios-creative/header.png, search.jpg  App Store "Header and Search Results"
 //   apps/web/src/app/opengraph-image.jpg   1200×630, link preview
+//   apps/web/store-screenshots/social/launch-post.jpg   1920×1080, launch post
 // as opaque PNGs (the stores reject transparency).
 
 import { execFile } from "node:child_process";
@@ -362,6 +363,22 @@ const CREATIVE = {
       { src: "board-simple", x: 0, y: 650, w: 590, tilt: 0 },
     ],
   },
+  // The launch post for social media (scaled down to 1920×1080).
+  post: {
+    width: 3840,
+    height: 2160,
+    position: "50% 55%",
+    wordmark: { top: 120, height: 300 },
+    titleTop: 480,
+    title: ["Out now *on the App Store*"],
+    fontSize: 184,
+    credit: "Painting &amp; lettering by @amon.artwork",
+    phones: [
+      { src: "home-v2", x: -660, y: 880, w: 550, tilt: -7 },
+      { src: "match-detail", x: 660, y: 880, w: 550, tilt: 7 },
+      { src: "board-simple", x: 0, y: 760, w: 610, tilt: 0 },
+    ],
+  },
 };
 
 function creativeHtml(f) {
@@ -390,6 +407,8 @@ function creativeHtml(f) {
   h1 em { font-style: normal; color: #a6ade6; }
   .word { position: absolute; left: 50%; transform: translateX(-50%);
     filter: drop-shadow(0 6px 40px rgb(13 27 42 / 0.9)); }
+  .credit { position: absolute; right: 90px; bottom: 60px; font-size: 48px; color: #e4e5f2;
+    text-shadow: 0 0 24px rgb(13 27 42 / 1), 0 0 60px rgb(13 27 42 / 1), 0 0 100px rgb(13 27 42 / 0.9); }
   .phone { position: absolute; background: #05070c;
     box-shadow: 0 0 0 4px rgb(166 173 230 / 0.4), 0 60px 160px rgb(0 0 0 / 0.6),
       0 0 200px rgb(139 147 217 / 0.3); }
@@ -400,6 +419,7 @@ function creativeHtml(f) {
   ${f.wordmark ? `<img class="word" style="top:${f.wordmark.top}px; height:${f.wordmark.height}px" src="${WORDMARK}">` : ""}
   <h1><span>${titleHtml(f.title)}</span></h1>
   ${phones.join("\n")}
+  ${f.credit ? `<div class="credit">${f.credit}</div>` : ""}
 </body></html>`;
 }
 
@@ -447,7 +467,7 @@ async function main() {
       console.log(`✓ ${path.relative(WEB, file)}`);
     }
     for (const [name, f] of Object.entries(CREATIVE)) {
-      if (only && only !== "creative") continue;
+      if (only && only !== "creative" && only !== name) continue;
       await mkdir(path.join(OUT, "ios-creative"), { recursive: true });
       const png = path.join(tmp, `creative-${name}.png`);
       await render(creativeHtml(f), f, png, tmp);
@@ -457,6 +477,16 @@ async function main() {
           .jpeg({ quality: 88, chromaSubsampling: "4:4:4" })
           .toFile(OG_IMAGE);
         console.log(`✓ ${path.relative(WEB, OG_IMAGE)}`);
+        continue;
+      }
+      if (name === "post") {
+        const file = path.join(OUT, "social", "launch-post.jpg");
+        await mkdir(path.dirname(file), { recursive: true });
+        await sharp(png)
+          .resize(1920, 1080)
+          .jpeg({ quality: 92, chromaSubsampling: "4:4:4" })
+          .toFile(file);
+        console.log(`✓ ${path.relative(WEB, file)}`);
         continue;
       }
       // Search as JPEG (the PNG is over 11 MB); the header has to be a PNG.
