@@ -8,6 +8,7 @@ import type { CardRef, DeckList } from '../types/deck';
 import type { DeckSection } from '../decks/sections';
 import { pickBasePrinting } from './basePrinting';
 import { normalizeCardName } from './names';
+import { formatPrintingCode, parsePrintingCode } from './printingCode';
 
 /** The catalog as the app caches it: only the columns it reads. */
 export type CatalogSet = {
@@ -144,8 +145,29 @@ export function buildCatalogIndex(
   };
 }
 
+/** The basic runes in the order every set since Spiritforged numbers them: R01–R06. */
+const RUNE_KEYS = ['fury rune', 'calm rune', 'mind rune', 'body rune', 'chaos rune', 'order rune'];
+
+/**
+ * The printing a code names. When the catalog lacks that one (sources are
+ * slow with alternate arts), the same card's plain version stands in:
+ * `UNL-022b` → `UNL-022`, and any set's `R01b` → the normal Fury Rune. The
+ * deck keeps its own code, so the exact printing shows once the catalog has it.
+ */
+export function findPrinting(code: string, index: CatalogIndex): CatalogPrinting | undefined {
+  const exact = index.printingByCode.get(code);
+  if (exact) return exact;
+  const parts = parsePrintingCode(code);
+  if (!parts || parts.parent) return undefined;
+  const plain = index.printingByCode.get(formatPrintingCode({ ...parts, variant: '' }));
+  if (plain) return plain;
+  const rune = /^R0*([1-6])$/.exec(parts.number);
+  const card = rune ? index.cardByKey.get(RUNE_KEYS[Number(rune[1]) - 1] ?? '') : undefined;
+  return card ? index.basePrinting.get(card.id) : undefined;
+}
+
 export type CardMatch =
-  /** Found. `printing` is the exact one (by code) or the card's base printing (by name). */
+  /** Found. `printing` is the code's (or its stand-in, see findPrinting) or the card's base printing (by name). */
   | { kind: 'matched'; by: 'code' | 'name'; card: CatalogCard; printing: CatalogPrinting | null }
   /** The code and the name point to different cards; the code wins. */
   | { kind: 'conflict'; card: CatalogCard; printing: CatalogPrinting; listedAs: string }
@@ -154,7 +176,7 @@ export type CardMatch =
 export function matchCard(ref: Pick<CardRef, 'name' | 'code'>, index: CatalogIndex): CardMatch {
   const key = normalizeCardName(ref.name);
   const byName = index.cardByKey.get(key) ?? index.cardByLooseKey.get(looseKey(key));
-  const printing = ref.code ? index.printingByCode.get(ref.code) : undefined;
+  const printing = ref.code ? findPrinting(ref.code, index) : undefined;
   if (printing) {
     const card = index.cardById.get(printing.card_id);
     if (card) {

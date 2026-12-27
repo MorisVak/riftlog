@@ -342,6 +342,20 @@ bucket. The footer carries the fan-made disclaimer and Legal Jibber Jabber.
   domain in Riot's data. When Riftcodex adds RAD, its sync reports the RAD
   rows as conflicts and leaves them alone; hand them over by setting
   `source = 'riftcodex'` as for manual rows.
+- **Rune printings without their own art:** 66 rows with `source = 'manual'`
+  (`20261227150000_rune_stand_ins.sql`: SFD / UNL runes, VEN `a` / `b`, RAD
+  `b` / `c`, OGN `b`). No source carries them, Riot's API included, so most
+  show the normal rune. Swap in real art by replacing `storage_path`. Don't
+  copy card data or pictures from Piltover Archive (their terms forbid
+  scraping) or Rift Atlas (ask first).
+- **Any other unknown variant** shows its card's plain version, and an unknown
+  `R01`–`R06` the normal rune (`findPrinting` in `@riftlog/core`; in the app
+  from the version after 1.0.0 build 19). Deck codes with a `c` variant can't
+  be read: check the deck-code library 1.7.0 (we use 1.5.0).
+- **Riot's API** (`riftbound/content/v1/contents`, key in `supabase/.env`)
+  works since 2026-12-27: 1415 printings, 1389 of them ours too. It has no
+  promos; we lack its signed `VEN-189*`–`VEN-197*` and 17 `T` numbers.
+  Next: an importer source for it, then card art from it.
 - **Gallery spellings can differ from deck exports** ("Hunters' Circle" vs.
   "Hunter's Circle"): name matching ignores apostrophes as a fallback.
 

@@ -154,3 +154,46 @@ describe('decoding errors', () => {
     }
   });
 });
+
+describe('printings the catalog lacks', () => {
+  const deck = (codes: [string, number][]) => ({
+    cards: codes.map(([code, count]) => ({ code, count })),
+    sideboard: [],
+    chosenChampion: null,
+    additionalLegends: [],
+  });
+
+  it('shows an unknown alt-art rune as the normal rune, and keeps its code', () => {
+    const list = deckListFromCode(deck([['RAD-R05b', 6], ['SFD-R06b', 5], ['UNL-R06', 1]]), index);
+    expect(list.unsorted).toBeUndefined();
+    expect(list.runes).toEqual([
+      { name: 'Chaos Rune', code: 'RAD-R05b', count: 6 },
+      { name: 'Order Rune', code: 'SFD-R06b', count: 5 },
+      { name: 'Order Rune', code: 'UNL-R06', count: 1 },
+    ]);
+    const match = matchCard(list.runes[0]!, index);
+    expect(match).toMatchObject({ kind: 'matched', card: { name: 'Chaos Rune' } });
+    expect(match.kind === 'matched' && match.printing?.alt_art).toBe(false);
+    const encoded = deckCodeFromList(list, index);
+    expect('deck' in encoded && encoded.deck.cards.map((c) => c.code)).toEqual(['RAD-R05b', 'SFD-R06b', 'UNL-R06']);
+  });
+
+  it('shows any other unknown variant as its plain version', () => {
+    const list = deckListFromCode(deck([['SFD-149b', 2]]), index);
+    expect(list.main[0]).toMatchObject({ code: 'SFD-149b', count: 2 });
+    expect(matchCard(list.main[0]!, index)).toMatchObject({ kind: 'matched', printing: { code: 'SFD-149' } });
+  });
+
+  it('sorts runes that an older app saved as unsorted', () => {
+    const stored = { ...deckListFromCode(deck([]), index), unsorted: [{ name: 'RAD-R05b', code: 'RAD-R05b', count: 6 }] };
+    const list = resortUnsorted(stored, index);
+    expect(list.unsorted).toBeUndefined();
+    expect(list.runes).toEqual([{ name: 'Chaos Rune', code: 'RAD-R05b', count: 6 }]);
+  });
+
+  it('still leaves a card it knows nothing about unsorted', () => {
+    for (const code of ['RAD-999b', 'RAD-R07', 'OPP-OGN-999b']) {
+      expect(deckListFromCode(deck([[code, 1]]), index).unsorted).toHaveLength(1);
+    }
+  });
+});

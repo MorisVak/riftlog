@@ -7,7 +7,7 @@
 import { deckCodeCanCarry, type DecodedDeck, type DeckCodeCard } from '../decks/deckCode';
 import type { CardRef, DeckList } from '../types/deck';
 import { emptyDeckList } from '../decks/sections';
-import { matchCard, type CatalogIndex } from './match';
+import { findPrinting, matchCard, type CatalogIndex } from './match';
 
 type Placed = 'legend' | 'main' | 'battlefields' | 'runes' | 'unsorted';
 
@@ -23,7 +23,7 @@ const sectionFor = (type: string): Placed =>
 
 /** The catalog's view of a printing code: its card's name and type, or null. */
 function lookUp(code: string, index: CatalogIndex): { name: string; type: string } | null {
-  const printing = index.printingByCode.get(code);
+  const printing = findPrinting(code, index);
   const card = printing ? index.cardById.get(printing.card_id) : undefined;
   return card ? { name: card.name, type: card.type } : null;
 }
