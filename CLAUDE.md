@@ -338,8 +338,10 @@ bucket. The footer carries the fan-made disclaimer and Legal Jibber Jabber.
   lacks it as of 2026-11-04): 167 cards, 219 printings, `source = 'riot'`.
   RAD reprints of cards Riftcodex already has (the runes, Aphelios, Ezreal,
   Kayn, Sett, Yone) keep their Riftcodex card row; only the RAD printings
-  attach to it. 11 RAD cards (Hush, Fanfare, Scorched Earth, …) have no
-  domain in Riot's data. When Riftcodex adds RAD, its sync reports the RAD
+  attach to it. 25 RAD cards had a wrong or missing domain; corrected from the
+  printed cards (`20261227190000_card_corrections.sql`, with Whirlwind's
+  energy and 40 gear might bonuses; `manually_edited`, so imports keep
+  them). Only Neeko - Blending In really has no domain. When Riftcodex adds RAD, its sync reports the RAD
   rows as conflicts and leaves them alone; hand them over by setting
   `source = 'riftcodex'` as for manual rows.
 - **Rune printings without their own art:** 66 rows with `source = 'manual'`
