@@ -243,6 +243,9 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   4:5 pictures into `store-screenshots/social/instagram/`: the cover (the
   painting sits low, so no words cover the creature), keep score, history,
   decks, and the whole painting with the artist's credit.
+- **X profile banner:** `pnpm store-screenshots banner` renders
+  `store-screenshots/social/x-banner.jpg` (1500×500). The words sit right of
+  the middle, clear of the profile picture in the bottom left corner.
 - **Art credit:** the brand art is by the artist @amon.artwork; the footer's
   last line credits them ("Original art by", links to their Instagram).
   Keep it, and keep it small (owner, 2026-12-24).

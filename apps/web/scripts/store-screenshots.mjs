@@ -13,6 +13,7 @@
 //   apps/web/store-screenshots/ios-creative/header.png, search.jpg  App Store "Header and Search Results"
 //   apps/web/src/app/opengraph-image.jpg   1200×630, link preview
 //   apps/web/store-screenshots/social/launch-post.jpg   1920×1080, launch post
+//   apps/web/store-screenshots/social/x-banner.jpg   1500×500, X profile header
 //   apps/web/store-screenshots/social/instagram/N-name.jpg   1080×1350, Instagram
 // as opaque PNGs (the stores reject transparency).
 
@@ -364,6 +365,21 @@ const CREATIVE = {
       { src: "board-simple", x: 0, y: 650, w: 590, tilt: 0 },
     ],
   },
+  // The header of an X profile (scaled down to 1500×500). The profile picture
+  // covers the bottom left corner and phones trim the top and bottom, so the
+  // words sit right of the middle (`shift`) and the bottom darkens softly.
+  banner: {
+    width: 3840,
+    height: 1280,
+    safe: { h: 150 },
+    shift: 300,
+    position: "50% 6%",
+    wordmark: { top: 330, height: 380 },
+    titleTop: 780,
+    title: ["Keep score. Log every match. *Track your decks.*"],
+    fontSize: 104,
+    phones: [],
+  },
   // The launch post for social media (scaled down to 1920×1080).
   post: {
     width: 3840,
@@ -422,8 +438,12 @@ function creativeHtml(f) {
     box-shadow: 0 0 0 4px rgb(166 173 230 / 0.4), 0 60px 160px rgb(0 0 0 / 0.6),
       0 0 200px rgb(139 147 217 / 0.3); }
   .phone img { display: block; width: 100%; aspect-ratio: 1290 / 2796; }
+  ${f.shift ? `h1, .word, .shade { translate: ${f.shift}px 0; }
+  .floor { position: absolute; inset: 55% 0 0 0;
+    background: linear-gradient(to bottom, transparent, rgb(13 27 42 / 0.6) 55%, rgb(13 27 42 / 0.97)); }` : ""}
 </style></head><body>
   ${f.paintingTop ? '<div class="sky"></div><div class="painting"></div>' : '<div class="painting"></div><div class="shade"></div>'}
+  ${f.shift ? '<div class="floor"></div>' : ""}
   ${f.wordmark ? `<img class="word" style="top:${f.wordmark.top}px; height:${f.wordmark.height}px" src="${WORDMARK}">` : ""}
   <h1><span>${titleHtml(f.title)}</span></h1>
   ${phones.join("\n")}
@@ -566,11 +586,11 @@ async function main() {
         console.log(`✓ ${path.relative(WEB, OG_IMAGE)}`);
         continue;
       }
-      if (name === "post") {
-        const file = path.join(OUT, "social", "launch-post.jpg");
+      if (name === "post" || name === "banner") {
+        const file = path.join(OUT, "social", name === "post" ? "launch-post.jpg" : "x-banner.jpg");
         await mkdir(path.dirname(file), { recursive: true });
         await sharp(png)
-          .resize(1920, 1080)
+          .resize(name === "post" ? 1920 : 1500)
           .jpeg({ quality: 92, chromaSubsampling: "4:4:4" })
           .toFile(file);
         console.log(`✓ ${path.relative(WEB, file)}`);
