@@ -635,9 +635,18 @@ import step will follow the required one once deck import (Feature 4) exists.
 
 ---
 
-## Feature 12 — Sideboard guide
+## Feature 12 — Deckbuilder and sideboard guide
 
-**Status:** concept. Not designed, not in the data model.
+**Status:** concept, planned as one release (owner, 2026-12-27). Not designed,
+not in the data model.
+
+**Deckbuilder.** Build a deck from scratch or adjust one on the go: search the
+card catalog, add and remove cards, see the counts per section. Players
+already ask for it. Today a deck's list can only be edited as text. What's
+there to build on: the catalog on the device, immutable deck versions
+(`update_deck_list`), the deck checks and ban list, "Copy deck code".
+
+### Sideboard guide
 
 **What it is.** A player writes down what they side in and out for each
 matchup: per deck, a list of matchups, each with cards in and cards out.
@@ -796,7 +805,9 @@ and card art and text (Features 4 and 6) are built.
 
 ### Launch todo
 
-**Riftlog 1.0 (build 19) is live in the App Store since 2026-12-27.**
+**Riftlog 1.0 (build 19) is live in the App Store since 2026-12-27.** 1.0.1
+(build 20, deck codes with `c` runes) was submitted the same day, released
+automatically once approved.
 
 **Before pressing release (owner)**
 
@@ -856,6 +867,10 @@ and card art and text (Features 4 and 6) are built.
       turn the membership into an organization. Afterwards check the legal
       notice, `/privacy`, `/terms` and the trader status.
 - [ ] Stats (Feature 13) as the first big update.
+- [ ] Rating request (Apple's own star window): after a saved win, never
+      during a game, only from 5 saved matches on, at most every four months.
+- [ ] **Deckbuilder with the sideboard guide** (Feature 12; owner,
+      2026-12-27): build and adjust decks on the go. People already ask for it.
 
 > **Account deletion — built.** Profile → Delete account (the
 > `delete_my_account` RPC, FK cascades); an account that signs in with Apple
