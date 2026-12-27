@@ -871,6 +871,10 @@ automatically once approved.
 - [ ] Stats (Feature 13) as the first big update.
 - [ ] Rating request (Apple's own star window): after a saved win, never
       during a game, only from 5 saved matches on, at most every four months.
+- [ ] **Check every text field: the keyboard must be easy to close** (owner,
+      2026-12-27), by scrolling, a tap on empty space or a clear button. Go
+      through all of them on iPhone and Android, along with the deckbuilder's
+      search bar.
 - [ ] **Deckbuilder with the sideboard guide** (Feature 12; owner,
       2026-12-27): build and adjust decks on the go. People already ask for it.
 

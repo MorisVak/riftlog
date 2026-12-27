@@ -56,6 +56,10 @@ So nothing here can assume a specific runtime. Pure TS only.
     │   │                     legendArtPrinting / legendArtOptions
     │   ├── match.ts          Catalog types, buildCatalogIndex, matchCard, checkDeckList
     │   ├── legality.ts       banned cards: bannedCardNames, isDeckIllegal, isBannedMatch
+    │   ├── build.ts          the deckbuilder's rules: buildCandidates (only cards of the
+    │   │                     legend's domains), add / remove / move, setCardArt,
+    │   │                     filterCards (name, type, tags, card text), deckStats,
+    │   │                     deckBuildIssues (notes, never blockers), dropOffLegend
     │   ├── deckFromCode.ts   deckListFromCode (sort by type, unknown → unsorted),
     │   │                     resortUnsorted, deckCodeFromList
     │   └── __fixtures__/     catalog-kennen.json (real catalog rows for the Kennen deck)
@@ -85,8 +89,8 @@ A Riftbound decklist is a `DeckList`, by section: `legend`, `champion`,
   legal list is 39 in `main` + 1 `champion` = the 40-card main deck. Anything
   that counts or shows the main deck adds the champion back — use
   `sectionTotals`, never re-derive 40/12/3.
-- **Size checks are warnings, never errors**, and the **sideboard is never
-  checked** (SPEC says 8; Piltover Archive shows decks with 10).
+- **Size checks are warnings, never errors.** Imports never check the
+  **sideboard**; the builder stops at 10 (Tournament Rules since 2026-07-24).
 - `CardRef.code` is null for text imports; later it holds the full printing
   code including the variant suffix (e.g. `SFD-149a`).
 - **`unsorted`** (optional; older lists have none) holds deck-code printings

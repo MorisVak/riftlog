@@ -17,6 +17,7 @@ import { useProfile } from '@/contexts/profileContext';
 import AuthGate from '@/components/authGate';
 import Icon from '@/components/icon';
 import DeckRow from '@/components/deck/deckRow';
+import { clearDeckDraft, readDeckDraft, type DeckDraft } from '@/lib/deckDraft';
 import { deleteDeck, deleteDecks, type Deck } from '@/lib/decks';
 import { myDecksCache, useMyDecks } from '@/lib/sessionCache';
 import { useSelection } from '@/hooks/useSelection';
@@ -49,7 +50,8 @@ const MENU_SHADOW = glow('#0D1B2A', 0.6, 16, 8);
 const Decks = () => {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { status } = useAuth();
+  const { status, user } = useAuth();
+  const userId = user?.id ?? null;
   const { profile, refresh: refreshProfile } = useProfile();
   const defaultDeckId = profile?.defaultDeckId ?? null;
   // Your decks, kept in memory for the session (shared with Home, Profile
@@ -71,6 +73,14 @@ const Decks = () => {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<DeckSort>('updated');
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  // "New": build one card by card, or import a finished list.
+  const [newMenuOpen, setNewMenuOpen] = useState(false);
+  // The deck left unfinished in the builder, if any.
+  const [draft, setDraft] = useState<DeckDraft | null>(null);
+  const closeMenus = () => {
+    setSortMenuOpen(false);
+    setNewMenuOpen(false);
+  };
   const pickSort = (key: DeckSort) => {
     Haptics.selectionAsync();
     setSort(key);
@@ -112,10 +122,31 @@ const Decks = () => {
       // would only paint an RLS error under the blur.
       if (status !== 'authed') return;
       void myDecksCache.refresh();
-    }, [titleIntro, listIntro, status]),
+      if (userId) void readDeckDraft(userId).then(setDraft);
+      return () => setNewMenuOpen(false);
+    }, [titleIntro, listIntro, status, userId]),
   );
 
-  const openImport = () => router.push('/decks/import');
+  const openImport = () => {
+    setNewMenuOpen(false);
+    router.push('/decks/import');
+  };
+  const openBuilder = () => {
+    setNewMenuOpen(false);
+    router.push('/decks/build');
+  };
+  const discardDraft = () =>
+    Alert.alert('Discard this unfinished deck?', draft?.name, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Discard',
+        style: 'destructive',
+        onPress: () => {
+          setDraft(null);
+          void clearDeckDraft();
+        },
+      },
+    ]);
 
   // Multi-select delete: confirm, drop the rows at once, archive them in one
   // call; on failure put them all back.
@@ -198,12 +229,12 @@ const Decks = () => {
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      onScrollBeginDrag={() => setSortMenuOpen(false)}
+      onScrollBeginDrag={closeMenus}
     >
       {/* Like History: the title row carries the actions, and selecting
           swaps it for the selection bar — both states share one fixed slot
           and cross-fade, so the swap doesn't pop in a single frame. */}
-      <Animated.View style={titleStyle} className="mb-4 h-11">
+      <Animated.View style={titleStyle} className="z-30 mb-4 h-11">
         {selection.active ? (
           <Animated.View
             key="selecting"
@@ -247,19 +278,80 @@ const Decks = () => {
               {/* A real touch target (44pt tall), not a text link. */}
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel="Import deck"
-                onPress={openImport}
+                accessibilityLabel="New deck"
+                accessibilityState={{ expanded: newMenuOpen }}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setSortMenuOpen(false);
+                  setNewMenuOpen((o) => !o);
+                }}
                 className="h-11 flex-row items-center gap-2 rounded-full border border-accent/40 bg-accent/15 px-4 active:bg-accent/25"
               >
                 <Icon name="plus" size={17} className="text-accent" />
-                <Text className="font-display text-[15px] text-accent">Import</Text>
+                <Text className="font-display text-[15px] text-accent">New</Text>
               </TouchableOpacity>
             </View>
+            {newMenuOpen && (
+              <Animated.View
+                entering={FadeIn.duration(120)}
+                exiting={FadeOut.duration(100)}
+                style={MENU_SHADOW}
+                className="absolute right-0 top-[52px] w-56 overflow-hidden rounded-xl border border-border bg-elevated"
+              >
+                {(
+                  [
+                    { label: 'Build a deck', icon: 'grid', onPress: openBuilder },
+                    { label: 'Import a deck', icon: 'download', onPress: openImport },
+                  ] as const
+                ).map((o, i) => (
+                  <Pressable
+                    key={o.label}
+                    accessibilityRole="button"
+                    onPress={o.onPress}
+                    className={`min-h-[52px] flex-row items-center gap-3 px-4 active:bg-surface ${
+                      i > 0 ? 'border-t border-border/60' : ''
+                    }`}
+                  >
+                    <Icon name={o.icon} size={17} className="text-accent" />
+                    <Text className="flex-1 text-[15px] text-ink-primary">{o.label}</Text>
+                  </Pressable>
+                ))}
+              </Animated.View>
+            )}
           </Animated.View>
         )}
       </Animated.View>
 
       <Animated.View style={listStyle}>
+        {draft && !selection.active && (
+          <View className="mb-3 flex-row items-center rounded-2xl border border-accent/40 bg-accent/15 pl-4">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Continue ${draft.name}`}
+              onPress={() => router.push({ pathname: '/decks/build', params: { draft: '1' } })}
+              className="min-h-[56px] flex-1 flex-row items-center gap-3 active:opacity-60"
+            >
+              <Icon name="edit-2" size={16} className="text-accent-soft" />
+              <View className="flex-1">
+                <Text numberOfLines={1} className="font-display text-[15px] text-ink-primary">
+                  Continue {draft.name}
+                </Text>
+                <Text className="text-[12px] text-ink-secondary">
+                  {draft.deckId ? 'Unsaved changes' : 'Not saved yet'}
+                </Text>
+              </View>
+            </Pressable>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Discard unfinished deck"
+              onPress={discardDraft}
+              style={{ width: 48, height: 56 }}
+              className="items-center justify-center"
+            >
+              <Icon name="x" size={17} className="text-ink-secondary" />
+            </TouchableOpacity>
+          </View>
+        )}
         {allDecks.length > 1 && (
           // z-20 so the sort menu drops over the list below.
           <View className="z-20 mb-3 flex-row items-center gap-2">
@@ -346,13 +438,13 @@ const Decks = () => {
         ) : decksState.decks.length === 0 ? (
           <TouchableOpacity
             accessibilityRole="button"
-            onPress={openImport}
+            onPress={openBuilder}
             className="items-center rounded-2xl border border-dashed border-border px-6 py-8 active:bg-surface"
           >
             <Icon name="layers" size={20} className="text-ink-tertiary" />
             <Text className="mt-2 font-display text-[15px] text-ink-primary">No decks yet</Text>
             <Text className="mt-1 text-center text-[13px] leading-[18px] text-ink-secondary">
-              Paste a decklist or a deck code.
+              Build your first one.
             </Text>
           </TouchableOpacity>
         ) : shownDecks.length === 0 ? (
@@ -388,10 +480,10 @@ const Decks = () => {
         )}
 
         {/* Tap anywhere else in the section to close the sort menu. */}
-        {sortMenuOpen && (
+        {(sortMenuOpen || newMenuOpen) && (
           <Pressable
-            accessibilityLabel="Close sort menu"
-            onPress={() => setSortMenuOpen(false)}
+            accessibilityLabel="Close menu"
+            onPress={closeMenus}
             className="absolute inset-0 z-10"
           />
         )}

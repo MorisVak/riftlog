@@ -244,19 +244,19 @@ const DeckDetail = () => {
         {state.kind === 'ready' && !state.played && (
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Edit decklist"
+            accessibilityLabel="Edit deck"
             onPress={() =>
               router.push({
-                pathname: '/decks/import',
+                pathname: '/decks/build',
                 params: { deckId: state.deck.id },
               })
             }
             hitSlop={8}
             className="h-9 flex-row items-center gap-1.5 rounded-full border border-border bg-elevated px-3.5 active:bg-surface"
           >
-            <Icon name="list" size={14} className="text-accent" />
+            <Icon name="edit-2" size={14} className="text-accent" />
             <Text className="font-display text-[15px] text-accent">
-              Edit list
+              Edit
             </Text>
           </TouchableOpacity>
         )}
@@ -337,6 +337,25 @@ const DeckDetail = () => {
               }
             />
             <CopyDeckCode list={state.played?.list ?? state.deck.list} />
+            {/* The whole list as text, or from a deck code. */}
+            {!state.played && (
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push({
+                    pathname: '/decks/import',
+                    params: { deckId: state.deck.id },
+                  })
+                }
+                className="mt-2.5 min-h-[52px] flex-row items-center gap-3 rounded-2xl border border-border bg-surface px-4 active:bg-elevated"
+              >
+                <Icon name="align-left" size={17} className="text-accent" />
+                <Text className="flex-1 font-display text-[15px] text-ink-primary">
+                  Edit as text
+                </Text>
+                <Icon name="chevron-right" size={16} className="text-ink-tertiary" />
+              </TouchableOpacity>
+            )}
             {/* Below the list, so the decklist itself stays clean. */}
             {previous && (
               <ChangesToggle

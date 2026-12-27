@@ -24,12 +24,12 @@ import {
 import type { Result } from '@/lib/historyView';
 
 /** A row of equal buttons, one chosen — as in match setup. */
-const Segmented = <T extends string>({
+export const Segmented = <T extends string>({
   options,
   value,
   onChange,
 }: {
-  options: { value: T | null; label: string }[];
+  options: { value: T | null; label: string; icon?: React.ReactNode }[];
   value: T | null;
   onChange: (v: T | null) => void;
 }) => (
@@ -46,10 +46,11 @@ const Segmented = <T extends string>({
             Haptics.selectionAsync();
             onChange(o.value);
           }}
-          className={`h-11 flex-1 items-center justify-center rounded-xl border ${
+          className={`h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border ${
             selected ? 'border-accent bg-accent' : 'border-border bg-surface'
           }`}
         >
+          {o.icon}
           <Text
             className={`font-display text-[14px] ${selected ? 'text-background' : 'text-ink-secondary'}`}
             numberOfLines={1}
@@ -100,7 +101,7 @@ const Choice = ({
   </TouchableOpacity>
 );
 
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+export const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <View className="mt-5">
     <Text className="mb-2 font-display text-base text-ink-secondary">{title}</Text>
     {children}

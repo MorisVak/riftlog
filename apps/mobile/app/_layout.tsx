@@ -107,6 +107,11 @@ const RootStack = () => {
             name="decks/import"
             options={{ headerShown: false, presentation: 'modal' }}
           />
+          {/* No swipe back: the builder asks before unsaved changes go. */}
+          <Stack.Screen
+            name="decks/build"
+            options={{ headerShown: false, gestureEnabled: false }}
+          />
           <Stack.Screen name="decks/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="matches/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="feedback" options={{ headerShown: false }} />

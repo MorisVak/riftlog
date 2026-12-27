@@ -84,6 +84,8 @@ Parent conventions in `../../CLAUDE.md` (pnpm-only, Riot policy, etc.) apply.
     plus the scoring choice (saved right after `complete_onboarding`,
     non-fatal)
   - `decks/import.tsx` — paste-a-decklist import (modal)
+  - `decks/build.tsx` — the deckbuilder, for new decks (Decks → New) and
+    saved ones ("Edit" on the deck screen); see "Deckbuilder" below
   - `decks/[id].tsx` — one saved deck, read-only
   - `feedback.tsx` — the feedback inbox (feedback admins only)
 - `components/` — reusable UI components; deck UI lives in `components/deck/`
@@ -1035,8 +1037,8 @@ AsyncStorage keys — the single in-progress match and an outbox array of
 completed-but-unsynced matches. `flushOutbox()` (`lib/sync.ts`, single-flight)
 drains the outbox on reconnect (NetInfo), on app foreground (AppState), and after
 any successful write; confirmed uploads are removed so the outbox trends empty
-online. Both items self-clear. **Don't add a third local key or mirror history
-locally** — keep the footprint to these two items.
+online. Both items self-clear. **Don't mirror history locally.** The only other
+local deck or match data is the deckbuilder's one draft (`lib/deckDraft.ts`).
 
 **Read path.** History reads come straight from Postgres on demand
 (`fetchMatchHistory()`), scoped to the caller by RLS — never mirrored locally.
@@ -1073,7 +1075,7 @@ comes back with an alert if the server call fails. A swipe row's card must be
 opaque (`Pressable` + `bg-surface`, not `TouchableOpacity`) or the red action
 shows through on tap.
 
-**Editing a list** reuses the import screen: the deck screen's "Edit list"
+**Editing a list** reuses the import screen: the deck screen's "Edit as text"
 pushes `/decks/import?deckId=…`, which pre-fills the box with
 `formatDeckText(list)` — tweak a line to change a few cards, or Clear + paste a
 whole new list. Same parser, preview, and error blocking as an import; Save is
@@ -1092,6 +1094,28 @@ An import whose list is still exactly the code's is saved with
 cards with other printings count as a change. If the legend differs, Save
 asks first ("Change the legend?"). The deck screen re-reads on focus, quietly once shown, so
 it reflects the edit on return.
+
+**Deckbuilder** (`app/decks/build.tsx`, `components/builder/`, rules in core
+`catalog/build.ts`): legend → champion → cards, with tabs for main deck,
+battlefields, runes and sideboard. Tap adds, hold opens the details and the
+card's arts.
+
+- **Only cards of the legend's domains, ever** (owner): not in the grid, a
+  search or a filter, and none can be added. Ones already in a deck (after a
+  legend change) show as a note in the deck sheet with "Remove".
+- **Filters are a button beside the search that opens a sheet** like
+  History's, with active ones as removable chips. A sideways row of chips
+  was tried and rejected as not user friendly.
+- The bar at the bottom opens the deck sheet: the full list (each row with a
+  small picture of the card) and the stats.
+- **The unfinished deck** is kept on the device (`lib/deckDraft.ts`, one
+  key, one draft), cleared on save, discard and sign-out. Decks then shows
+  "Continue …".
+- Overlays are plain views (`overlaySheet.tsx`), not Modals, so card details
+  can open over the deck sheet. No Alert while the screen slides in: it left
+  the transition stuck.
+- `type-unit` / `type-spell` / `type-gear` tokens are the curve's colors.
+- "Edit as text" on the deck screen still opens the text editor below.
 
 **A match links to the list as played.** History's deck link and the match
 detail's "Decklist" go through `deckHref` (`lib/historyView.ts`) to
