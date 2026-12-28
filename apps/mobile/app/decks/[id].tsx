@@ -11,6 +11,7 @@ import {
   type Deck,
   type DeckVersion,
 } from '@/lib/decks';
+import { myDecksCache } from '@/lib/sessionCache';
 import { diffDeckLists } from '@riftlog/core';
 import DeckVersions, {
   DELETE_VERSION_MESSAGE,
@@ -22,6 +23,7 @@ import ChangesToggle, {
 } from '@/components/deck/changesToggle';
 import DeckView, { type DeckLayout } from '@/components/deck/deckView';
 import DeckNameEditor from '@/components/deck/deckNameEditor';
+import DeckShareSheet from '@/components/share/deckShareSheet';
 import CopyDeckCode from '@/components/deck/copyDeckCode';
 import DefaultDeckToggle from '@/components/deck/defaultDeckToggle';
 import Icon from '@/components/icon';
@@ -44,8 +46,8 @@ type LoadState =
 
 /**
  * One saved deck, read from Postgres (its current version). The name can be
- * changed in place; "Edit list" opens the import screen in edit mode
- * (`/decks/import?deckId=…`), which saves a new immutable version. The deck
+ * changed in place; "Edit" opens the deckbuilder (`/decks/build?deckId=…`),
+ * which saves a new immutable version. The deck
  * re-reads on every focus — quietly, once it's on screen — so returning from
  * an edit shows the new list.
  *
@@ -79,6 +81,7 @@ const DeckDetail = () => {
   const [showChanges, setShowChanges] = useState(false);
   // List or gallery, for this visit (not persisted).
   const [layout, setLayout] = useState<DeckLayout>('list');
+  const [sharing, setSharing] = useState(false);
   // Which earlier version to compare with; null = the one just before.
   const [compareId, setCompareId] = useState<string | null>(null);
 
@@ -151,11 +154,38 @@ const DeckDetail = () => {
   // From the version list (the swipe has asked already): drop the row at
   // once, put it back on failure.
   const deleteFromList = (versionId: string) => {
+    if (state.kind !== 'ready') return;
+    if (versionId === state.deck.versionId) {
+      deleteCurrent(state.deck, state.versions);
+      return;
+    }
     setDeleted(versionId, true);
     deleteDeckVersion(versionId).catch((e) => {
       setDeleted(versionId, false);
       deleteFailed(e);
     });
+  };
+
+  // The current one: the deck goes back to the newest version left, as on the
+  // server.
+  const deleteCurrent = (deck: Deck, versions: DeckVersion[]) => {
+    const before = versions.filter((v) => !v.deleted && v.id !== deck.versionId).at(-1);
+    if (!before) return;
+    const show = (to: Pick<Deck, 'versionId' | 'list'>, deleted: boolean) => {
+      setState((cur) =>
+        cur.kind === 'ready'
+          ? { ...cur, deck: { ...cur.deck, versionId: to.versionId, list: to.list } }
+          : cur,
+      );
+      setDeleted(deck.versionId, deleted);
+    };
+    show({ versionId: before.id, list: before.list }, true);
+    deleteDeckVersion(deck.versionId)
+      .then(() => myDecksCache.refresh())
+      .catch((e) => {
+        show(deck, false);
+        deleteFailed(e);
+      });
   };
 
   const back = () => {
@@ -221,10 +251,21 @@ const DeckDetail = () => {
         >
           <Icon name="chevron-left" size={18} className="text-ink-secondary" />
         </TouchableOpacity>
+        {state.kind === 'ready' && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Share deck"
+            onPress={() => setSharing(true)}
+            hitSlop={8}
+            className="ml-auto mr-2 h-9 w-9 items-center justify-center rounded-full border border-border bg-elevated active:bg-surface"
+          >
+            <Icon name="share" size={16} className="text-accent" />
+          </TouchableOpacity>
+        )}
         {/* Make it the default right where you look at it — not on an
             earlier version: the default is the deck as it is now. */}
         {state.kind === 'ready' && !state.played && (
-          <View className="ml-auto mr-2">
+          <View className="mr-2">
             <DefaultDeckToggle deckId={state.deck.id} />
           </View>
         )}
@@ -236,7 +277,7 @@ const DeckDetail = () => {
               if (state.played) deleteOpened(state.played, shownIndex + 1);
             }}
             hitSlop={8}
-            className="ml-auto h-9 w-9 items-center justify-center rounded-full border border-border bg-elevated active:bg-surface"
+            className="h-9 w-9 items-center justify-center rounded-full border border-border bg-elevated active:bg-surface"
           >
             <Icon name="trash-2" size={16} className="text-ink-secondary" />
           </TouchableOpacity>
@@ -286,8 +327,10 @@ const DeckDetail = () => {
                       (v) => v.id === state.played?.id,
                     ) + 1}{' '}
                     of {state.versions.length}, from{' '}
-                    {formatVersionDate(state.played.createdAt)}. You&apos;ve
-                    edited this deck since.
+                    {formatVersionDate(state.played.createdAt)}.{' '}
+                    {state.played.deleted
+                      ? 'You deleted this version.'
+                      : 'You’ve edited this deck since.'}
                   </Text>
                   <TouchableOpacity
                     accessibilityRole="link"
@@ -337,25 +380,6 @@ const DeckDetail = () => {
               }
             />
             <CopyDeckCode list={state.played?.list ?? state.deck.list} />
-            {/* The whole list as text, or from a deck code. */}
-            {!state.played && (
-              <TouchableOpacity
-                accessibilityRole="button"
-                onPress={() =>
-                  router.push({
-                    pathname: '/decks/import',
-                    params: { deckId: state.deck.id },
-                  })
-                }
-                className="mt-2.5 min-h-[52px] flex-row items-center gap-3 rounded-2xl border border-border bg-surface px-4 active:bg-elevated"
-              >
-                <Icon name="align-left" size={17} className="text-accent" />
-                <Text className="flex-1 font-display text-[15px] text-ink-primary">
-                  Edit as text
-                </Text>
-                <Icon name="chevron-right" size={16} className="text-ink-tertiary" />
-              </TouchableOpacity>
-            )}
             {/* Below the list, so the decklist itself stays clean. */}
             {previous && (
               <ChangesToggle
@@ -411,6 +435,14 @@ const DeckDetail = () => {
             </>
           )}
         </View>
+      )}
+
+      {sharing && state.kind === 'ready' && (
+        <DeckShareSheet
+          list={state.played?.list ?? state.deck.list}
+          name={state.deck.name}
+          onClose={() => setSharing(false)}
+        />
       )}
     </View>
   );

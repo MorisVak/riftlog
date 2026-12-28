@@ -1,8 +1,16 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   DECK_TARGETS,
+  bannedCardNames,
   MAX_COPIES,
   MAX_SIDEBOARD,
   NEEKO_LEGENDS,
@@ -11,6 +19,7 @@ import {
   legendRuleIssue,
   roomFor,
   sectionTotals,
+  sortByCost,
   type BuildSection,
   type CardRef,
   type CatalogCard,
@@ -18,10 +27,12 @@ import {
   type DeckBuildIssue,
   type DeckList,
 } from '@riftlog/core';
+import BuilderTile from '@/components/builder/builderTile';
 import DeckStatsView from '@/components/builder/deckStatsView';
 import OverlaySheet from '@/components/builder/overlaySheet';
 import QtyStepper from '@/components/builder/qtyStepper';
 import CardArt from '@/components/deck/cardArt';
+import { LayoutSwitch, type DeckLayout } from '@/components/deck/deckView';
 import { listNames } from '@/components/deck/legality';
 import Icon from '@/components/icon';
 
@@ -46,17 +57,19 @@ const issueText = (issue: DeckBuildIssue): string => {
   }
 };
 
-const MAIN_GROUPS = [
-  { type: 'Unit', label: 'Units' },
-  { type: 'Spell', label: 'Spells' },
-  { type: 'Gear', label: 'Gear' },
-] as const;
+const COLUMNS = 3;
+const GAP = 8;
 
-/** The deck so far: every card with its counter, and its stats beside it. */
+/**
+ * The deck so far: every card with its counter, and its stats beside it. The
+ * main deck is one list by cost (not split by type), as rows or as a gallery.
+ */
 const DeckSheet = ({
   list,
   index,
   tab: startTab,
+  layout,
+  onLayoutChange,
   onClose,
   onStep,
   onMove,
@@ -70,6 +83,8 @@ const DeckSheet = ({
   list: DeckList;
   index: CatalogIndex;
   tab: DeckSheetTab;
+  layout: DeckLayout;
+  onLayoutChange: (layout: DeckLayout) => void;
   onClose: () => void;
   onStep: (section: BuildSection, card: CatalogCard, by: 1 | -1) => void;
   onMove: (from: 'main' | 'sideboard', card: CatalogCard) => void;
@@ -90,15 +105,18 @@ const DeckSheet = ({
   const totals = sectionTotals(list);
   const issues = deckBuildIssues(list, index);
   const legendIssue = legendRuleIssue(list);
+  const banned = bannedCardNames(list, index);
+  // Three tiles a row inside a group: screen, sheet and group padding.
+  const { width: screen } = useWindowDimensions();
+  const tileW = Math.floor((screen - 32 - 2 - 24 - GAP * (COLUMNS - 1)) / COLUMNS);
 
   type Entry = { ref: CardRef; at: number; card: CatalogCard | null };
   const entries = (cards: readonly CardRef[]): Entry[] =>
-    cards
-      .map((ref, at) => ({ ref, at, card: cardOf(ref, index) }))
-      .sort(
-        (a, b) =>
-          (a.card?.energy ?? 0) - (b.card?.energy ?? 0) || a.ref.name.localeCompare(b.ref.name),
-      );
+    sortByCost(cards, index).map((ref) => ({
+      ref,
+      at: cards.indexOf(ref),
+      card: cardOf(ref, index),
+    }));
 
   const row = (
     section: 'main' | 'battlefields' | 'runes' | 'sideboard',
@@ -164,8 +182,56 @@ const DeckSheet = ({
     );
   };
 
-  const main = entries(list.main);
-  const others = main.filter((e) => !MAIN_GROUPS.some((g) => g.type === e.card?.type));
+  /** A section's cards in the chosen layout; the champion stands at its cost. */
+  const cards = (
+    section: 'main' | 'battlefields' | 'runes' | 'sideboard',
+    champion: CardRef | null = null,
+  ) => {
+    const all = entries(champion ? [...list[section], champion] : list[section]);
+    const isChampion = (e: Entry) => champion !== null && e.ref === champion;
+    if (layout === 'list') {
+      return all.map((e) =>
+        isChampion(e) ? (
+          <ChampionRow key="champion" card={e.ref} known={e.card} onCard={onCard} />
+        ) : (
+          row(section, e)
+        ),
+      );
+    }
+    const height = Math.round(section === 'battlefields' ? (tileW * 63) / 88 : (tileW * 88) / 63);
+    return (
+      <>
+        <View style={{ gap: GAP }} className="flex-row flex-wrap px-3 pb-3">
+          {all.map((e) =>
+            e.card ? (
+              <BuilderTile
+                key={isChampion(e) ? 'champion' : `${section}-${e.at}`}
+                card={e.card}
+                code={e.ref.code}
+                width={tileW}
+                height={height}
+                count={e.ref.count}
+                elsewhere={isChampion(e) ? 'CC' : null}
+                full={roomFor(list, section, e.card, index) <= 0}
+                single={section === 'battlefields'}
+                arts={1}
+                banned={banned.includes(e.card.name)}
+                tapOpens
+                chosen={isChampion(e)}
+                actions={{
+                  add: (card) => onStep(section, card, 1),
+                  remove: (card) => onStep(section, card, -1),
+                  details: onCard,
+                }}
+              />
+            ) : null,
+          )}
+        </View>
+        {/* No art to show: these stay rows. */}
+        {all.filter((e) => !e.card && !isChampion(e)).map((e) => row(section, e))}
+      </>
+    );
+  };
 
   return (
     <OverlaySheet
@@ -191,6 +257,7 @@ const DeckSheet = ({
               </Pressable>
             ))}
           </View>
+          {tab === 'deck' && <LayoutSwitch value={layout} onChange={onLayoutChange} />}
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Close"
@@ -294,37 +361,28 @@ const DeckSheet = ({
                 </Group>
               )}
 
-              {MAIN_GROUPS.map((g) => {
-                const rows = main.filter((e) => e.card?.type === g.type);
-                return rows.length > 0 ? (
-                  <Group
-                    key={g.type}
-                    title={g.label}
-                    count={String(rows.reduce((n, e) => n + e.ref.count, 0))}
-                  >
-                    {rows.map((e) => row('main', e))}
-                  </Group>
-                ) : null;
-              })}
-              {others.length > 0 && (
-                <Group title="Other cards">{others.map((e) => row('main', e))}</Group>
+              {list.runes.length > 0 && (
+                <Group title="Runes" count={`${totals.runes}/${DECK_TARGETS.runes}`}>
+                  {cards('runes')}
+                </Group>
+              )}
+
+              {totals.main > 0 && (
+                <Group title="Main deck" count={`${totals.main}/${DECK_TARGETS.main}`}>
+                  {cards('main', list.champion)}
+                </Group>
               )}
               {list.battlefields.length > 0 && (
                 <Group
                   title="Battlefields"
                   count={`${totals.battlefields}/${DECK_TARGETS.battlefields}`}
                 >
-                  {entries(list.battlefields).map((e) => row('battlefields', e))}
-                </Group>
-              )}
-              {list.runes.length > 0 && (
-                <Group title="Runes" count={`${totals.runes}/${DECK_TARGETS.runes}`}>
-                  {entries(list.runes).map((e) => row('runes', e))}
+                  {cards('battlefields')}
                 </Group>
               )}
               {list.sideboard.length > 0 && (
                 <Group title="Sideboard" count={`${totals.sideboard}/${MAX_SIDEBOARD}`}>
-                  {entries(list.sideboard).map((e) => row('sideboard', e))}
+                  {cards('sideboard')}
                 </Group>
               )}
               {(list.unsorted?.length ?? 0) > 0 && (
@@ -349,6 +407,36 @@ const DeckSheet = ({
     </OverlaySheet>
   );
 };
+
+/** The chosen champion in the main deck's list: changed above, not counted here. */
+const ChampionRow = ({
+  card,
+  known,
+  onCard,
+}: {
+  card: CardRef;
+  known: CatalogCard | null;
+  onCard: (card: CatalogCard) => void;
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={`${card.name}, chosen champion, details`}
+    disabled={!known}
+    onPress={() => known && onCard(known)}
+    className="min-h-[60px] flex-row items-center gap-2.5 border-t border-border/60 py-1 pl-1.5 pr-4 active:opacity-60"
+  >
+    <Text className="w-6 text-center font-display text-[13px] text-ink-secondary">
+      {known?.energy ?? ''}
+    </Text>
+    <CardArt card={card} variant="thumb" chosen />
+    <Text numberOfLines={2} className="flex-1 text-[15px] text-ink-primary">
+      {card.name}
+    </Text>
+    <View className="rounded-full bg-chosen-tint px-2 py-0.5">
+      <Text className="font-display text-[11px] text-chosen">CC</Text>
+    </View>
+  </Pressable>
+);
 
 const DropButton = ({ name, onPress }: { name: string; onPress: () => void }) => (
   <TouchableOpacity

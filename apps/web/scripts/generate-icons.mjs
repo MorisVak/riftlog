@@ -19,6 +19,7 @@
 //   apps/mobile/assets/images/splash-icon.png        launch screen mark
 //   apps/mobile/assets/images/favicon.png            Expo web favicon
 //   apps/mobile/assets/images/wordmark.png           lettering (trimmed)
+//   apps/mobile/assets/images/sky.webp               behind the deck picture
 //   apps/web/store-screenshots/android/play-icon.png Google Play listing icon
 //
 // The drawing itself is never changed, only re-grounded and framed: the
@@ -280,6 +281,8 @@ async function main() {
     [path.join(WEB, "assets/brand-mark.png"), await rounded(await tile(layers, FULL, 168), 168, 168 * 0.3)],
     [path.join(WEB, "assets/wordmark.png"), await wordmark(240)],
     [path.join(WEB, "assets/sky.webp"), await sky()],
+    // …and behind the app's deck picture.
+    [path.join(MOBILE_IMAGES, "sky.webp"), await sky()],
     // Emails load it from riftlog.net, shown 44 px tall (@3x).
     [path.join(WEB, "public/email/header.png"), await emailHeader(layers, 132)],
     // iOS app icon: full bleed, opaque; iOS applies the rounded mask.

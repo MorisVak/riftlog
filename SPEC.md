@@ -334,13 +334,9 @@ deck keeps its exact printings (alt arts) and is saved with its code. The
 deck screen's **"Copy deck code"** writes any deck as a code — each card's
 own printing, or its catalog base printing for text imports.
 
-**Editing keeps printings (built).** "Edit list" shows the list as text,
-which carries names only, so on save each card gets its printing back
-(`withPrintingsFrom` in core): a card still in the deck keeps its previous
-printing; only new cards get the base printing. Its **"Import deck code"**
-button opens a code field; a good code fills the box with the list it stands
-for, with that code's printings (a way to swap in alt arts); same cards with other
-printings count as a change. Save asks before changing the legend.
+**Editing (built).** "Edit" opens the deckbuilder, which keeps every card's
+printing. The old text editor for saved decks ("Edit as text") was removed
+(owner, 2026-12-28).
 
 **Deck view (built).** Laid out like Piltover Archive's: the legend and chosen
 champion side by side as the deck's identity with its domains (derived from
@@ -637,8 +633,9 @@ import step will follow the required one once deck import (Feature 4) exists.
 
 ## Feature 12 — Deckbuilder and sideboard guide
 
-**Status:** concept, planned as one release (owner, 2026-12-27). Not designed,
-not in the data model.
+**Status:** planned as one release (owner, 2026-12-27). The deckbuilder is
+built on the branch `deckbuilder`, with open checks (see the todo list). The
+sideboard guide is a concept: not designed, not in the data model.
 
 **Deckbuilder.** Build a deck from scratch or adjust one on the go: search the
 card catalog, add and remove cards, see the counts per section. Players
@@ -875,6 +872,20 @@ automatically once approved.
       2026-12-27), by scrolling, a tap on empty space or a clear button. Go
       through all of them on iPhone and Android, along with the deckbuilder's
       search bar.
+- [ ] **Store texts for other languages, with the next big update (1.1.0)**
+      (owner, 2026-12-28). The App Store shows our subtitle and promotional
+      text only in English; elsewhere the category stands in its place
+      ("Dienstprogramme"). Add German, French, Spanish, Dutch, Swedish and
+      Japanese in App Store Connect, with the same English texts, and fill in
+      each language's own keyword field.
+- [ ] **Deckbuilder: checks before TestFlight** (owner: later, 2026-12-27).
+      Save a new deck and an edited one for real (with a test deck, deleted
+      afterwards); the Android emulator; "Remove" for cards that no longer
+      fit after changing the legend. Then smoothness on a real iPhone.
+- [x] **Deckbuilder: import and export** — built 2026-12-28. Import (text or
+      deck code) inside the builder; "Share deck" on a deck makes one
+      1920 × 1080 picture of the whole list, or copies it as text.
+      "Save Image" in the iOS share menu needs the next native build.
 - [ ] **Deckbuilder with the sideboard guide** (Feature 12; owner,
       2026-12-27): build and adjust decks on the go. People already ask for it.
 

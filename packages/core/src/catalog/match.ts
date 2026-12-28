@@ -83,6 +83,10 @@ export type CatalogIndex = {
   printingByCode: Map<string, CatalogPrinting>;
   /** Each card's base printing (see pickBasePrinting). */
   basePrinting: Map<string, CatalogPrinting>;
+  /** The sets decks are built from (not the promo ones), in release order. */
+  sets: CatalogSet[];
+  /** Codes of the `sets` each card was printed in, by card id, in release order. */
+  setsByCard: Map<string, string[]>;
   /** Every printing of each card, by card id, in catalog order. */
   printingsByCard: Map<string, CatalogPrinting[]>;
   /**
@@ -128,8 +132,19 @@ export function buildCatalogIndex(
     );
     if (base) basePrinting.set(cardId, base.p);
   }
+  // Deck codes number the sets as they came out; promo sets have no number.
+  const sets = catalog.sets
+    .filter((s) => s.deck_code_set_id !== null)
+    .sort((a, b) => (a.deck_code_set_id ?? 0) - (b.deck_code_set_id ?? 0));
+  const setsByCard = new Map<string, string[]>();
+  for (const [cardId, printings] of byCard) {
+    const codes = new Set(printings.map((p) => p.set_code));
+    setsByCard.set(cardId, sets.filter((s) => codes.has(s.code)).map((s) => s.code));
+  }
   return {
     version: catalog.version,
+    sets,
+    setsByCard,
     setByCode: new Map(catalog.sets.map((s) => [s.code, s])),
     cardById: new Map(catalog.cards.map((c) => [c.id, c])),
     cardByKey: new Map(catalog.cards.map((c) => [c.name_key, c])),

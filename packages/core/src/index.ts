@@ -103,6 +103,7 @@ export {
   runesLikePower,
   sameDeck,
   setCardArt,
+  sortByCost,
   type ArtOption,
   type BuildSection,
   type CardFilter,

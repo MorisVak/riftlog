@@ -235,8 +235,8 @@ export async function deleteDeck(id: string): Promise<void> {
 }
 
 /**
- * Delete one earlier version of a deck (never the current one; the server
- * refuses). Soft, like `deleteDeck`: matches played with it keep their list.
+ * Delete one version of a deck. Deleting the current one moves the deck back to
+ * the newest version left; the server refuses the last one. Soft, like `deleteDeck`: matches played with it keep their list.
  */
 export async function deleteDeckVersion(versionId: string): Promise<void> {
   if (DEMO) return;

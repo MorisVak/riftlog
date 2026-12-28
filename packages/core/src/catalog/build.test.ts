@@ -20,6 +20,7 @@ import {
   runesLikePower,
   sameDeck,
   setCardArt,
+  sortByCost,
 } from './build';
 import { buildCatalogIndex, type Catalog, type CatalogCard, type CatalogPrinting } from './match';
 
@@ -81,18 +82,52 @@ describe('what fits', () => {
 
   it('filters by several energy costs at once', () => {
     const energies = (energy: number[]) =>
-      filterCards(catalog.cards, { ...NO_CARD_FILTER, energy }).map((c) => c.energy);
+      filterCards(catalog.cards, { ...NO_CARD_FILTER, energy }, index).map((c) => c.energy);
     expect(new Set(energies([1, 3]))).toEqual(new Set([1, 3]));
   });
 
   it('finds words in the card text, only among cards that fit', () => {
     const find = (query: string) =>
-      filterCards(buildCandidates('main', get('riven'), index), { ...NO_CARD_FILTER, query }).map((c) => c.name);
+      filterCards(buildCandidates('main', get('riven'), index), { ...NO_CARD_FILTER, query }, index).map((c) => c.name);
     expect(find('discard')).toEqual(['Traveling Merchant']); // not the Fury Raider
     expect(find('Discard draw')).toEqual(['Traveling Merchant']);
     expect(find('reaction')).toEqual(['Defy']);
     expect(find('fury')).toEqual([]); // a cost symbol isn't the word
     expect(find('riven')[0]).toBe('Riven - Shattered');
+  });
+});
+
+describe('sets', () => {
+  const set = (code: string, id: number | null) => ({ code, name: code, released_on: null, deck_code_set_id: id, status: 'released' as const });
+  const cards = [
+    card('c', 'Aa New', 'Unit', ['Calm'], { energy: 2 }),
+    card('b', 'Bb Reprint', 'Unit', ['Calm'], { energy: 2 }),
+    card('a', 'Cc Old', 'Unit', ['Calm'], { energy: 2 }),
+    card('d', 'Dd Cheap', 'Unit', ['Calm'], { energy: 1 }),
+    get('riven'),
+  ];
+  const own = buildCatalogIndex({
+    version: 1,
+    sets: [set('SFD', 3), set('PR', null), set('OGN', 0)],
+    cards,
+    printings: [
+      printing('SFD-001', 'c', { set_code: 'SFD' }), printing('PR-001', 'c', { set_code: 'PR' }),
+      printing('SFD-002', 'b', { set_code: 'SFD' }), printing('OGN-002', 'b'),
+      printing('OGN-003', 'a'), printing('SFD-004', 'd', { set_code: 'SFD' }),
+    ],
+  });
+  const fitting = buildCandidates('main', get('riven'), own);
+
+  it('sorts by energy, then the set a card first came out in', () => {
+    expect(own.sets.map((s) => s.code)).toEqual(['OGN', 'SFD']);
+    expect(fitting.map((c) => c.id)).toEqual(['d', 'b', 'a', 'c']);
+  });
+
+  it('filters by set, a reprint counting for each', () => {
+    const ids = (sets: string[]) => filterCards(fitting, { ...NO_CARD_FILTER, sets }, own).map((c) => c.id);
+    expect(ids(['OGN'])).toEqual(['b', 'a']);
+    expect(ids(['SFD'])).toEqual(['d', 'b', 'c']);
+    expect(ids(['OGN', 'SFD'])).toEqual(['d', 'b', 'a', 'c']);
   });
 });
 
@@ -167,11 +202,40 @@ describe('art', () => {
     expect(artOptions(get('defy'), index)).toHaveLength(1);
   });
 
+  it('keeps a normal printing as the standard art, and offers the special print', () => {
+    const set = (code: string, id: number, released_on: string) => ({ code, name: code, released_on, deck_code_set_id: id, status: 'released' as const });
+    const own = buildCatalogIndex({
+      version: 1,
+      sets: [set('OGN', 0, '2025-10-31'), set('OGS', 1, '2025-10-31'), set('VEN', 5, '2026-07-31'), set('RAD', 6, '2026-10-23')],
+      cards: [card('ahri', 'Ahri, Inquisitive', 'Unit', ['Mind']), card('lux', 'Lux, Crownguard', 'Unit', ['Mind']), card('fox', 'Ahri - Confident', 'Unit', ['Mind'])],
+      printings: [
+        printing('OGN-119', 'ahri'), printing('OGN-119a', 'ahri', { variant: 'a', alt_art: true }), printing('VEN-SP3', 'ahri', { set_code: 'VEN' }),
+        printing('OGS-014', 'lux', { set_code: 'OGS' }), printing('VEN-SP6', 'lux', { set_code: 'VEN' }),
+        printing('RAD-038', 'fox', { set_code: 'RAD' }), printing('RAD-SP1', 'fox', { set_code: 'RAD' }),
+      ],
+    });
+    const arts = (id: string) => artOptions(own.cardById.get(id)!, own).map((o) => [o.printing.code, o.label]);
+    expect(arts('ahri')).toEqual([['OGN-119', 'Standard'], ['OGN-119a', 'Alt art'], ['VEN-SP3', 'Special']]);
+    expect(arts('lux')).toEqual([['OGS-014', 'Standard'], ['VEN-SP6', 'Special']]);
+    expect(arts('fox')).toEqual([['RAD-038', 'Standard'], ['RAD-SP1', 'Special']]);
+  });
+
   it('puts one art on every copy', () => {
     const list = { ...start(), main: [{ name: 'Riven, Shattered', code: null, count: 1 }, { name: 'Riven - Shattered', code: 'OGN-102', count: 1 }] };
     const next = setCardArt(list, get('rivenC'), 'X', index);
     expect(next.champion?.code).toBe('X');
     expect(next.main).toEqual([{ name: 'Riven, Shattered', code: 'X', count: 2 }]);
+  });
+});
+
+describe('sortByCost', () => {
+  it('sorts by cost whatever the type, unknown cards last, and leaves the list alone', () => {
+    const refs = ['Zzz New', 'Riven - Furious', 'Aaa New', 'Defy', 'Riven - Shattered'].map((name) => ({ name, code: null, count: 1 }));
+    const names = refs.map((r) => r.name);
+    expect(sortByCost(refs, index).map((r) => r.name)).toEqual([
+      'Defy', 'Riven - Shattered', 'Riven - Furious', 'Aaa New', 'Zzz New',
+    ]);
+    expect(refs.map((r) => r.name)).toEqual(names);
   });
 });
 

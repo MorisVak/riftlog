@@ -51,9 +51,11 @@ import DeckSheet, { type DeckSheetTab } from '@/components/builder/deckSheet';
 import { MiniCurve } from '@/components/builder/deckStatsView';
 import PickGrid from '@/components/builder/pickGrid';
 import QtyStepper from '@/components/builder/qtyStepper';
+import ImportSheet from '@/components/builder/importSheet';
 import RuneEditor from '@/components/builder/runeEditor';
 import SaveSheet from '@/components/builder/saveSheet';
 import CardArt from '@/components/deck/cardArt';
+import type { DeckLayout } from '@/components/deck/deckView';
 import { asDomain } from '@/components/deck/domain';
 import Icon from '@/components/icon';
 import { useAuth } from '@/contexts/authContext';
@@ -254,12 +256,14 @@ const Builder = ({
   const [section, setSection] = useState<BuildSection>('main');
   const [filter, setFilter] = useState<BrowserFilter>(NO_BROWSER_FILTER);
   const [filtering, setFiltering] = useState(false);
-  const filterCount = activeFilters(filter).length;
+  const filterCount = activeFilters(filter, index.sets).length;
   const [shownCount, setShownCount] = useState(0);
   const [pickQuery, setPickQuery] = useState('');
   const [details, setDetails] = useState<Details | null>(null);
   const [sheet, setSheet] = useState<DeckSheetTab | null>(null);
+  const [layout, setLayout] = useState<DeckLayout>('list');
   const [saving, setSaving] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [toast, setToast] = useState<{ text: string; id: number } | null>(null);
 
   const legend = cardOf(list.legend, index);
@@ -282,6 +286,7 @@ const Builder = ({
     const prev = latest.current;
     if (next === prev) return false;
     latest.current = next;
+    touched.current = true;
     setList(next);
     setUndo((u) => [...u.slice(1 - UNDO_STEPS), prev]);
     return true;
@@ -290,8 +295,11 @@ const Builder = ({
   // Kept on the device a moment after the last change, so quick taps don't
   // each write. Leaving the screen decides what becomes of it (`leave`).
   const settled = useRef(false);
+  // Anything done yet? Not `undo.length`: back at the start after an undo, the
+  // draft from before the undo still has to go.
+  const touched = useRef(false);
   useEffect(() => {
-    if (undo.length === 0) return;
+    if (!touched.current) return;
     const t = setTimeout(() => {
       if (settled.current) return;
       if (changed)
@@ -304,7 +312,7 @@ const Builder = ({
       else void clearDeckDraft();
     }, 400);
     return () => clearTimeout(t);
-  }, [list, changed, undo.length, userId, session.deckId, title]);
+  }, [list, changed, userId, session.deckId, title]);
 
   const step1 = useCallback(
     (to: BuildSection, card: CatalogCard, by: 1 | -1) => {
@@ -354,7 +362,7 @@ const Builder = ({
   };
   const close = () => {
     if (!changed) {
-      if (undo.length > 0) void clearDeckDraft();
+      if (touched.current) void clearDeckDraft();
       leave();
       return;
     }
@@ -382,9 +390,22 @@ const Builder = ({
       { text: 'Go on building', style: 'cancel' },
     ]);
   };
+  // "Change" in the deck sheet: picking a card or going back returns there.
+  const fromSheet = useRef(false);
+  const changeInSheet = (to: Exclude<Step, 'cards'>) => {
+    fromSheet.current = true;
+    setSheet(null);
+    setStep(to);
+  };
+  const toCards = () => {
+    setPickQuery('');
+    setStep('cards');
+    if (fromSheet.current) setSheet('deck');
+    fromSheet.current = false;
+  };
   const back = () => {
     if (step === 'cards' || !legend) close();
-    else setStep('cards');
+    else toCards();
   };
   useAndroidBack(back);
 
@@ -413,19 +434,31 @@ const Builder = ({
       const next = chooseLegend(cur, card, index, code);
       apply(next);
       setFilter(NO_BROWSER_FILTER);
-      setStep(next.champion ? 'cards' : 'champion');
+      if (next.champion) toCards();
+      else setStep('champion');
     } else if (kind === 'champion') {
       apply(chooseChampion(cur, card, index, code));
-      setStep('cards');
+      toCards();
     } else {
       apply({
         ...cur,
         additionalLegends: [...cur.additionalLegends, refTo(card, 1, code)],
       });
-      setStep('cards');
-      setSheet('deck');
+      toCards();
     }
     setPickQuery('');
+  };
+
+  // A pasted deck takes the place of the one here; undo brings that back.
+  const bringIn = (next: DeckList) => {
+    const known = cardOf(next.legend, index);
+    if (!apply(next)) return;
+    fromSheet.current = false;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setFilter(NO_BROWSER_FILTER);
+    setSection('main');
+    setStep(known ? 'cards' : 'legend');
+    if (known) say('Deck imported');
   };
 
   const pickCards = useMemo(() => {
@@ -462,6 +495,7 @@ const Builder = ({
         </Text>
         {step === 'cards' && (
           <>
+            <RoundButton icon="download" label="Import a deck" onPress={() => setImporting(true)} />
             <RoundButton
               icon="corner-up-left"
               label="Undo"
@@ -483,6 +517,19 @@ const Builder = ({
 
       {step !== 'cards' ? (
         <>
+          {!list.legend && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => {
+                Keyboard.dismiss();
+                setImporting(true);
+              }}
+              className="mx-4 mb-2.5 h-12 flex-row items-center justify-center gap-2 rounded-xl border border-accent bg-accent/15"
+            >
+              <Icon name="download" size={17} className="text-accent" />
+              <Text className="font-display text-[15px] text-accent">Import a deck instead</Text>
+            </TouchableOpacity>
+          )}
           <View className="flex-1">
             <PickGrid
               key={step}
@@ -573,23 +620,21 @@ const Builder = ({
           >
             {section !== 'runes' && (
               <>
-                {section !== 'battlefields' && filterCount > 0 && (
-                  <ActiveFilters filter={filter} onChange={setFilter} />
+                {filterCount > 0 && (
+                  <ActiveFilters filter={filter} sets={index.sets} onChange={setFilter} />
                 )}
                 <BuilderSearch
                   value={filter.query}
                   onChange={(query) => setFilter((f) => ({ ...f, query }))}
                   placeholder="Name, tag or card text"
                 >
-                  {section !== 'battlefields' && (
-                    <FilterButton
-                      count={filterCount}
-                      onPress={() => {
-                        Keyboard.dismiss();
-                        setFiltering(true);
-                      }}
-                    />
-                  )}
+                  <FilterButton
+                    count={filterCount}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setFiltering(true);
+                    }}
+                  />
                 </BuilderSearch>
               </>
             )}
@@ -620,6 +665,8 @@ const Builder = ({
           filter={filter}
           onChange={setFilter}
           domains={(legend?.domains ?? []).map(asDomain).filter((d): d is Domain => d !== null)}
+          sets={index.sets}
+          setsOnly={section === 'battlefields'}
           resultCount={shownCount}
           onClose={() => setFiltering(false)}
         />
@@ -630,6 +677,8 @@ const Builder = ({
           list={list}
           index={index}
           tab={sheet}
+          layout={layout}
+          onLayoutChange={setLayout}
           onClose={() => setSheet(null)}
           onStep={step1}
           onMove={(from, card) => {
@@ -644,16 +693,13 @@ const Builder = ({
           }}
           onCard={(card) => setDetails({ card, pick: null })}
           onChangeLegend={() => {
-            setSheet(null);
-            setStep('legend');
+            changeInSheet('legend');
           }}
           onChangeChampion={() => {
-            setSheet(null);
-            setStep(legend ? 'champion' : 'legend');
+            changeInSheet(legend ? 'champion' : 'legend');
           }}
           onAddLegend={() => {
-            setSheet(null);
-            setStep('extra');
+            changeInSheet('extra');
           }}
           onDropOffLegend={() => {
             if (apply(dropOffLegend(latest.current, index))) Haptics.selectionAsync();
@@ -694,6 +740,15 @@ const Builder = ({
               <Counters card={details.card} list={list} index={index} onStep={step1} />
             )
           }
+        />
+      )}
+
+      {importing && (
+        <ImportSheet
+          list={list}
+          index={index}
+          onImport={bringIn}
+          onClose={() => setImporting(false)}
         />
       )}
 

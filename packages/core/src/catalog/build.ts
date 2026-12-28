@@ -10,6 +10,7 @@
 import { domainFromRuneName } from '../decks/domains';
 import type { CardRef, DeckList } from '../types/deck';
 import { DECK_TARGETS, sectionTotals } from '../decks/sections';
+import { isSpecialPrint } from './basePrinting';
 import { bannedCardNames } from './legality';
 import { normalizeCardName } from './names';
 import { matchCard, type CatalogCard, type CatalogIndex, type CatalogPrinting } from './match';
@@ -58,12 +59,34 @@ export const canBeChampion = (card: CatalogCard, legend: CatalogCard): boolean =
 export const fitsLegend = (card: CatalogCard, legend: CatalogCard): boolean =>
   inDomains(card, legend) && (!isSignature(card) || sharesTag(card, legend));
 
-const byCostThenName = (a: CatalogCard, b: CatalogCard): number =>
-  (a.energy ?? 0) - (b.energy ?? 0) || (a.power ?? 0) - (b.power ?? 0) || a.name.localeCompare(b.name);
+/** By energy, then the set a card first came out in (Origins first), then name. */
+const byCost = (index: CatalogIndex) => {
+  const rank = new Map(index.sets.map((s, i) => [s.code, i]));
+  const setRank = (c: CatalogCard) =>
+    rank.get(index.setsByCard.get(c.id)?.[0] ?? '') ?? index.sets.length;
+  return (a: CatalogCard, b: CatalogCard): number =>
+    (a.energy ?? 0) - (b.energy ?? 0) || setRank(a) - setRank(b) || a.name.localeCompare(b.name);
+};
 
 /**
- * Every card that can be added to a section, cheapest first (battlefields and
- * runes by name). Only cards of the legend's domains; without a legend, none.
+ * A section's cards in reading order: by energy, then set, then name, whatever
+ * their type. Cards the catalog doesn't know come last. Returns a new array.
+ */
+export function sortByCost(refs: readonly CardRef[], index: CatalogIndex): CardRef[] {
+  const compare = byCost(index);
+  return refs
+    .map((ref) => ({ ref, card: cardOf(ref, index) }))
+    .sort((a, b) =>
+      a.card && b.card
+        ? compare(a.card, b.card)
+        : Number(!a.card) - Number(!b.card) || a.ref.name.localeCompare(b.ref.name),
+    )
+    .map(({ ref }) => ref);
+}
+
+/**
+ * Every card that can be added to a section, cheapest first, then by set
+ * and name. Only cards of the legend's domains; without a legend, none.
  */
 export function buildCandidates(
   section: BuildSection,
@@ -75,7 +98,7 @@ export function buildCandidates(
     .filter(
       (c) => types.includes(c.type) && c.supertype !== 'Token' && (legend !== null && fitsLegend(c, legend)),
     )
-    .sort(byCostThenName);
+    .sort(byCost(index));
 }
 
 /** The champions a legend's deck can choose from, by name. */
@@ -272,7 +295,7 @@ export type ArtOption = {
   /** What goes on the deck entry: null for the standard art. */
   code: string | null;
   printing: CatalogPrinting;
-  label: 'Standard' | 'Alt art' | 'Overnumbered' | 'Signed' | 'Promo';
+  label: 'Standard' | 'Alt art' | 'Overnumbered' | 'Signed' | 'Special' | 'Promo';
 };
 
 /**
@@ -302,9 +325,11 @@ function findArt(card: CatalogCard, index: CatalogIndex): ArtOption[] {
         ? 'Overnumbered'
         : p.promo
           ? 'Promo'
-          : p.alt_art || p.variant !== ''
-            ? 'Alt art'
-            : 'Standard';
+          : isSpecialPrint(p.code)
+            ? 'Special'
+            : p.alt_art || p.variant !== ''
+              ? 'Alt art'
+              : 'Standard';
   const out: ArtOption[] = [{ code: null, printing: base, label: 'Standard' }];
   const seen = new Set([pictureOf(base)]);
   const others = [...(index.printingsByCard.get(card.id) ?? [])].sort((a, b) => a.code.localeCompare(b.code));
@@ -452,9 +477,11 @@ export type CardFilter = {
   domain: string | null;
   /** Energy costs, any of them; `ENERGY_TOP` means that much or more. */
   energy: readonly number[];
+  /** Set codes, any of them; a reprint counts for each set it's in. */
+  sets: readonly string[];
 };
 
-export const NO_CARD_FILTER: CardFilter = { query: '', type: null, domain: null, energy: [] };
+export const NO_CARD_FILTER: CardFilter = { query: '', type: null, domain: null, energy: [], sets: [] };
 export const ENERGY_TOP = 7;
 
 /**
@@ -482,12 +509,22 @@ const searchTextOf = (card: CatalogCard): string => {
  * Cards matching a filter. Every word has to be in the card's name, type,
  * tags or text; cards with all of them in the name come first.
  */
-export function filterCards(cards: readonly CatalogCard[], filter: CardFilter): CatalogCard[] {
+export function filterCards(
+  cards: readonly CatalogCard[],
+  filter: CardFilter,
+  index: CatalogIndex,
+): CatalogCard[] {
   const words = plain(filter.query).split(/[\s,]+/).filter(Boolean);
   const found = cards.filter((c) => {
     if (filter.type && c.type !== filter.type) return false;
     if (filter.domain && !domainsOf(c).includes(filter.domain)) return false;
     if (filter.energy.length > 0 && !filter.energy.includes(Math.min(c.energy ?? 0, ENERGY_TOP))) {
+      return false;
+    }
+    if (
+      filter.sets.length > 0 &&
+      !index.setsByCard.get(c.id)?.some((code) => filter.sets.includes(code))
+    ) {
       return false;
     }
     return words.every((w) => searchTextOf(c).includes(w));

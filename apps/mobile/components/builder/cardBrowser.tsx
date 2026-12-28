@@ -93,8 +93,9 @@ const CardBrowser = ({
       filterCards(
         cards,
         battlefields ? { ...filter, type: null, domain: null, energy: [] } : filter,
+        index,
       ),
-    [cards, filter, battlefields],
+    [cards, filter, battlefields, index],
   );
   const shown = filter.mineOnly && !battlefields ? found.filter((c) => counts.has(c.id)) : found;
 

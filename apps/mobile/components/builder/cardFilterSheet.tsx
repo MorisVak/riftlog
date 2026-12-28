@@ -2,7 +2,13 @@ import React from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { ENERGY_TOP, NO_CARD_FILTER, type CardFilter, type Domain } from '@riftlog/core';
+import {
+  ENERGY_TOP,
+  NO_CARD_FILTER,
+  type CardFilter,
+  type CatalogSet,
+  type Domain,
+} from '@riftlog/core';
 import OverlaySheet from '@/components/builder/overlaySheet';
 import { DomainIcon, domainLabel } from '@/components/deck/domain';
 import { Section, Segmented } from '@/components/history/filterSheet';
@@ -23,7 +29,7 @@ export const NO_BROWSER_FILTER: BrowserFilter = { ...NO_CARD_FILTER, mineOnly: f
 type ActiveFilter = { key: string; label: string; clear: Partial<BrowserFilter> };
 
 /** What's filtered (not the search), each with what removing it resets. */
-export const activeFilters = (f: BrowserFilter): ActiveFilter[] => {
+export const activeFilters = (f: BrowserFilter, sets: CatalogSet[]): ActiveFilter[] => {
   const out: ActiveFilter[] = [];
   if (f.mineOnly) out.push({ key: 'mine', label: 'In deck', clear: { mineOnly: false } });
   const type = TYPES.find((t) => t.value === f.type);
@@ -37,6 +43,10 @@ export const activeFilters = (f: BrowserFilter): ActiveFilter[] => {
       label: `Energy ${f.energy.map(energyLabel).join(', ')}`,
       clear: { energy: [] },
     });
+  }
+  if (f.sets.length > 0) {
+    const names = sets.filter((s) => f.sets.includes(s.code)).map((s) => s.name);
+    out.push({ key: 'sets', label: names.join(', '), clear: { sets: [] } });
   }
   return out;
 };
@@ -66,13 +76,15 @@ export const FilterButton = ({ count, onPress }: { count: number; onPress: () =>
 /** The active filters above the search; tap one to drop it. */
 export const ActiveFilters = ({
   filter,
+  sets,
   onChange,
 }: {
   filter: BrowserFilter;
+  sets: CatalogSet[];
   onChange: (f: BrowserFilter) => void;
 }) => (
   <View className="mx-4 flex-row flex-wrap gap-2">
-    {activeFilters(filter).map((a) => (
+    {activeFilters(filter, sets).map((a) => (
       <TouchableOpacity
         key={a.key}
         accessibilityRole="button"
@@ -84,7 +96,9 @@ export const ActiveFilters = ({
         }}
         className="h-9 flex-row items-center gap-1.5 rounded-full border border-accent bg-accent/15 pl-3.5 pr-2.5"
       >
-        <Text className="font-display text-[14px] text-ink-primary">{a.label}</Text>
+        <Text numberOfLines={1} className="shrink font-display text-[14px] text-ink-primary">
+          {a.label}
+        </Text>
         <Icon name="x" size={14} className="text-accent-soft" />
       </TouchableOpacity>
     ))}
@@ -99,6 +113,8 @@ const CardFilterSheet = ({
   filter,
   onChange,
   domains,
+  sets,
+  setsOnly = false,
   resultCount,
   onClose,
 }: {
@@ -106,6 +122,9 @@ const CardFilterSheet = ({
   onChange: (f: BrowserFilter) => void;
   /** The legend's; with one there is nothing to choose. */
   domains: Domain[];
+  sets: CatalogSet[];
+  /** Battlefields: they have no energy, domain or other type. */
+  setsOnly?: boolean;
   resultCount: number;
   onClose: () => void;
 }) => {
@@ -118,13 +137,21 @@ const CardFilterSheet = ({
         : [...filter.energy, e].sort((a, b) => a - b),
     });
 
+  const toggleSet = (code: string) =>
+    onChange({
+      ...filter,
+      sets: filter.sets.includes(code)
+        ? filter.sets.filter((x) => x !== code)
+        : [...filter.sets, code],
+    });
+
   return (
     <OverlaySheet
       onClose={onClose}
       header={() => (
         <View className="flex-row items-center justify-between">
           <Text className="font-display-bold text-xl text-ink-primary">Filter cards</Text>
-          {activeFilters(filter).length > 0 && (
+          {activeFilters(filter, sets).length > 0 && (
             <TouchableOpacity
               accessibilityRole="button"
               onPress={() => {
@@ -143,67 +170,100 @@ const CardFilterSheet = ({
       {(close) => (
         <>
           <ScrollView className="shrink px-4" bounces={false} showsVerticalScrollIndicator={false}>
-            <Section title="Type">
-              <Segmented<string>
-                value={filter.type}
-                onChange={(type) => onChange({ ...filter, type })}
-                options={[{ value: null, label: 'All' }, ...TYPES]}
-              />
-            </Section>
-            {domains.length > 1 && (
-              <Section title="Domain">
-                <Segmented<string>
-                  value={filter.domain}
-                  onChange={(domain) => onChange({ ...filter, domain })}
-                  options={[
-                    { value: null, label: 'All' },
-                    ...domains.map((d) => ({
-                      value: d,
-                      label: domainLabel(d),
-                      icon: <DomainIcon domain={d} size={18} />,
-                    })),
-                  ]}
-                />
-              </Section>
+            {!setsOnly && (
+              <>
+                <Section title="Type">
+                  <Segmented<string>
+                    value={filter.type}
+                    onChange={(type) => onChange({ ...filter, type })}
+                    options={[{ value: null, label: 'All' }, ...TYPES]}
+                  />
+                </Section>
+                {domains.length > 1 && (
+                  <Section title="Domain">
+                    <Segmented<string>
+                      value={filter.domain}
+                      onChange={(domain) => onChange({ ...filter, domain })}
+                      options={[
+                        { value: null, label: 'All' },
+                        ...domains.map((d) => ({
+                          value: d,
+                          label: domainLabel(d),
+                          icon: <DomainIcon domain={d} size={18} />,
+                        })),
+                      ]}
+                    />
+                  </Section>
+                )}
+                <Section title="Energy">
+                  <View className="flex-row gap-1.5">
+                    {ENERGIES.map((e) => {
+                      const on = filter.energy.includes(e);
+                      return (
+                        <TouchableOpacity
+                          key={e}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Energy ${e}${e === ENERGY_TOP ? ' or more' : ''}`}
+                          accessibilityState={{ selected: on }}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            toggleEnergy(e);
+                          }}
+                          className={`h-12 flex-1 items-center justify-center rounded-xl border ${
+                            on ? 'border-accent bg-accent' : 'border-border bg-surface'
+                          }`}
+                        >
+                          <Text
+                            className={`font-display-bold text-[16px] ${on ? 'text-background' : 'text-ink-primary'}`}
+                          >
+                            {energyLabel(e)}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </Section>
+              </>
             )}
-            <Section title="Energy">
-              <View className="flex-row gap-1.5">
-                {ENERGIES.map((e) => {
-                  const on = filter.energy.includes(e);
+            <Section title="Set">
+              <View className="flex-row flex-wrap gap-2">
+                {sets.map((s) => {
+                  const on = filter.sets.includes(s.code);
                   return (
                     <TouchableOpacity
-                      key={e}
+                      key={s.code}
                       accessibilityRole="button"
-                      accessibilityLabel={`Energy ${e}${e === ENERGY_TOP ? ' or more' : ''}`}
                       accessibilityState={{ selected: on }}
                       onPress={() => {
                         Haptics.selectionAsync();
-                        toggleEnergy(e);
+                        toggleSet(s.code);
                       }}
-                      className={`h-12 flex-1 items-center justify-center rounded-xl border ${
+                      className={`h-11 justify-center rounded-xl border px-3.5 ${
                         on ? 'border-accent bg-accent' : 'border-border bg-surface'
                       }`}
                     >
                       <Text
-                        className={`font-display-bold text-[16px] ${on ? 'text-background' : 'text-ink-primary'}`}
+                        className={`font-display text-[14px] ${on ? 'text-background' : 'text-ink-secondary'}`}
                       >
-                        {energyLabel(e)}
+                        {s.name}
                       </Text>
                     </TouchableOpacity>
                   );
                 })}
               </View>
             </Section>
-            <Section title="Show">
-              <Segmented<'mine'>
-                value={filter.mineOnly ? 'mine' : null}
-                onChange={(v) => onChange({ ...filter, mineOnly: v === 'mine' })}
-                options={[
-                  { value: null, label: 'All cards' },
-                  { value: 'mine', label: 'In this deck' },
-                ]}
-              />
-            </Section>
+            {!setsOnly && (
+              <Section title="Show">
+                <Segmented<'mine'>
+                  value={filter.mineOnly ? 'mine' : null}
+                  onChange={(v) => onChange({ ...filter, mineOnly: v === 'mine' })}
+                  options={[
+                    { value: null, label: 'All cards' },
+                    { value: 'mine', label: 'In this deck' },
+                  ]}
+                />
+              </Section>
+            )}
           </ScrollView>
           <View className="px-4 pt-6" style={{ paddingBottom: insets.bottom + 12 }}>
             <TouchableOpacity

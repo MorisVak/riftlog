@@ -1075,25 +1075,14 @@ comes back with an alert if the server call fails. A swipe row's card must be
 opaque (`Pressable` + `bg-surface`, not `TouchableOpacity`) or the red action
 shows through on tap.
 
-**Editing a list** reuses the import screen: the deck screen's "Edit as text"
-pushes `/decks/import?deckId=…`, which pre-fills the box with
-`formatDeckText(list)` — tweak a line to change a few cards, or Clear + paste a
-whole new list. Same parser, preview, and error blocking as an import; Save is
-off until the list actually differs (compared as formatted text). The name
-isn't edited there. **Import and Edit list work the same way — one way to do
-it, no tabs:** one decklist box, and an **"Import deck
-code"** button above it that opens a code field (Paste, close). A good code —
-typed, pasted there, or pasted into the decklist box — fills the box with the
-list it stands for; the code stays visible with "Decklist updated from this
-code.", or a plain error. A code never stays in the decklist box. Text
-carries names only, so on save each
-card gets its printing back (`withPrintingsFrom`): the pasted code's first,
-else (editing) the deck's previous one; only new cards get the base printing.
-An import whose list is still exactly the code's is saved with
-`import_source = 'piltover_code'` and the code. Same
-cards with other printings count as a change. If the legend differs, Save
-asks first ("Change the legend?"). The deck screen re-reads on focus, quietly once shown, so
-it reflects the edit on return.
+**The import screen** (`decks/import.tsx`) is one decklist box and an **"Import
+deck code"** button above it that opens a code field (Paste, close). A good
+code — typed, pasted there, or pasted into the decklist box — fills the box
+with the list it stands for; the code stays visible with "Decklist updated
+from this code.", or a plain error. A code never stays in the decklist box.
+Text carries names only, so on save each card gets the pasted code's printing
+back (`withPrintingsFrom`). A list that is still exactly the code's is saved
+with `import_source = 'piltover_code'` and the code.
 
 **Deckbuilder** (`app/decks/build.tsx`, `components/builder/`, rules in core
 `catalog/build.ts`): legend → champion → cards, with tabs for main deck,
@@ -1106,21 +1095,46 @@ card's arts.
 - **Filters are a button beside the search that opens a sheet** like
   History's, with active ones as removable chips. A sideways row of chips
   was tried and rejected as not user friendly.
-- The bar at the bottom opens the deck sheet: the full list (each row with a
-  small picture of the card) and the stats.
+- The bar at the bottom opens the deck sheet: the deck and the stats. Runes come
+  right below legend and champion, as on the deck screen (owner). The main
+  deck is **one list by cost**, champion included, never split into units /
+  spells / gear (owner); rows with a small picture, or a gallery (the same
+  List / Gallery switch as the deck screen).
+- **"Change" in the deck sheet comes back to it**, after picking a card and on
+  going back (owner).
 - **The unfinished deck** is kept on the device (`lib/deckDraft.ts`, one
   key, one draft), cleared on save, discard and sign-out. Decks then shows
   "Continue …".
 - Overlays are plain views (`overlaySheet.tsx`), not Modals, so card details
   can open over the deck sheet. No Alert while the screen slides in: it left
   the transition stuck.
+- **A set's special prints** (`VEN-SP3`, `RAD-SP1`) are an art to choose,
+  labelled "Special", never a card's standard art (core `isSpecialPrint`).
 - `type-unit` / `type-spell` / `type-gear` tokens are the curve's colors.
-- "Edit as text" on the deck screen still opens the text editor below.
+- **Import** (`importSheet.tsx`): a labeled button when starting a new deck, the
+  download icon in the top bar later. One box takes text or a deck code
+  (`lib/readDeck.ts`); it replaces the deck in the builder, undo brings it back.
+- It's the only way to change a saved list; "Edit as text" was removed
+  (owner, 2026-12-28).
+
+**Share a deck** (`components/share/deckShareSheet.tsx`, `deckPicture.tsx`):
+the share button on the deck screen makes one 1920 × 1080 picture of the list
+(an earlier version too), or copies it as text. It should differ from Piltover
+Archive's and Rift Atlas's (owner): it lies on the sky of our painting, with
+the deck's name and Riftlog's lettering in a header on top (never at the
+bottom), legend
+and chosen champion side by side over battlefields and runes, whole cards by
+cost on the right. (Cards cut below their name and stacked as a cost curve,
+beside a large legend face, was tried: "looks really bad".) The picture is drawn at full
+size and only scaled down for the preview, so the file is sharp; Share waits
+for the art. iOS shows "Save Image" only with
+`NSPhotoLibraryAddUsageDescription` (app.json), so after a new native build.
+No QR code: decks have no public page to point to.
 
 **A match links to the list as played.** History's deck link and the match
 detail's "Decklist" go through `deckHref` (`lib/historyView.ts`) to
 `/decks/[id]?version=<pinned version>`. If the deck was edited since, the deck
-screen shows that version read-only (no rename, no Edit list) under an
+screen shows that version read-only (no rename, no Edit) under an
 "Outdated version" note with a "See current list" link; if the version
 is still current it's the normal view. The match detail says "You played an
 earlier version" when it differs (`MatchDeckRef.edited`).
@@ -1133,13 +1147,19 @@ placeholder that names the card — with a "×n" badge bottom-right and the
 chosen champion first, tagged "CC", as on Piltover Archive. Show changes
 works in both layouts (gallery: tinted badge + label, cut cards faded).
 
-**Version history.** The deck screen loads every version with the deck
+**Order.** By energy, then set in release order (the one a card first came out
+in), then name (owner): the builder's grid, and main deck and sideboard on the
+deck screen, deck sheet and deck picture (core `sortByCost`).
+
+**Version history.** The server keeps a deck's newest 20 versions and every
+played one (see `update_deck_list` in `../../supabase/CLAUDE.md`). The deck screen loads every version with the deck
 (`fetchDeckVersions`, oldest first, so "Version 1" is always the first
 import). Once there's more than one, a "Versions" expander card at the bottom
 (`components/deck/deckVersions.tsx`) lists them newest first — number, date,
 "Current" tag, nothing else. **Deleting a version:** swipe its row left, or
-open it and use the trash can at the top (both ask first; never the current
-one) → `deleteDeckVersion` → the `delete_deck_version` RPC, a **soft** delete:
+open it and use the trash can at the top (both ask first). Swiping the current
+one deletes it too: the deck goes back to the newest version left (the last
+one can't go) → `deleteDeckVersion` → the `delete_deck_version` RPC, a **soft** delete:
 a match played with it still opens it. `fetchDeckVersions` returns deleted
 ones too (`deleted`), so the others keep their numbers. Tapping an earlier one opens the same read-only
 `?version=` view a match link uses ("Version 1 of 2"); from there "See current
@@ -1198,7 +1218,7 @@ enters selection mode), the release counts as a tap and deselects the row. Name 
 (`parseDeckText` in `@riftlog/core`); the import screen shows each diagnostic
 inside its section and blocks saving only on errors, never on count warnings.
 Deck codes are recognised by shape (`looksLikeDeckCode`) and decoded with
-`decodeDeckCode` + `deckListFromCode` (see "Editing a list" above).
+`decodeDeckCode` + `deckListFromCode` (see "The import screen" above).
 
 **History rows** (`lib/historyView.ts` → `components/historyRow.tsx`). The
 view-model is the single place row display is decided; keep the components dumb.
@@ -1265,7 +1285,7 @@ Rules that are easy to get wrong:
   it read as misleading.)
 - **The default deck can be set in three places**: Home's hero (Change),
   the deck screen's top bar (**Make default** / **Default** pill beside
-  Edit list, `components/deck/defaultDeckToggle.tsx`; tap again to remove;
+  Edit, `components/deck/defaultDeckToggle.tsx`; tap again to remove;
   not on an earlier version), and Profile. All write
   `profiles.default_deck_id`. It was hard to find with Profile and a plain
   field on Home only.

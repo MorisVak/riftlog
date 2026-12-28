@@ -27,7 +27,10 @@ const PickGrid = ({
 }) => {
   const { width } = useWindowDimensions();
   const w = Math.floor((width - 32 - 20) / 3);
-  const shown = useMemo(() => filterCards(cards, { ...NO_CARD_FILTER, query }), [cards, query]);
+  const shown = useMemo(
+    () => filterCards(cards, { ...NO_CARD_FILTER, query }, index),
+    [cards, query, index],
+  );
   return (
     <FlatList
       data={shown}

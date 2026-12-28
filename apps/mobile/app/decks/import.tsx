@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   ScrollView,
@@ -9,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import {
@@ -18,7 +17,6 @@ import {
   deckListFromCode,
   formatDeckText,
   looksLikeDeckCode,
-  normalizeCardName,
   parseDeckText,
   printingsKey,
   withPrintingsFrom,
@@ -28,9 +26,7 @@ import {
 import {
   createDeck,
   DECK_NAME_MAX,
-  fetchDeck,
   isValidDeckName,
-  updateDeckList,
 } from '@/lib/decks';
 import ImportPreview from '@/components/deck/importPreview';
 import Icon from '@/components/icon';
@@ -38,6 +34,7 @@ import KeyboardDoneBar from '@/components/keyboardDoneBar';
 import { useCatalog } from '@/contexts/catalogContext';
 import { CTA_GLOW } from '@/components/ctaGlow';
 import { usePageSheetInsets } from '@/lib/pageSheetInsets';
+import { CODE_MESSAGES } from '@/lib/readDeck';
 import { SHEET_CLOSE_MS } from '@/lib/sheetClose';
 
 /**
@@ -70,20 +67,8 @@ const LIST_BAR = 'decklist-done';
 const defaultDeckName = (legendName: string | undefined): string =>
   (legendName ?? '').split(/,| - /)[0]?.trim().slice(0, DECK_NAME_MAX) ?? '';
 
-/** The legend as a match key, so "Riven - The Exile" and "Riven, The Exile" agree. */
-const legendKey = (list: DeckList): string | null =>
-  list.legend ? normalizeCardName(list.legend.name) : null;
-
-const CODE_MESSAGES: Record<'no_catalog' | 'invalid' | 'newer_format', string> = {
-  no_catalog:
-    "The card catalog hasn't loaded yet, and it's needed to sort a deck code. Connect to the internet and try again.",
-  invalid: "This doesn't look like a valid deck code. Copy it again from Piltover Archive.",
-  newer_format: 'This code comes from a newer Piltover Archive format. Update Riftlog to import it.',
-};
-
 /**
- * Import a deck, or with a `deckId` param edit one's list — one screen, one
- * way to do it in both: a decklist box (Piltover Archive → Export → Text),
+ * Import a deck: a decklist box (Piltover Archive → Export → Text),
  * and an "Import deck code" button above it that opens a code field. A good
  * code (typed, pasted there, or pasted into the decklist box) fills the box
  * with the list it stands for, sorted by the card catalog's types
@@ -91,19 +76,12 @@ const CODE_MESSAGES: Record<'no_catalog' | 'invalid' | 'newer_format', string> =
  * "Unsorted" section), and the code stays visible. Parsing is live and local.
  *
  * Text carries names only, so on save every card gets its printing back
- * (`withPrintingsFrom`): from the pasted code first, else (editing) from the
- * deck as it was — a text edit doesn't drop alt arts; only new cards get the
- * base printing.
+ * (`withPrintingsFrom`) from the pasted code, else the base printing.
  *
  * Importing saves through `createDeck` (the deck and its first immutable
  * version); a list that is still exactly a pasted code's is saved with
- * import_source 'piltover_code' and the code. Editing saves through
- * `updateDeckList`, a new immutable version — matches already played keep
- * the list they were played with. The box starts with the current list as
- * text (`formatDeckText`), so a change is editing a line and a new list is
- * Clear + paste; the name isn't edited here (the deck screen renames). A list
- * with the same cards but other printings counts as a change. If the legend
- * changes, Save asks first.
+ * import_source 'piltover_code' and the code. Changing a saved deck happens in
+ * the deckbuilder (`build.tsx`).
  */
 const ImportDeck = () => {
   // Android shows this modal full screen: keep it clear of the status bar.
@@ -112,10 +90,6 @@ const ImportDeck = () => {
   const { refresh: refreshCatalog } = useCatalog();
   useEffect(() => refreshCatalog(), [refreshCatalog]);
   const router = useRouter();
-  const { deckId } = useLocalSearchParams<{ deckId?: string }>();
-  const editing = typeof deckId === 'string' && deckId !== '';
-  // Edit mode: the list being edited, once loaded ('error' if it couldn't be).
-  const [original, setOriginal] = useState<DeckList | 'error' | null>(null);
   const [text, setText] = useState('');
   // The list from the last deck code imported, whose printings win on save.
   const [codeList, setCodeList] = useState<DeckList | null>(null);
@@ -131,37 +105,14 @@ const ImportDeck = () => {
   const { index } = useCatalog();
   const [notice, setNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!editing) return;
-    let active = true;
-    fetchDeck(deckId)
-      .then((deck) => {
-        if (!active) return;
-        if (!deck) {
-          setOriginal('error');
-          return;
-        }
-        setOriginal(deck.list);
-        setText(formatDeckText(deck.list));
-      })
-      .catch(() => active && setOriginal('error'));
-    return () => {
-      active = false;
-    };
-  }, [editing, deckId]);
-  const loadingOriginal = editing && original === null;
-  const originalList =
-    original !== null && original !== 'error' ? original : null;
-
   // A code never stays in the box: applyText turns it into its list.
   const parsed = useMemo((): ParsedDeck | null => {
     if (text.trim() === '') return null;
     const fromText = parseDeckText(text);
-    // Give every card its printing back: the pasted code's, else the deck's.
-    const fromCode = codeList ? withPrintingsFrom(fromText.list, codeList) : fromText.list;
-    const list = originalList ? withPrintingsFrom(fromCode, originalList) : fromCode;
+    // Give every card its printing back: the pasted code's.
+    const list = codeList ? withPrintingsFrom(fromText.list, codeList) : fromText.list;
     return { ...fromText, list };
-  }, [text, codeList, originalList]);
+  }, [text, codeList]);
   const sourceLines = useMemo(() => text.split(/\r\n|\r|\n/), [text]);
 
   const defaultName = defaultDeckName(parsed?.list.legend?.name);
@@ -181,26 +132,11 @@ const ImportDeck = () => {
       (parsed.list.unsorted?.length ?? 0) > 0);
   // Warnings never block a save; errors (dropped lines) do, so nothing the
   // user pasted silently goes missing.
-  // Edit mode: compared as formatted text, so extra spaces / blank lines or
-  // retyping the same list don't count as a change.
-  // Printings count too, so swapping in alt arts from a code is a change.
-  const changed =
-    !editing ||
-    (parsed !== null &&
-      originalList !== null &&
-      (formatDeckText(parsed.list) !== formatDeckText(originalList) ||
-        printingsKey(parsed.list) !== printingsKey(originalList)));
-  const legendChanged =
-    editing &&
-    parsed !== null &&
-    originalList !== null &&
-    legendKey(parsed.list) !== legendKey(originalList);
   const canSave =
     !saving &&
     hasCards &&
     errorCount === 0 &&
-    changed &&
-    (editing ? originalList !== null : isValidDeckName(name));
+    isValidDeckName(name);
 
   const close = () => {
     if (router.canGoBack()) router.back();
@@ -265,38 +201,12 @@ const ImportDeck = () => {
     else applyText(clip);
   };
 
-  // A new legend is a different deck in all but name; make sure it's meant.
-  const confirmSave = () => {
-    if (!canSave || parsed === null) return;
-    if (!legendChanged || originalList === null) {
-      void save();
-      return;
-    }
-    const from = originalList.legend?.name ?? 'no legend';
-    const to = parsed.list.legend?.name ?? 'no legend';
-    Alert.alert(
-      'Change the legend?',
-      `This list has ${to} instead of ${from}. Save it to this deck anyway?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Save', onPress: () => void save() },
-      ],
-    );
-  };
-
   const save = async () => {
     if (!canSave || parsed === null) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setSaving(true);
     setNotice(null);
     try {
-      if (editing) {
-        await updateDeckList(deckId, parsed.list);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        // Back to the deck screen, which refreshes on focus.
-        close();
-        return;
-      }
       // Still exactly the pasted code's list: record where it came from.
       const fromCode =
         codeList !== null &&
@@ -342,7 +252,7 @@ const ImportDeck = () => {
         >
           <View className="mb-5 flex-row items-center justify-between">
             <Text className="font-display-bold text-[26px] tracking-tight text-ink-primary">
-              {editing ? 'Edit decklist' : 'Import deck'}
+              Import deck
             </Text>
             <TouchableOpacity
               accessibilityRole="button"
@@ -354,28 +264,24 @@ const ImportDeck = () => {
             </TouchableOpacity>
           </View>
 
-          {!editing && (
-            <>
-              <Text className="mb-2 font-display text-base text-ink-secondary">
-                Deck name
-              </Text>
-              <TextInput
-                value={nameInput}
-                onChangeText={setNameInput}
-                placeholder={defaultName || 'Name this deck'}
-                maxLength={DECK_NAME_MAX}
-                accessibilityLabel="Deck name"
-                className="rounded-xl border border-border bg-elevated px-4 py-3 text-base text-ink-primary placeholder:text-ink-tertiary"
-              />
-              <Text className="mb-5 mt-1.5 px-1 text-[12px] leading-4 text-ink-tertiary">
-                {nameInput.trim() !== ''
-                  ? 'You can rename it later from the deck screen.'
-                  : defaultName
-                    ? `Leave empty to name it “${defaultName}”, after your legend.`
-                    : "Leave empty to use your legend's name."}
-              </Text>
-            </>
-          )}
+          <Text className="mb-2 font-display text-base text-ink-secondary">
+            Deck name
+          </Text>
+          <TextInput
+            value={nameInput}
+            onChangeText={setNameInput}
+            placeholder={defaultName || 'Name this deck'}
+            maxLength={DECK_NAME_MAX}
+            accessibilityLabel="Deck name"
+            className="rounded-xl border border-border bg-elevated px-4 py-3 text-base text-ink-primary placeholder:text-ink-tertiary"
+          />
+          <Text className="mb-5 mt-1.5 px-1 text-[12px] leading-4 text-ink-tertiary">
+            {nameInput.trim() !== ''
+              ? 'You can rename it later from the deck screen.'
+              : defaultName
+                ? `Leave empty to name it “${defaultName}”, after your legend.`
+                : "Leave empty to use your legend's name."}
+          </Text>
 
           {!codeOpen && (
             <TouchableOpacity
@@ -490,8 +396,7 @@ const ImportDeck = () => {
               setNotice(null);
               applyText(t);
             }}
-            placeholder={loadingOriginal ? 'Loading deck…' : 'Paste your decklist here'}
-            editable={!loadingOriginal}
+            placeholder="Paste your decklist here"
             multiline
             textAlignVertical="top"
             autoCapitalize="none"
@@ -540,12 +445,6 @@ const ImportDeck = () => {
             <ImportPreview parsed={parsed} sourceLines={sourceLines} />
           )}
 
-          {original === 'error' && (
-            <Text className="mt-4 text-center text-sm text-loss-text">
-              Couldn&apos;t load this deck. Close and try again.
-            </Text>
-          )}
-
           {notice !== null && (
             <Text className="mt-4 text-center text-sm text-loss-text">
               {notice}
@@ -554,11 +453,6 @@ const ImportDeck = () => {
 
           {parsed !== null && (
             <View className="mt-6">
-              {editing && !changed && errorCount === 0 && (
-                <Text className="mb-3 text-center text-[13px] leading-[18px] text-ink-secondary">
-                  No changes yet.
-                </Text>
-              )}
               {errorCount > 0 && (
                 <Text className="mb-3 text-center text-[13px] leading-[18px] text-ink-secondary">
                   {errorCount === 1
@@ -570,7 +464,7 @@ const ImportDeck = () => {
                 accessibilityRole="button"
                 accessibilityState={{ disabled: !canSave, busy: saving }}
                 disabled={!canSave}
-                onPress={confirmSave}
+                onPress={() => void save()}
                 style={canSave ? CTA_GLOW : undefined}
                 className={`items-center rounded-full px-5 py-4 ${
                   canSave ? 'bg-accent active:bg-accent-strong' : 'bg-surface'
@@ -581,7 +475,7 @@ const ImportDeck = () => {
                     canSave ? 'text-background' : 'text-ink-tertiary'
                   }`}
                 >
-                  {saving ? 'Saving…' : editing ? 'Save changes' : 'Save deck'}
+                  {saving ? 'Saving…' : 'Save deck'}
                 </Text>
               </TouchableOpacity>
             </View>

@@ -51,6 +51,8 @@ const BuilderTile = ({
   single,
   arts,
   banned,
+  tapOpens = false,
+  chosen = false,
   actions,
 }: {
   card: CatalogCard;
@@ -66,6 +68,10 @@ const BuilderTile = ({
   single: boolean;
   arts: number;
   banned: boolean;
+  /** A tap opens the details instead of adding (the deck sheet's gallery). */
+  tapOpens?: boolean;
+  /** The chosen champion: gold frame, no counter. */
+  chosen?: boolean;
   actions: TileActions;
 }) => {
   const scale = useSharedValue(1);
@@ -86,15 +92,15 @@ const BuilderTile = ({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${card.name}, ${count} in the deck${banned ? ', banned' : ''}`}
-        accessibilityHint="Adds a copy. Hold for details."
-        onPress={() => actions.add(card)}
+        accessibilityHint={tapOpens ? 'Opens its details.' : 'Adds a copy. Hold for details.'}
+        onPress={() => (tapOpens ? actions.details(card) : actions.add(card))}
         onLongPress={() => actions.details(card)}
         delayLongPress={300}
         className="active:opacity-80"
       >
-        <CardArt card={refTo(card, 1, code)} variant="tile" width={width} quick />
+        <CardArt card={refTo(card, 1, code)} variant="tile" width={width} chosen={chosen} quick />
       </Pressable>
-      {count > 0 && (
+      {count > 0 && !tapOpens && (
         <View
           pointerEvents="none"
           className="absolute -inset-0.5 rounded-[10px] border-2 border-accent"
@@ -112,7 +118,7 @@ const BuilderTile = ({
         </View>
       )}
       {arts > 1 && <ArtsBadge count={arts} onPress={() => actions.details(card)} />}
-      {count > 0 && (
+      {count > 0 && !chosen && (
         <View
           style={{ height: 40 }}
           className="absolute inset-x-1 bottom-1 flex-row items-center justify-between rounded-lg border border-accent bg-background/95"
