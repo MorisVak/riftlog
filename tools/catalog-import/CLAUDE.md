@@ -54,7 +54,8 @@ compares with the database.
   for printings numbered above their set size, takes card text from the rich
   field (line breaks kept), and groups printings into cards by
   `normalizeCardName`. A card's fields come from its base printing
-  (`pickBasePrinting` in `@riftlog/core`, the same rule the app uses).
+  (`pickBasePrinting` in `@riftlog/core`, the same rule the app uses); its text
+  is the newest wording, special prints (`VEN-SP3`) included.
   Status: a set with no or a future release date is `spoiler`.
 - `src/plan.ts` — pure: desired rows vs. the database → inserts / updates
   (only rows that really differ), skips, conflicts, rows gone, safety stops.

@@ -18,15 +18,23 @@ export type BasePrintingCandidate = {
   setReleasedOn: string | null;
 };
 
-/** Main sets rank first, then OGS (the starter set), then promo sets. */
-const tier = (p: BasePrintingCandidate): number => (p.promo ? 2 : p.set_code === 'OGS' ? 1 : 0);
+/**
+ * A set's special prints, numbered apart from it (`VEN-SP3`): new art for a
+ * card that has a normal printing elsewhere. The catalog has no flag for them.
+ */
+export const isSpecialPrint = (code: string): boolean => /-SP\d+/.test(code);
+
+/** Main sets rank first, then OGS (the starter set), special prints, promo sets. */
+const tier = (p: BasePrintingCandidate): number =>
+  p.promo ? 3 : isSpecialPrint(p.code) ? 2 : p.set_code === 'OGS' ? 1 : 0;
 
 /** No variant suffix and not alt art, overnumbered or signed. */
 const isPlain = (p: BasePrintingCandidate): boolean =>
   p.variant === '' && !p.alt_art && !p.overnumbered && !p.signed;
 
 /**
- * A released printing over a spoiler; then main set, OGS, promo; then a plain
+ * A released printing over a spoiler; then main set, OGS, special print,
+ * promo; then a plain
  * printing over a variant; then the most recently released set (a reprint may
  * carry newer wording); then the lowest code, so the result is stable.
  */

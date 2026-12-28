@@ -143,8 +143,10 @@ describe('pickBasePrinting', () => {
     expect(pickBasePrinting([p('SFD-149a', { variant: 'a', alt_art: true }), p('SFD-149')])?.code).toBe('SFD-149');
   });
 
-  it('prefers the newest main set, then OGS, then promos', () => {
-    expect(pickBasePrinting([p('SFD-149'), p('VEN-SP5')])?.code).toBe('VEN-SP5');
+  it('prefers the newest main set, then OGS, special prints, promos', () => {
+    expect(pickBasePrinting([p('VEN-SP5'), p('SFD-149')])?.code).toBe('SFD-149');
+    expect(pickBasePrinting([p('VEN-SP6'), p('OGS-014')])?.code).toBe('OGS-014');
+    expect(pickBasePrinting([p('OPP-OGS-014', { promo: true }), p('VEN-SP6')])?.code).toBe('VEN-SP6');
     expect(pickBasePrinting([p('OPP-OGS-011', { promo: true }), p('OGS-011')])?.code).toBe('OGS-011');
     // A newer overnumbered reprint doesn't beat the plain original.
     expect(pickBasePrinting([p('VEN-176', { overnumbered: true }), p('OGN-117')])?.code).toBe('OGN-117');
