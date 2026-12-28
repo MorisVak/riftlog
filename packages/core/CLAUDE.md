@@ -41,6 +41,9 @@ So nothing here can assume a specific runtime. Pure TS only.
     │   ├── sections.ts       DeckSection, DECK_TARGETS, sectionTotals, emptyDeckList
     │   ├── domains.ts        DOMAINS, domainFromRuneName, deckDomains
     │   ├── diff.ts           diffDeckLists (per-section card changes), deckCardKey
+    │   ├── sideboardPlan.ts  the sideboard guide's plans: plansFor (a legend, then general ones by
+    │   │                     domain), shownPlans, swapOf / splitPlan (going first / second), planCards,
+    │   │                     stepPlan, planIssues (notes, never blockers), fitPlan
     │   ├── neeko.ts          Neeko's additional legends: playsNeeko, legendRuleIssue
     │   ├── deckCode.ts       deck codes: decode / encode / DeckCodeError, deckCodeSetId,
     │   │                     deckCodeCanCarry — the ONLY importer of

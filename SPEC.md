@@ -634,8 +634,8 @@ import step will follow the required one once deck import (Feature 4) exists.
 ## Feature 12 — Deckbuilder and sideboard guide
 
 **Status:** planned as one release (owner, 2026-12-27). The deckbuilder is
-built on the branch `deckbuilder`, with open checks (see the todo list). The
-sideboard guide is a concept: not designed, not in the data model.
+built on the branch `deckbuilder`, with open checks (see the todo list). So is
+the sideboard guide.
 
 **Deckbuilder.** Build a deck from scratch or adjust one on the go: search the
 card catalog, add and remove cards, see the counts per section. Players
@@ -645,18 +645,26 @@ there to build on: the catalog on the device, immutable deck versions
 
 ### Sideboard guide
 
-**What it is.** A player writes down what they side in and out for each
-matchup: per deck, a list of matchups, each with cards in and cards out.
-It's the player's own plan, not data from other players.
+**Built 2026-12-28** (branch `deckbuilder`), to be tested together with the
+deckbuilder. Per deck, a list of plans: the opponent's **legend**, cards out of
+the main deck, cards in from the sideboard, a note. One legend can have
+**several named plans** ("Aggro", "Control"), since one legend is played as
+different decks (owner). It's the player's own plan, never data from others.
 
-**Where it shows up.** Mainly on the between-games screen of a Bo3, so the
-player can check the guide for the current matchup while sideboarding
-(that break is on the match clock). Also viewable from the deck.
-
-**Open design:** how a matchup is identified — matches now record the
-opponent's legend (Feature 1), the natural key —
-whether the guide belongs to a deck or to a deck version, and whether it
-links to the deck's actual sideboard so counts can be checked.
+- **On the deck screen:** "Sideboard guide" opens every plan by legend.
+- **Between games of a Bo3** the plan for their legend is one tap away, and
+  **closed until then** (owner): what you side is secret, and the phone lies
+  between both players. The closed row looks the same with or without a plan.
+  It closes again when you leave the app and on the next break. With several
+  plans, their names switch between them; they can be edited or added there. The plans are read when the match starts, so the break needs no
+  connection.
+- **It belongs to the deck, not to a version.** After an edit, a plan with
+  cards the deck no longer has is marked, and "Remove" cuts them. Uneven in
+  and out is a note, never a blocker.
+- **Going first / second** (owner): a plan is one list, or split into two.
+- **General plans** (owner): against one or two domains, for a legend you have
+  no plan for. They show only then, if the legend has all of the plan's
+  domains; an exact pair comes before a single domain.
 
 ---
 
@@ -782,7 +790,7 @@ Mark an item here when it does, then add it to the build order below.
 | # | Item | Phase on site | Spec | Depends on | Todo? |
 | - | ---- | ------------- | ---- | ---------- | ----- |
 | 1 | Match mode (QR) | Up next | Feature 8 | Accounts | Not yet |
-| 2 | Sideboard guide | Planned | Feature 12 | Decks | Not yet |
+| 2 | Sideboard guide | Built, in testing | Feature 12 | Decks | Not yet |
 | 3 | Stats | Planned | Feature 13 | Quick log helps | Not yet |
 | 4 | Tags | Planned | Feature 16 | Match history (built) | Not yet |
 | 5 | Quick log | Planned | Feature 15 | Match write path | Not yet |
@@ -950,7 +958,7 @@ matching the incremental philosophy in `CLAUDE.md`.
    Riftcodex, art behind a build flag, card details.)_ Shipping art publicly
    needs the approved Riot API key. Known gap: RAD. (Feature 6.)
 10. **Match mode (QR)** — first of the planned features. (Feature 8.)
-11. **Sideboard guide** — concept. (Feature 12.)
+11. **Sideboard guide** — built, in testing. (Feature 12.)
 12. **Tags** — concept; your own named, colored labels on matches, to
     review an event's games together. (Feature 16.)
 13. **Quick log** — concept; log a finished match without live scoring.

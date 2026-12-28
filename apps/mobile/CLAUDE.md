@@ -86,6 +86,7 @@ Parent conventions in `../../CLAUDE.md` (pnpm-only, Riot policy, etc.) apply.
   - `decks/import.tsx` — paste-a-decklist import (modal)
   - `decks/build.tsx` — the deckbuilder, for new decks (Decks → New) and
     saved ones ("Edit" on the deck screen); see "Deckbuilder" below
+  - `decks/guide.tsx` — a deck's sideboard guide
   - `decks/[id].tsx` — one saved deck, read-only
   - `feedback.tsx` — the feedback inbox (feedback admins only)
 - `components/` — reusable UI components; deck UI lives in `components/deck/`
@@ -1116,6 +1117,25 @@ card's arts.
   (`lib/readDeck.ts`); it replaces the deck in the builder, undo brings it back.
 - It's the only way to change a saved list; "Edit as text" was removed
   (owner, 2026-12-28).
+
+**Sideboard guide** (`app/decks/guide.tsx`, `components/sideboard/`, rules in
+core `decks/sideboardPlan.ts`, reads and writes in `lib/sideboardPlans.ts`):
+plans per deck and opponent's legend, several per legend told apart by name, or
+general ones against one or two domains. A plan can be split into going first
+and second ("1st / 2nd").
+
+- **The editor** (`planEditor.tsx`) uses the builder's tiles: tap what goes out,
+  then what comes in. It saves when it closes; a new plan left empty is
+  dropped. The "n out, n in" line keeps its space, or the first tap would push
+  the cards away.
+- **The break of a Bo3** has the plan (`matchPlan.tsx`) behind "Show":
+  **never open it by itself** (owner), the opponent sees the screen too. Closed,
+  it's the same row with or without a plan, no name or count on it. It closes
+  when the app goes to the background. Open, the banner gets smaller. `useMatchPlans` (in `MatchSync`) puts the plans on
+  `Match.sideboard` when the match starts and reads them again at each break:
+  they're kept with the in-progress match, so no connection is needed and
+  there's no extra local store. Dropped when the match ends, never saved with
+  it. Not read yet → it says so, rather than "no plan".
 
 **Share a deck** (`components/share/deckShareSheet.tsx`, `deckPicture.tsx`):
 the share button on the deck screen makes one 1920 × 1080 picture of the list

@@ -306,6 +306,18 @@ The client embeds the current version with
 `deck_versions!decks_current_version_fkey(...)`; the FK name is required
 because the two tables are related both ways.
 
+### Sideboard plans
+
+**`sideboard_plans`** — a deck's sideboard guide: `deck_id` + `owner_id`
+(composite FK, so only for your own deck; gone with the account), `legend` (by
+card name; null for a general plan, which has one or two `domains` instead —
+exactly one of the two), `name` (the kind of deck, `''` for none — several plans per legend
+are fine), `cards_out` / `cards_in` (`CardRef[]`), `going_second`
+(`{out, in}` when that differs, else null), `notes`. Belongs to the
+deck, not a version. Plain rows the owner reads and writes directly under RLS
+(no RPC: nothing pins them); deletes are hard. At most 100 per deck
+(`too_many_plans`, a trigger).
+
 ### Card catalog
 
 Every Riftbound card and printing, owned by us

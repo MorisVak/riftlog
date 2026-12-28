@@ -46,6 +46,7 @@ const BuilderTile = ({
   width,
   height,
   count,
+  countLabel,
   elsewhere,
   full,
   single,
@@ -61,6 +62,8 @@ const BuilderTile = ({
   width: number;
   height: number;
   count: number;
+  /** The count for screen readers; "2 in the deck" without it. */
+  countLabel?: string;
   /** "CC", "1 in side" … copies in another place, or null. */
   elsewhere: string | null;
   full: boolean;
@@ -91,7 +94,7 @@ const BuilderTile = ({
     <Animated.View style={[{ width, height, opacity: full && count === 0 ? 0.6 : 1 }, pop]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${card.name}, ${count} in the deck${banned ? ', banned' : ''}`}
+        accessibilityLabel={`${card.name}, ${countLabel ?? `${count} in the deck`}${banned ? ', banned' : ''}`}
         accessibilityHint={tapOpens ? 'Opens its details.' : 'Adds a copy. Hold for details.'}
         onPress={() => (tapOpens ? actions.details(card) : actions.add(card))}
         onLongPress={() => actions.details(card)}

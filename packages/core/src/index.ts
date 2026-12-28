@@ -85,6 +85,7 @@ export {
   artOptions,
   buildCandidates,
   cardOf,
+  domainsOf,
   championCandidates,
   changeRune,
   chooseChampion,
@@ -159,6 +160,25 @@ export {
   toPointEvents,
   type ScoreStep,
 } from './matches/timeline';
+export {
+  PLAN_DOMAINS_MAX,
+  PLAN_NAME_MAX,
+  fitPlan,
+  isEmptyPlan,
+  planCards,
+  planCount,
+  planIssues,
+  plansFor,
+  shownPlans,
+  splitPlan,
+  stepPlan,
+  swapOf,
+  type PlanIssue,
+  type PlanSide,
+  type PlanSwap,
+  type PlanTurn,
+  type SideboardPlan,
+} from './decks/sideboardPlan';
 export { NOTE_MAX, normalizeNote } from './matches/notes';
 export {
   EXTRA_TURNS,

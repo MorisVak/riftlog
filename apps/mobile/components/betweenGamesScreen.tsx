@@ -1,4 +1,6 @@
 import {
+  Alert,
+  AppState,
   Keyboard,
   Platform,
   Pressable,
@@ -20,7 +22,11 @@ import * as Haptics from 'expo-haptics';
 import { useMatch } from '@/contexts/matchContext';
 import { useAuth } from '@/contexts/authContext';
 import { winsLabel } from '@/lib/playerText';
-import type { Match } from '@riftlog/core';
+import type { Match, PlanTurn, SideboardPlan } from '@riftlog/core';
+import { randomUUID } from 'expo-crypto';
+import MatchPlan from './sideboard/matchPlan';
+import PlanEditor from './sideboard/planEditor';
+import { deletePlan, savePlan, withPlan } from '@/lib/sideboardPlans';
 import MatchClock from './matchClock';
 import InlineNote from './match/inlineNote';
 import VersusBanner from './match/versusBanner';
@@ -164,7 +170,19 @@ const SeriesTracker = ({ match }: { match: Match }) => {
  * escape hatch, "End round".
  */
 const BetweenGamesScreen = () => {
-  const { match, advanceGame, concludeMatch, setGameNote } = useMatch();
+  const { match, advanceGame, concludeMatch, setGameNote, setMatchPlans, pickMatchPlan } =
+    useMatch();
+  const [editing, setEditing] = useState<{ plan: SideboardPlan; isNew: boolean } | null>(null);
+  // The plan is secret: closed on every break until you open it, and closed
+  // again when you leave the app or put the phone away.
+  const [planOpen, setPlanOpen] = useState(false);
+  const [planTurn, setPlanTurn] = useState<PlanTurn>('first');
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') setPlanOpen(false);
+    });
+    return () => sub.remove();
+  }, []);
   const { status } = useAuth();
   // Out of time between games: no new game starts (Tournament Rules 408.2.d),
   // so ending the round becomes the main button. Playing on stays possible.
@@ -249,12 +267,14 @@ const BetweenGamesScreen = () => {
   };
 
   // Landscape: centred, clear of the clocks in the corners (74pt each). Portrait:
-  // whatever the rest leaves over (about 436pt with the overtime labels), so there's no empty band
+  // whatever the rest leaves over (about 504pt with the overtime labels and the closed plan), so there's no empty band
   // above the button.
   const bannerHeight = landscape
     ? Math.min(300, height - 148)
-    : Math.round(
-        Math.min(440, Math.max(216, height - insets.top - insets.bottom - 436)),
+    : planOpen // The banner makes room for it.
+      ? 176
+      : Math.round(
+        Math.min(440, Math.max(216, height - insets.top - insets.bottom - 504)),
       );
 
   const banner = (
@@ -312,6 +332,39 @@ const BetweenGamesScreen = () => {
     </View>
   );
 
+  const deck = p1?.deck;
+  const plan = status === 'authed' && deck?.deckId && (
+    <MatchPlan
+      match={match}
+      open={planOpen}
+      onToggle={() => setPlanOpen((open) => !open)}
+      turn={planTurn}
+      onTurn={setPlanTurn}
+      onPick={pickMatchPlan}
+      onEdit={(existing) => {
+        Keyboard.dismiss();
+        setEditing(
+          existing
+            ? { plan: existing, isNew: false }
+            : {
+                plan: {
+                  id: randomUUID(),
+                  deckId: deck.deckId ?? '',
+                  legend: p2?.legend?.name ?? '',
+                  domains: [],
+                  name: '',
+                  out: [],
+                  in: [],
+                  second: null,
+                  notes: null,
+                },
+                isNew: true,
+              },
+        );
+      }}
+    />
+  );
+
   // Clear of the notch, whichever side it's on; the same on both sides so the
   // two clocks mirror each other.
   const side = Math.max(insets.left, insets.right) + 20;
@@ -350,6 +403,7 @@ const BetweenGamesScreen = () => {
           <View className="flex-1">{banner}</View>
           <View className="w-[340px] gap-4">
             <SeriesTracker match={match} />
+            {plan}
             {note}
             {actions}
           </View>
@@ -366,6 +420,7 @@ const BetweenGamesScreen = () => {
           {banner}
           <View className="mt-4 gap-4">
             <SeriesTracker match={match} />
+            {plan}
             {note}
           </View>
           {/* The button sits low, in thumb reach; the keyboard can squeeze
@@ -377,6 +432,41 @@ const BetweenGamesScreen = () => {
       )}
         </ScrollView>
       </AndroidKeyboardAvoider>
+
+      {editing && deck && (
+        <PlanEditor
+          key={editing.plan.id}
+          plan={editing.plan}
+          list={deck.list}
+          startTurn={planTurn}
+          onDone={(changed) => {
+            if (changed) {
+              setMatchPlans(match.id, (plans) => withPlan(plans, changed));
+              savePlan(changed);
+              if (editing.isNew) pickMatchPlan(changed.id);
+            }
+            setEditing(null);
+          }}
+          onDelete={
+            editing.isNew
+              ? undefined
+              : () => {
+                  const { id } = editing.plan;
+                  deletePlan(id)
+                    .then(() =>
+                      setMatchPlans(match.id, (plans) => plans.filter((p) => p.id !== id)),
+                    )
+                    .catch(() =>
+                      Alert.alert(
+                        'Could not delete',
+                        'Please check your connection and try again.',
+                      ),
+                    );
+                  setEditing(null);
+                }
+          }
+        />
+      )}
 
       {confirmOpen && (
         <EndRoundConfirm

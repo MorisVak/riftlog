@@ -11,8 +11,9 @@ import {
   type Deck,
   type DeckVersion,
 } from '@/lib/decks';
+import { useSideboardPlans } from '@/hooks/useSideboardPlans';
 import { myDecksCache } from '@/lib/sessionCache';
-import { diffDeckLists } from '@riftlog/core';
+import { diffDeckLists, type SideboardPlan } from '@riftlog/core';
 import DeckVersions, {
   DELETE_VERSION_MESSAGE,
   deleteVersionTitle,
@@ -70,6 +71,7 @@ const DeckDetail = () => {
     from?: string;
   }>();
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  const { plans } = useSideboardPlans(id);
 
   const intro = useSharedValue(0);
   const introStyle = useRise(intro);
@@ -370,6 +372,19 @@ const DeckDetail = () => {
               }
               layout={layout}
               onLayoutChange={setLayout}
+              guide={
+                state.played ? undefined : (
+                  <GuideRow
+                    plans={plans}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/decks/guide',
+                        params: { deckId: state.deck.id },
+                      })
+                    }
+                  />
+                )
+              }
               changes={
                 previous && showChanges
                   ? diffDeckLists(
@@ -445,6 +460,33 @@ const DeckDetail = () => {
         />
       )}
     </View>
+  );
+};
+
+/** Opens the deck's sideboard guide; says how many plans it has. */
+const GuideRow = ({
+  plans,
+  onPress,
+}: {
+  plans: SideboardPlan[] | null;
+  onPress: () => void;
+}) => {
+  const count = plans?.length ?? 0;
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      onPress={onPress}
+      className="mt-4 min-h-[52px] flex-row items-center gap-2.5 rounded-2xl border border-border bg-surface px-4"
+    >
+      <Icon name="repeat" size={16} className="text-accent" />
+      <Text className="flex-1 font-display text-base text-ink-primary">Sideboard guide</Text>
+      {count > 0 && (
+        <Text className="text-[13px] text-ink-secondary">
+          {count} {count === 1 ? 'plan' : 'plans'}
+        </Text>
+      )}
+      <Icon name="chevron-right" size={18} className="text-ink-secondary" />
+    </TouchableOpacity>
   );
 };
 

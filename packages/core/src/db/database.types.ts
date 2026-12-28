@@ -732,6 +732,60 @@ export type Database = {
         }
         Relationships: []
       }
+      sideboard_plans: {
+        Row: {
+          cards_in: NonNullable<Json>
+          cards_out: NonNullable<Json>
+          created_at: string
+          deck_id: string
+          domains: string[]
+          going_second: Json | null
+          id: string
+          legend: string | null
+          name: string
+          notes: string | null
+          owner_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cards_in?: NonNullable<Json>
+          cards_out?: NonNullable<Json>
+          created_at?: string
+          deck_id: string
+          domains?: string[]
+          going_second?: Json | null
+          id?: string
+          legend?: string | null
+          name?: string
+          notes?: string | null
+          owner_id?: string
+          updated_at?: string
+        }
+        Update: {
+          cards_in?: NonNullable<Json>
+          cards_out?: NonNullable<Json>
+          created_at?: string
+          deck_id?: string
+          domains?: string[]
+          going_second?: Json | null
+          id?: string
+          legend?: string | null
+          name?: string
+          notes?: string | null
+          owner_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sideboard_plans_deck_id_owner_id_fkey"
+            columns: ["deck_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "decks"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
       waitlist: {
         Row: {
           android_requested_at: string | null

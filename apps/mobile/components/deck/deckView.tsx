@@ -54,6 +54,7 @@ const DeckView = ({
   changes = null,
   layout = 'list',
   onLayoutChange,
+  guide,
 }: {
   name: string;
   list: DeckList;
@@ -64,6 +65,8 @@ const DeckView = ({
   layout?: DeckLayout;
   /** When set, a List / Gallery switch is shown under the domain chips. */
   onLayoutChange?: (layout: DeckLayout) => void;
+  /** The way to the sideboard guide, above the sections. */
+  guide?: React.ReactNode;
 }) => {
   const gallery = layout === 'gallery';
   // Unsorted cards (deck-code printings the catalog didn't know) move into
@@ -140,6 +143,8 @@ const DeckView = ({
           )}
         </View>
       )}
+
+      {guide}
 
       {/* Neeko's three extra legends, as cards in a row (as Piltover
           Archive shows them) in both layouts. Shown with Neeko in the deck

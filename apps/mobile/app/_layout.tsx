@@ -112,6 +112,7 @@ const RootStack = () => {
             name="decks/build"
             options={{ headerShown: false, gestureEnabled: false }}
           />
+          <Stack.Screen name="decks/guide" options={{ headerShown: false }} />
           <Stack.Screen name="decks/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="matches/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="feedback" options={{ headerShown: false }} />

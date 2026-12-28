@@ -7,7 +7,7 @@
  * Nothing here blocks a save. The builder only stops at the copy limit, and
  * `deckBuildIssues` says what else a list breaks, as notes.
  */
-import { domainFromRuneName } from '../decks/domains';
+import { domainFromRuneName, type Domain } from '../decks/domains';
 import type { CardRef, DeckList } from '../types/deck';
 import { DECK_TARGETS, sectionTotals } from '../decks/sections';
 import { isSpecialPrint } from './basePrinting';
@@ -38,8 +38,10 @@ export function cardOf(ref: Pick<CardRef, 'name' | 'code'> | null, index: Catalo
 
 /** "Colorless" and the like aren't domains: such a card goes in any deck. */
 const DOMAIN_NAMES = new Set(['fury', 'calm', 'mind', 'body', 'chaos', 'order']);
-const domainsOf = (card: CatalogCard): string[] =>
-  card.domains.map((d) => d.toLowerCase()).filter((d) => DOMAIN_NAMES.has(d));
+export const domainsOf = (card: CatalogCard): Domain[] =>
+  card.domains
+    .map((d) => d.toLowerCase())
+    .filter((d): d is Domain => DOMAIN_NAMES.has(d));
 
 /** All of a card's domains are the legend's; a card without any always fits. */
 export const inDomains = (card: CatalogCard, legend: CatalogCard): boolean => {
@@ -517,7 +519,7 @@ export function filterCards(
   const words = plain(filter.query).split(/[\s,]+/).filter(Boolean);
   const found = cards.filter((c) => {
     if (filter.type && c.type !== filter.type) return false;
-    if (filter.domain && !domainsOf(c).includes(filter.domain)) return false;
+    if (filter.domain && !domainsOf(c).some((d) => d === filter.domain)) return false;
     if (filter.energy.length > 0 && !filter.energy.includes(Math.min(c.energy ?? 0, ENERGY_TOP))) {
       return false;
     }
@@ -643,7 +645,7 @@ export function runesLikePower(list: DeckList, index: CatalogIndex): DeckList {
   const legend = cardOf(list.legend, index);
   const own = legend ? domainsOf(legend) : [];
   // The legend's two only: a stray card of another domain gets no runes.
-  const rows = deckStats(list, index).domains.filter((d) => own.includes(d.domain));
+  const rows = deckStats(list, index).domains.filter((d) => own.some((o) => o === d.domain));
   const [a, b] = rows;
   if (rows.length !== 2 || !a || !b || a.power + b.power === 0) return list;
   const n = Math.min(

@@ -10,6 +10,7 @@ import type {
   PlayerId,
   ScoringAction,
   ScoringMode,
+  SideboardPlan,
 } from '@riftlog/core';
 
 /**
@@ -94,6 +95,11 @@ export type MatchContextType = {
   pauseClock: () => void;
   resumeClock: () => void;
 
+  /** Your sideboard plans for this matchup (see `Match.sideboard`). */
+  setMatchPlans: (matchId: string, update: (plans: SideboardPlan[]) => SideboardPlan[]) => void;
+  /** Which of them the break shows. */
+  pickMatchPlan: (planId: string) => void;
+
   /** Count turns after time ran out (see core `timeCall`): +1, or -1 to undo. */
   countTurn: (delta: 1 | -1) => void;
 
@@ -139,7 +145,7 @@ const settleMatch = (match: Match): Match => {
   if (w1 === w2 && !match.games.some((g) => g.endedAt !== null)) return match;
 
   const winnerId: PlayerId | null = w1 > w2 ? 'p1' : w2 > w1 ? 'p2' : null;
-  return { ...match, winnerId, endedAt: nowIso() };
+  return { ...match, winnerId, endedAt: nowIso(), sideboard: undefined };
 };
 
 const makeGame = (): Game => ({
@@ -362,6 +368,19 @@ const MatchProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
+  const setMatchPlans: MatchContextType['setMatchPlans'] = (matchId, update) => {
+    setMatch((prev) => {
+      if (!prev || prev.id !== matchId || prev.endedAt !== null) return prev;
+      return { ...prev, sideboard: { ...prev.sideboard, plans: update(prev.sideboard?.plans ?? []) } };
+    });
+  };
+
+  const pickMatchPlan = (planId: string) => {
+    setMatch((prev) =>
+      prev?.sideboard ? { ...prev, sideboard: { ...prev.sideboard, pickedId: planId } } : prev,
+    );
+  };
+
   const countTurn = (delta: 1 | -1) => {
     setMatch((prev) => {
       if (!prev || prev.endedAt !== null) return prev;
@@ -476,6 +495,8 @@ const MatchProvider = ({ children }: { children: ReactNode }) => {
         concludeMatch,
         pauseClock,
         resumeClock,
+        setMatchPlans,
+        pickMatchPlan,
         countTurn,
         setGameNote,
         setMatchNote,

@@ -1,3 +1,4 @@
+import type { SideboardPlan } from '../decks/sideboardPlan';
 import type { CardRef, DeckSnapshot } from './deck';
 
 /**
@@ -141,6 +142,13 @@ export type Match = {
    * absent = none yet. Live-board state, not persisted to Postgres.
    */
   turnsDone?: number;
+
+  /**
+   * Your sideboard plans that fit the opponent's legend (Bo3 with a deck), so
+   * the break shows them without a connection. Absent = not read yet. Only
+   * while the match runs: dropped when it ends, never saved with it.
+   */
+  sideboard?: { plans: SideboardPlan[]; pickedId?: string };
 
   notes?: string;
   tags?: string[];
