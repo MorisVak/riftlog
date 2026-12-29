@@ -13,6 +13,7 @@
 //   apps/web/store-screenshots/ios-creative/header.png, search.jpg  App Store "Header and Search Results"
 //   apps/web/src/app/opengraph-image.jpg   1200×630, link preview
 //   apps/web/store-screenshots/social/launch-post.jpg   1920×1080, launch post
+//   apps/web/store-screenshots/social/{thanks-post,sneak-deckbuilder,sneak-sideboard}.jpg   1920×1080, X
 //   apps/web/store-screenshots/social/x-banner.jpg   1500×500, X profile header
 //   apps/web/store-screenshots/social/instagram/N-name.jpg   1080×1350, Instagram
 // as opaque PNGs (the stores reject transparency).
@@ -396,6 +397,67 @@ const CREATIVE = {
       { src: "board-simple", x: 0, y: 760, w: 610, tilt: 0 },
     ],
   },
+  // Thank-you post after the first days (1920×1080). Counts only what was
+  // saved by accounts made since the launch.
+  thanks: {
+    width: 3840,
+    height: 2160,
+    safe: { h: 260 },
+    position: "50% 55%",
+    wordmark: { top: 330, height: 360 },
+    titleTop: 800,
+    title: ["Thank you *for a great start*"],
+    fontSize: 150,
+    stats: [
+      ["30+", "accounts created"],
+      ["20+", "decks imported"],
+      ["15+", "matches played"],
+    ],
+    credit: "Painting &amp; lettering by @amon.artwork",
+    phones: [],
+  },
+  // The reply under it: what the next update brings, one picture each.
+  "sneak-deckbuilder": {
+    width: 3840,
+    height: 2160,
+    position: "50% 55%",
+    wordmark: { top: 80, height: 170 },
+    titleTop: 290,
+    title: ["Sneak peek: *Deckbuilder*"],
+    fontSize: 160,
+    credit: "Painting &amp; lettering by @amon.artwork",
+    phones: [
+      { src: "builder-filter", x: -1440, y: 760, w: 600, tilt: -6 },
+      { src: "builder-stats", x: 1440, y: 760, w: 600, tilt: 6 },
+      { src: "builder-gallery", x: -745, y: 640, w: 650, tilt: -3 },
+      { src: "builder-art", x: 745, y: 640, w: 650, tilt: 3 },
+      { src: "builder", x: 0, y: 560, w: 700, tilt: 0 },
+    ],
+  },
+  "sneak-sideboard": {
+    width: 3840,
+    height: 2160,
+    position: "50% 55%",
+    wordmark: { top: 80, height: 170 },
+    titleTop: 290,
+    title: ["Sneak peek: *Sideboard guide*"],
+    fontSize: 160,
+    credit: "Painting &amp; lettering by @amon.artwork",
+    phones: [
+      { src: "guide", x: -830, y: 600, w: 640, tilt: -5 },
+      { src: "break-plan", x: 830, y: 600, w: 640, tilt: 5 },
+      { src: "plan-editor", x: 0, y: 560, w: 700, tilt: 0 },
+    ],
+  },
+};
+
+/** Pictures for social media, scaled down to `width`. */
+const SOCIAL = {
+  post: { file: "launch-post.jpg", width: 1920 },
+  thanks: { file: "thanks-post.jpg", width: 1920 },
+  "sneak-deckbuilder": { file: "sneak-deckbuilder.jpg", width: 1920 },
+  "sneak-sideboard": { file: "sneak-sideboard.jpg", width: 1920 },
+  banner: { file: "x-banner.jpg", width: 1500 },
 };
 
 function creativeHtml(f) {
@@ -434,6 +496,10 @@ function creativeHtml(f) {
     filter: drop-shadow(0 6px 40px rgb(13 27 42 / 0.9)); }
   .credit { position: absolute; right: 90px; bottom: 60px; font-size: 48px; color: #e4e5f2;
     text-shadow: 0 0 24px rgb(13 27 42 / 1), 0 0 60px rgb(13 27 42 / 1), 0 0 100px rgb(13 27 42 / 0.9); }
+  .stats { position: absolute; left: 0; right: 0; top: 1130px; display: flex; justify-content: center; gap: 200px;
+    text-align: center; color: #e4e5f2; font-size: 80px; line-height: 1.1;
+    text-shadow: 0 0 30px rgb(13 27 42 / 1), 0 0 80px rgb(13 27 42 / 0.9); }
+  .stats b { display: block; font-size: 300px; line-height: 1.05; letter-spacing: -0.02em; color: #a6ade6; }
   .phone { position: absolute; background: #05070c;
     box-shadow: 0 0 0 4px rgb(166 173 230 / 0.4), 0 60px 160px rgb(0 0 0 / 0.6),
       0 0 200px rgb(139 147 217 / 0.3); }
@@ -446,6 +512,7 @@ function creativeHtml(f) {
   ${f.shift ? '<div class="floor"></div>' : ""}
   ${f.wordmark ? `<img class="word" style="top:${f.wordmark.top}px; height:${f.wordmark.height}px" src="${WORDMARK}">` : ""}
   <h1><span>${titleHtml(f.title)}</span></h1>
+  ${f.stats ? `<div class="stats">${f.stats.map(([n, label]) => `<div><b>${n}</b>${label}</div>`).join("")}</div>` : ""}
   ${phones.join("\n")}
   ${f.credit ? `<div class="credit">${f.credit}</div>` : ""}
 </body></html>`;
@@ -586,11 +653,11 @@ async function main() {
         console.log(`✓ ${path.relative(WEB, OG_IMAGE)}`);
         continue;
       }
-      if (name === "post" || name === "banner") {
-        const file = path.join(OUT, "social", name === "post" ? "launch-post.jpg" : "x-banner.jpg");
+      if (SOCIAL[name]) {
+        const file = path.join(OUT, "social", SOCIAL[name].file);
         await mkdir(path.dirname(file), { recursive: true });
         await sharp(png)
-          .resize(name === "post" ? 1920 : 1500)
+          .resize(SOCIAL[name].width)
           .jpeg({ quality: 92, chromaSubsampling: "4:4:4" })
           .toFile(file);
         console.log(`✓ ${path.relative(WEB, file)}`);

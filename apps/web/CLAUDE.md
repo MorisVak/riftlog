@@ -239,6 +239,12 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   scene with "Out now on the App Store". Its credit says "Painting &
   lettering by", not "all art": the phones show Riot's card art. No QR code
   in posts, people read them on their phone.
+- **Thank-you post and its reply:** `pnpm store-screenshots thanks` renders
+  `social/thanks-post.jpg`: three counts since the launch over the painting,
+  **no phones** (owner). Only totals of accounts, decks and matches, never
+  which legends or decks. The reply shows more of the app:
+  `sneak-deckbuilder` (five phones) and `sneak-sideboard` (three), one
+  picture each.
 - **Instagram launch post:** `pnpm store-screenshots instagram` renders five
   4:5 pictures into `store-screenshots/social/instagram/`: the cover (the
   painting sits low, so no words cover the creature), keep score, history,
