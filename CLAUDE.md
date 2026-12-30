@@ -180,7 +180,7 @@ up:
   - **Texts, form answers and steps are in `apps/mobile/store/google-play.md`**
     (2026-12-30), the 8 pictures in `apps/web/store-screenshots/android/`. 1.1.0
     was tested on the emulator; signing in still needs a real phone.
-    `/delete-account` has to be live before the data safety form.
+    `/delete-account` is live (2026-12-30).
     "Support Riftlog" opens `/support/app` on Android, which must never lead
     to a way to pay (Google's rule), so no coffee link and no site menu.
   - The website says "Android coming later" and that the approval process

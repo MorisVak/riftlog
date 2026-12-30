@@ -858,7 +858,7 @@ automatically once approved.
         riftlog.net/support, on Android a version without the coffee link.
   - [x] Store texts, 8 screenshots, form answers
         (`apps/mobile/store/google-play.md`), `/delete-account` page
-  - [ ] Put `/delete-account` live (owner checks the text first)
+  - [x] `/delete-account` and `/support` live (2026-12-30)
   - [ ] First build, internal test, then the 14-day closed test
   - [ ] Apply to publish; then Google Play link on riftlog.net
 - [ ] **Before April 2027:** build with the iOS 27 SDK (Xcode 27). From then

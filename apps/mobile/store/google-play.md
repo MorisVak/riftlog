@@ -56,20 +56,24 @@ Copy these into the Play Console. Pictures: `apps/web/store-screenshots/android/
 
 ## App content
 
-- **Privacy policy:** https://www.riftlog.net/privacy
+- **Privacy policy:** https://www.riftlog.net/privacy (in the app: Profile →
+  Privacy policy, which opens `/privacy/app`, without the coffee link)
 - **Ads:** no
 - **Advertising ID:** not used
-- **App access:** some parts need a sign-in. Instructions:
+- **App access:** some parts need a sign-in, and Google's reviewers can't
+  create accounts: give them a spare Google account (no 2-step verification)
+  that has signed in to Riftlog once and picked a handle. The owner types its
+  address and password into the form; never write them down here.
+  Instructions:
 
       Tap "Not now" in the intro to use the app as a guest: Home > Start a match.
       History, Decks and Profile need an account. Tap "Log in", then the Google
-      button, and use any Google account. A new account is created on the spot;
-      choose any handle and name. There is no password. Email sign-in also works
-      with any address: it sends a 6-digit code.
+      button, and sign in with the Google account given here.
 
 - **Target audience:** 13 and over, as in the App Store
 - **Content rating:** a utility. No violence, gambling, purchases or shared
   location. Users can't contact each other or see each other's content.
+  Online content: yes, the card art.
 - **News, health, finance, government:** none
 
 ## Data safety

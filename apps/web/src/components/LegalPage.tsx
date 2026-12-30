@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { LEGAL_UPDATED, isPlaceholder } from "@/lib/legal";
+import { RiotStatements } from "./RiotStatements";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
@@ -20,19 +21,24 @@ export function Fill({ value }: { value: string }) {
  * Shared shell for the legal pages: a small "Legal" label, the title, one
  * plain-language sentence on what the page covers, then short sections with
  * plain headings (no numbering, no article numbers in headings).
+ *
+ * `inAndroidApp`: without the site's menu, which has the coffee link (see
+ * SupportWays for why).
  */
 export function LegalPage({
   title,
   intro,
   children,
+  inAndroidApp = false,
 }: {
   title: string;
   intro: string;
   children: ReactNode;
+  inAndroidApp?: boolean;
 }) {
   return (
     <>
-      <SiteHeader />
+      {!inAndroidApp && <SiteHeader />}
       <main className="flex-1">
         <article className="mx-auto w-full max-w-3xl px-5 py-14 sm:px-8 lg:py-20">
           <p className="font-display text-xs font-semibold uppercase tracking-widest text-ink-secondary">
@@ -52,7 +58,13 @@ export function LegalPage({
           </div>
         </article>
       </main>
-      <SiteFooter />
+      {inAndroidApp ? (
+        <footer className="mx-auto w-full max-w-3xl space-y-3 px-5 pb-14 sm:px-8">
+          <RiotStatements />
+        </footer>
+      ) : (
+        <SiteFooter />
+      )}
     </>
   );
 }
