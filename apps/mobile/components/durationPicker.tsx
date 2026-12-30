@@ -63,6 +63,9 @@ const Wheel = ({ values, value, onChange, label }: WheelProps) => {
         snapToInterval={ITEM_H}
         decelerationRate="fast"
         showsVerticalScrollIndicator={false}
+        // Android: without it the setup sheet's own scrolling takes the drag
+        // and the wheels don't turn.
+        nestedScrollEnabled
         // Momentum covers a flick; the drag handler catches a slow drag that
         // settles without any momentum phase.
         onMomentumScrollEnd={settle}

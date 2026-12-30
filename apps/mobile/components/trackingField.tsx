@@ -46,7 +46,13 @@ const LegendBackground = ({
   landscape: boolean;
 }) =>
   !player.legend ? null : landscape ? (
-    <View pointerEvents="none" className="absolute bottom-0 left-0 top-0 w-[44%]">
+    // Keyed, so turning the phone mounts a fresh panel: on Android the art
+    // vanished when the same view changed its shape.
+    <View
+      key="side"
+      pointerEvents="none"
+      className="absolute bottom-0 left-0 top-0 w-[44%]"
+    >
       <LegendPortrait card={player.legend} place={SIDE_FACE} />
       <View className="absolute inset-0 bg-background/30" />
       <LinearGradient
@@ -58,7 +64,7 @@ const LegendBackground = ({
       />
     </View>
   ) : (
-    <View pointerEvents="none" className="absolute inset-0">
+    <View key="upright" pointerEvents="none" className="absolute inset-0">
       <LegendPortrait card={player.legend} place={UPRIGHT_FACE} />
       <View className="absolute inset-0 bg-background/45" />
       <LinearGradient
@@ -158,7 +164,12 @@ const TrackingField = ({
           design — a wide accent pill with a checkmark. The opponent half has no
           END, so nothing sits behind the Dynamic Island up top. */}
       {onEnd && (
-        <View pointerEvents="box-none" className="absolute bottom-8 flex-row items-center gap-3">
+        <View
+          pointerEvents="box-none"
+          // Clear of Android's three buttons (48 high); 32 everywhere else.
+          style={{ bottom: insets.bottom >= 40 ? insets.bottom + 10 : 32 }}
+          className="absolute flex-row items-center gap-3"
+        >
           <TurnCounter />
           {endPill}
         </View>

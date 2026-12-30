@@ -71,7 +71,9 @@ Copy these into the Play Console. Pictures: `apps/web/store-screenshots/android/
       button, and sign in with the Google account given here.
 
 - **Target audience:** 13 and over, as in the App Store
-- **Content rating:** a utility. No violence, gambling, purchases or shared
+- **Content rating:** a utility. Mild, unrealistic violence without
+  blood (the card art; submitted 2026-12-30: PEGI 7, USK 12, ESRB 10+). No
+  gambling, purchases or shared
   location. Users can't contact each other or see each other's content.
   Online content: yes, the card art.
 - **News, health, finance, government:** none

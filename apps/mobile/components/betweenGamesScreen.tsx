@@ -401,7 +401,11 @@ const BetweenGamesScreen = () => {
           <MatchClock variant="screen" className="absolute bottom-4" style={{ left: side }} />
 
           <View className="flex-1">{banner}</View>
-          <View className="w-[340px] gap-4">
+          {/* On a timed match it starts below the clock in the top corner. */}
+          <View
+            className="w-[340px] gap-3"
+            style={{ paddingTop: match.timeLimitSeconds == null ? 0 : 48 }}
+          >
             <SeriesTracker match={match} />
             {plan}
             {note}

@@ -20,6 +20,7 @@ import { planTarget, planTitle } from '@/components/sideboard/planCards';
 import PlanEditor from '@/components/sideboard/planEditor';
 import PlanRow, { issuesOf } from '@/components/sideboard/planRow';
 import SwipeToDelete from '@/components/swipeToDelete';
+import SwipeBack from '@/components/swipeBack';
 import { useSideboardPlans } from '@/hooks/useSideboardPlans';
 import { fetchDeck, type Deck } from '@/lib/decks';
 import { myDecksCache } from '@/lib/sessionCache';
@@ -108,10 +109,11 @@ const SideboardGuide = () => {
       },
       isNew: true,
     });
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/decks'));
   const ready = deck !== null && plans !== null;
 
   return (
-    <View className="flex-1 bg-background">
+    <SwipeBack onBack={back} enabled={editing === null}>
       <View
         className="flex-row items-center gap-3 px-4 pb-3"
         style={{ paddingTop: insets.top + 8 }}
@@ -119,7 +121,7 @@ const SideboardGuide = () => {
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Back"
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/decks'))}
+          onPress={back}
           hitSlop={8}
           className="h-9 w-9 items-center justify-center rounded-full border border-border bg-elevated"
         >
@@ -343,7 +345,7 @@ const SideboardGuide = () => {
           }
         />
       )}
-    </View>
+    </SwipeBack>
   );
 };
 

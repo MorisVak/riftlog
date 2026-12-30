@@ -32,6 +32,8 @@ import CopyDeckCode from '@/components/deck/copyDeckCode';
 import CopyDeckSheet from '@/components/deck/copyDeckSheet';
 import DefaultDeckToggle from '@/components/deck/defaultDeckToggle';
 import Icon from '@/components/icon';
+import NavBarShade from '@/components/navBarShade';
+import SwipeBack from '@/components/swipeBack';
 import { useCatalog } from '@/contexts/catalogContext';
 import { playIntro, useRise } from '@/hooks/useScreenIntro';
 
@@ -252,7 +254,7 @@ const DeckDetail = () => {
       : null;
 
   return (
-    <View className="flex-1 bg-background">
+    <SwipeBack onBack={back}>
       <View
         className="flex-row items-center px-4 pb-2"
         style={{ paddingTop: insets.top + 8 }}
@@ -535,7 +537,8 @@ const DeckDetail = () => {
           }}
         />
       )}
-    </View>
+      <NavBarShade />
+    </SwipeBack>
   );
 };
 
