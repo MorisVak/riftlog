@@ -18,6 +18,7 @@
     "catalog:legend-focus": "swift tools/catalog-import/legend-focus.swift",
     "db:types": "{ printf '%s\\n' '// GENERATED FILE — DO NOT EDIT.' '// Regenerate with: pnpm db:types (Supabase linked schema, see supabase/migrations).' ''; pnpm dlx supabase gen types typescript --linked; } > packages/core/src/db/database.types.ts",
     "stats": "node supabase/stats.mjs",
+    "testers": "node supabase/emails/send-tester-invites.mjs",
     "clean": "pnpm -r exec rm -rf node_modules dist .expo .turbo && rm -rf node_modules",
     "test": "pnpm -r --if-present test"
   },

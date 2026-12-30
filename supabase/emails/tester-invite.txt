@@ -1,0 +1,20 @@
+You're in: test Riftlog on Android
+
+Thanks for helping me! Open this link on your Android phone, with the Google account you signed up with ({{EMAIL}}):
+https://play.google.com/apps/testing/com.mmecke.riftlog
+
+1. Tap "Become a tester" on Google's page.
+2. Follow its link to the Play Store and install Riftlog.
+3. Stay in the test for at least 14 days and open the app now and then.
+
+Please don't leave the test early: Google only counts people who stay the whole time.
+
+Something's off, or you miss something? Tell me in the app (Profile, then Send feedback) or through the contact form: https://riftlog.net/contact
+
+Thank you, and have fun!
+Maurice
+
+--
+You're receiving this because you signed up for the Android test on riftlog.net. I'll delete your address once Riftlog is out on Google Play. Want out? Write to support@riftlog.net.
+https://riftlog.net - Privacy: https://riftlog.net/privacy - Impressum: https://riftlog.net/impressum
+Riftlog, a companion app for Riftbound. Fan-made, not affiliated with or endorsed by Riot Games.

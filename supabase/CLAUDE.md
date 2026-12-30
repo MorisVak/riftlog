@@ -459,6 +459,24 @@ stamps `android_requested_at`: consent for exactly one more email, when the
 Android app is out. After the launch email, delete the rows without that
 stamp; after the Android email, delete the rest.
 
+### Android testers
+
+Sign-up for Google Play's closed test, `riftlog.net/android-test`. Same shape as
+the waitlist, kept apart from it (those people were promised one launch email):
+
+- **`android_testers`** — `email` (PK, the tester's Google account),
+  `created_at`, `privacy_version`, `invited_at`. **`android_tester_attempts`** —
+  the global burst log.
+- **`join_android_test(p_email, p_privacy_version)`** → `ok | invalid_email |
+  rate_limited` (30 per 10 minutes). **`android_tester_count()`** → how many
+  signed up, for the page's progress bar; the only thing anyone can read.
+- **Inviting** (`pnpm testers`, `emails/send-tester-invites.mjs`): the dry run
+  lists who's waiting, ready to paste into the tester list in the Play Console.
+  Add them there FIRST (the link only works for people on it), then
+  `pnpm testers --apply <count>` emails them and stamps `invited_at`.
+- The privacy policy promises the addresses are deleted, here and in the Play
+  Console, once Riftlog is out on Google Play.
+
 ### Contact form
 
 The riftlog.net contact form (`/contact`), which is also the Impressum's

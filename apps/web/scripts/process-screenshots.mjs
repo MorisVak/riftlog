@@ -69,6 +69,8 @@ const SHOTS = {
   "deck-gallery": {},
   "card-sheet": {},
   "legend-art": {},
+  // The deckbuilder (1.1.0), for the Android testers' page.
+  builder: {},
 };
 
 /** Returns the image with each box blurred beyond reading, as a PNG buffer. */

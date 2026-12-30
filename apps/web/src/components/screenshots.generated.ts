@@ -96,6 +96,11 @@ export const SCREENSHOTS = {
     "width": 390,
     "height": 845,
     "v": "e7b57f5d"
+  },
+  "builder": {
+    "width": 390,
+    "height": 845,
+    "v": "ea27d292"
   }
 } as const;
 

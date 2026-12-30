@@ -1,5 +1,5 @@
 /** Shown as "Last updated" on every legal page. */
-export const LEGAL_UPDATED = "2 December 2026";
+export const LEGAL_UPDATED = "30 December 2026";
 
 /**
  * The operator's details, used by /legal-notice, /privacy and /terms. Every value
