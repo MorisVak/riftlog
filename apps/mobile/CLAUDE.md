@@ -37,7 +37,9 @@ Parent conventions in `../../CLAUDE.md` (pnpm-only, Riot policy, etc.) apply.
     `components/scoringSheet.tsx`: the two boards as preview cards, see
     below), Legend art. **Riftlog**: Send feedback, the
     feedback inbox (admins), Support Riftlog (opens riftlog.net/support, on
-    Android `/support/app`: no way to pay there, Google Play's rule).
+    Android `/support/app`: no way to pay there, Google Play's rule),
+    Privacy policy (`/privacy`, on Android `/privacy/app`, without the site's
+    menu for the same reason; Google wants it linked in the app).
     **Account → Sign out / Delete account** (one destructive confirm; an
     Apple account then confirms with Apple once more — `appleAuthorizationCode`
     → `revokeAppleSignIn` → the `revoke-apple` function — with "Delete

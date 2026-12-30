@@ -34,6 +34,7 @@ import { playIntro, useRise } from '@/hooks/useScreenIntro';
 // How to support Riftlog. Android gets the page without the coffee link:
 // Google Play forbids leading to a page with another way to pay.
 const SUPPORT_URL = `https://www.riftlog.net/support${Platform.OS === 'android' ? '/app' : ''}`;
+const PRIVACY_URL = `https://www.riftlog.net/privacy${Platform.OS === 'android' ? '/app' : ''}`;
 // `background` mirrored for the gradient behind the status bar.
 const STATUS_SHADE = ['#0D1B2A', '#0D1B2A00'] as const;
 
@@ -384,6 +385,15 @@ const Profile = () => {
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 void Linking.openURL(SUPPORT_URL);
+              }}
+            />
+            <Row
+              lead={<Icon name="shield" size={16} className="text-ink-secondary" />}
+              label="Privacy policy"
+              link
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                void Linking.openURL(PRIVACY_URL);
               }}
             />
           </Section>
