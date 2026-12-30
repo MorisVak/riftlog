@@ -852,10 +852,13 @@ automatically once approved.
       "Before launch"):
   - [x] Google's ID check, then confirm the phone number (owner, 2026-12-30)
   - [ ] Find 15–20 testers with Android phones (owner; at least 12 needed)
-  - [ ] Test the current version on the Android emulator
-  - [ ] Check whether Google allows the "Buy me a coffee" link
-  - [ ] Store texts, at most 8 screenshots (leave out "Best of one or best
-        of three"), data safety form, account deletion web page
+  - [x] Test the current version on the Android emulator (2026-12-30, 1.1.0;
+        not yet: signing in, which needs a real phone)
+  - [x] "Buy me a coffee": hidden on Android. Google allows it only if all of
+        the tip reaches the developer; Buy Me a Coffee keeps a fee.
+  - [x] Store texts, 8 screenshots, form answers
+        (`apps/mobile/store/google-play.md`), `/delete-account` page
+  - [ ] Put `/delete-account` live (owner checks the text first)
   - [ ] First build, internal test, then the 14-day closed test
   - [ ] Apply to publish; then Google Play link on riftlog.net
 - [ ] **Before April 2027:** build with the iOS 27 SDK (Xcode 27). From then

@@ -177,10 +177,12 @@ up:
     updates. Testers need an Android phone and join with their Google email.
     Never use the waitlist for this: those people were promised one launch
     email.
-  - Still to do on our side: test the current version on the emulator (the
-    changes since build 18 were never tried on Android), store texts, at most 8 screenshots, the
-    data safety form, a web page for account deletion (Google requires a
-    link), and whether Google allows the "Buy me a coffee" link.
+  - **Texts, form answers and steps are in `apps/mobile/store/google-play.md`**
+    (2026-12-30), the 8 pictures in `apps/web/store-screenshots/android/`. 1.1.0
+    was tested on the emulator; signing in still needs a real phone.
+    `/delete-account` has to be live before the data safety form.
+    "Buy me a coffee" is hidden on Android (Google: only if all of the tip
+    reaches the developer; the service keeps a fee).
   - The website says "Android coming later" and that the approval process
     has started. Don't write that the app is in review until it is.
 - **Smoothness — "buttery", the owner's goal (hard todo, was "History
