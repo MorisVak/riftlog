@@ -19,6 +19,7 @@ import ProfileProvider, { useProfile } from '@/contexts/profileContext';
 import MatchProvider from '@/contexts/matchContext';
 import CatalogProvider from '@/contexts/catalogContext';
 import CardSheetProvider from '@/contexts/cardSheetContext';
+import TapClosesKeyboard from '@/components/tapClosesKeyboard';
 import MatchSync from '@/components/matchSync';
 import FirstLaunchIntro from '@/components/firstLaunchIntro';
 import { getIntroSeen, setIntroSeen } from '@/lib/introPrefs';
@@ -161,7 +162,9 @@ export default function RootLayout() {
               <MatchProvider>
                 <CardSheetProvider>
                   <MatchSync />
-                  <RootStack />
+                  <TapClosesKeyboard>
+                    <RootStack />
+                  </TapClosesKeyboard>
                 </CardSheetProvider>
               </MatchProvider>
             </ProfileProvider>
