@@ -7,6 +7,7 @@ import {
   type PlanSwap,
   type SideboardPlan,
 } from '@riftlog/core';
+import { randomUUID } from 'expo-crypto';
 import { DEMO } from './demo';
 import { supabase } from './supabase';
 
@@ -87,6 +88,14 @@ export async function deletePlan(id: string): Promise<void> {
   if (DEMO) return;
   const { error } = await supabase.from('sideboard_plans').delete().eq('id', id);
   if (error) throw error;
+}
+
+/** Writes one deck's plans onto another (its copy), in the same order. */
+export async function copyPlans(fromDeckId: string, toDeckId: string): Promise<void> {
+  // One after the other: a deck's plans are ordered by when they were written.
+  for (const plan of await fetchPlans(fromDeckId)) {
+    await writePlan({ ...plan, id: randomUUID(), deckId: toDeckId });
+  }
 }
 
 /** The list with this plan in its place, or added at the end. */

@@ -60,7 +60,8 @@ So nothing here can assume a specific runtime. Pure TS only.
     │   ├── match.ts          Catalog types, buildCatalogIndex, matchCard, checkDeckList
     │   ├── legality.ts       banned cards: bannedCardNames, isDeckIllegal, isBannedMatch
     │   ├── build.ts          the deckbuilder's rules: buildCandidates (only cards of the
-    │   │                     legend's domains), add / remove / move, setCardArt,
+    │   │                     legend's domains, set by set), groupBySet, roomFor / mainRoom,
+    │   │                     add / remove / move, setCardArt,
     │   │                     filterCards (name, type, tags, card text), deckStats,
     │   │                     deckBuildIssues (notes, never blockers), dropOffLegend
     │   ├── deckFromCode.ts   deckListFromCode (sort by type, unknown → unsorted),
@@ -93,7 +94,8 @@ A Riftbound decklist is a `DeckList`, by section: `legend`, `champion`,
   that counts or shows the main deck adds the champion back — use
   `sectionTotals`, never re-derive 40/12/3.
 - **Size checks are warnings, never errors.** Imports never check the
-  **sideboard**; the builder stops at 10 (Tournament Rules since 2026-07-24).
+  **sideboard** (10, Tournament Rules since 2026-07-24). In the builder, adding
+  stops at every limit (`roomFor`, `mainRoom`).
 - `CardRef.code` is null for text imports; later it holds the full printing
   code including the variant suffix (e.g. `SFD-149a`).
 - **`unsorted`** (optional; older lists have none) holds deck-code printings

@@ -1,8 +1,9 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import Animated, { useSharedValue } from 'react-native-reanimated';
+import { Alert, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import Animated, { FadeIn, useSharedValue } from 'react-native-reanimated';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 import {
   deleteDeckVersion,
   fetchDeck,
@@ -11,6 +12,8 @@ import {
   type Deck,
   type DeckVersion,
 } from '@/lib/decks';
+import { useAndroidBack } from '@/hooks/useAndroidBack';
+import { glow } from '@/lib/glow';
 import { useSideboardPlans } from '@/hooks/useSideboardPlans';
 import { myDecksCache } from '@/lib/sessionCache';
 import { diffDeckLists, type SideboardPlan } from '@riftlog/core';
@@ -26,10 +29,14 @@ import DeckView, { type DeckLayout } from '@/components/deck/deckView';
 import DeckNameEditor from '@/components/deck/deckNameEditor';
 import DeckShareSheet from '@/components/share/deckShareSheet';
 import CopyDeckCode from '@/components/deck/copyDeckCode';
+import CopyDeckSheet from '@/components/deck/copyDeckSheet';
 import DefaultDeckToggle from '@/components/deck/defaultDeckToggle';
 import Icon from '@/components/icon';
 import { useCatalog } from '@/contexts/catalogContext';
 import { playIntro, useRise } from '@/hooks/useScreenIntro';
+
+// As the Decks tab's menus.
+const MENU_SHADOW = glow('#0D1B2A', 0.6, 16, 8);
 
 type LoadState =
   | { kind: 'loading' }
@@ -47,8 +54,8 @@ type LoadState =
 
 /**
  * One saved deck, read from Postgres (its current version). The name can be
- * changed in place; "Edit" opens the deckbuilder (`/decks/build?deckId=…`),
- * which saves a new immutable version. The deck
+ * changed in place; "Edit" offers the deckbuilder (`/decks/build?deckId=…`),
+ * which saves a new immutable version, or a copy. The deck
  * re-reads on every focus — quietly, once it's on screen — so returning from
  * an edit shows the new list.
  *
@@ -84,6 +91,9 @@ const DeckDetail = () => {
   // List or gallery, for this visit (not persisted).
   const [layout, setLayout] = useState<DeckLayout>('list');
   const [sharing, setSharing] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [editMenuOpen, setEditMenuOpen] = useState(false);
+  useAndroidBack(() => setEditMenuOpen(false), editMenuOpen);
   // Which earlier version to compare with; null = the one just before.
   const [compareId, setCompareId] = useState<string | null>(null);
 
@@ -190,6 +200,9 @@ const DeckDetail = () => {
       });
   };
 
+  const openBuilder = () =>
+    router.push({ pathname: '/decks/build', params: { deckId: id } });
+
   const back = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/decks');
@@ -271,6 +284,17 @@ const DeckDetail = () => {
             <DefaultDeckToggle deckId={state.deck.id} />
           </View>
         )}
+        {/* An earlier version can't be edited, only copied. */}
+        {state.kind === 'ready' && state.played && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => setCopying(true)}
+            hitSlop={8}
+            className="mr-2 h-9 justify-center rounded-full border border-border bg-elevated px-3.5 active:bg-surface"
+          >
+            <Text className="font-display text-[15px] text-accent">Make a copy</Text>
+          </TouchableOpacity>
+        )}
         {state.kind === 'ready' && state.played && !state.played.deleted && (
           <TouchableOpacity
             accessibilityRole="button"
@@ -288,12 +312,11 @@ const DeckDetail = () => {
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Edit deck"
-            onPress={() =>
-              router.push({
-                pathname: '/decks/build',
-                params: { deckId: state.deck.id },
-              })
-            }
+            accessibilityState={{ expanded: editMenuOpen }}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setEditMenuOpen((o) => !o);
+            }}
             hitSlop={8}
             className="h-9 flex-row items-center gap-1.5 rounded-full border border-border bg-elevated px-3.5 active:bg-surface"
           >
@@ -304,6 +327,43 @@ const DeckDetail = () => {
           </TouchableOpacity>
         )}
       </View>
+      {editMenuOpen && state.kind === 'ready' && (
+        <View className="absolute inset-0 z-30">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close menu"
+            onPress={() => setEditMenuOpen(false)}
+            className="absolute inset-0"
+          />
+          <Animated.View
+            entering={FadeIn.duration(120)}
+            style={[MENU_SHADOW, { top: insets.top + 52 }]}
+            className="absolute right-4 w-56 overflow-hidden rounded-xl border border-border bg-elevated"
+          >
+            {(
+              [
+                { label: 'Edit this deck', icon: 'edit-2', onPress: openBuilder },
+                { label: 'Make a copy', icon: 'copy', onPress: () => setCopying(true) },
+              ] as const
+            ).map((o, i) => (
+              <Pressable
+                key={o.label}
+                accessibilityRole="button"
+                onPress={() => {
+                  setEditMenuOpen(false);
+                  o.onPress();
+                }}
+                className={`min-h-[52px] flex-row items-center gap-3 px-4 active:bg-surface ${
+                  i > 0 ? 'border-t border-border/60' : ''
+                }`}
+              >
+                <Icon name={o.icon} size={17} className="text-accent" />
+                <Text className="flex-1 text-[15px] text-ink-primary">{o.label}</Text>
+              </Pressable>
+            ))}
+          </Animated.View>
+        </View>
+      )}
 
       {state.kind === 'ready' ? (
         <ScrollView
@@ -457,6 +517,22 @@ const DeckDetail = () => {
           list={state.played?.list ?? state.deck.list}
           name={state.deck.name}
           onClose={() => setSharing(false)}
+        />
+      )}
+      {copying && state.kind === 'ready' && (
+        <CopyDeckSheet
+          deckId={state.deck.id}
+          name={state.deck.name}
+          list={state.played?.list ?? state.deck.list}
+          planCount={plans?.length ?? 0}
+          onClose={() => setCopying(false)}
+          onCopied={(copyId, plansFailed) => {
+            setCopying(false);
+            router.push({ pathname: '/decks/[id]', params: { id: copyId } });
+            if (plansFailed) {
+              Alert.alert('Deck copied', 'Its sideboard guide couldn’t be copied completely.');
+            }
+          }}
         />
       )}
     </View>

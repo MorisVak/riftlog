@@ -14,6 +14,8 @@ import {
   dropOffLegend,
   deckStats,
   filterCards,
+  groupBySet,
+  mainRoom,
   moveCard,
   removeCard,
   roomFor,
@@ -118,16 +120,26 @@ describe('sets', () => {
   });
   const fitting = buildCandidates('main', get('riven'), own);
 
-  it('sorts by energy, then the set a card first came out in', () => {
+  it('goes set by set, by energy within each', () => {
     expect(own.sets.map((s) => s.code)).toEqual(['OGN', 'SFD']);
-    expect(fitting.map((c) => c.id)).toEqual(['d', 'b', 'a', 'c']);
+    expect(fitting.map((c) => c.id)).toEqual(['b', 'a', 'd', 'c']);
+    const refs = ['Aa New', 'Bb Reprint', 'Dd Cheap'].map((name) => ({ name, code: null, count: 1 }));
+    expect(sortByCost(refs, own).map((r) => r.name)).toEqual(['Dd Cheap', 'Bb Reprint', 'Aa New']);
+  });
+
+  it('groups by set, reprints under the set that was asked for', () => {
+    const ids = (only?: string[]) =>
+      groupBySet(fitting, own, only).map((g) => [g.set?.code, g.cards.map((c) => c.id)]);
+    expect(ids()).toEqual([['OGN', ['b', 'a']], ['SFD', ['d', 'c']]]);
+    const sfd = filterCards(fitting, { ...NO_CARD_FILTER, sets: ['SFD'] }, own);
+    expect(groupBySet(sfd, own, ['SFD']).map((g) => g.cards.map((c) => c.id))).toEqual([['d', 'c', 'b']]);
   });
 
   it('filters by set, a reprint counting for each', () => {
     const ids = (sets: string[]) => filterCards(fitting, { ...NO_CARD_FILTER, sets }, own).map((c) => c.id);
     expect(ids(['OGN'])).toEqual(['b', 'a']);
-    expect(ids(['SFD'])).toEqual(['d', 'b', 'c']);
-    expect(ids(['OGN', 'SFD'])).toEqual(['d', 'b', 'a', 'c']);
+    expect(ids(['SFD'])).toEqual(['b', 'd', 'c']);
+    expect(ids(['OGN', 'SFD'])).toEqual(['b', 'a', 'd', 'c']);
   });
 });
 
@@ -144,6 +156,24 @@ describe('editing', () => {
     expect(roomFor(list, 'sideboard', get('rivenC'), index)).toBe(0);
     list = removeCard(list, 'main', get('rivenC'), index);
     expect(sectionTotals(times(2, list, 'rivenC', 'sideboard')).sideboard).toBe(1);
+  });
+
+  it('stops at 40 cards, the champion\'s place kept free', () => {
+    const filler = { name: 'Fury Raider', code: null, count: 38 };
+    const list = { ...start(), main: [filler] };
+    const full = times(3, list, 'defy');
+    expect(sectionTotals(full).main).toBe(40);
+    expect(roomFor(full, 'main', get('merchant'), index)).toBe(0);
+    const side = times(1, full, 'merchant', 'sideboard');
+    expect(moveCard(side, 'sideboard', get('merchant'), index)).toBe(side);
+    expect(deckBuildIssues({ ...full, main: [{ ...filler, count: 40 }] }, index)).toContainEqual({ kind: 'main_size', count: 41 });
+    expect(mainRoom({ ...list, champion: null })).toBe(1);
+  });
+
+  it('stops at three signature cards', () => {
+    const list = { ...start(), main: [{ name: 'Blade of the Exile', code: null, count: 2 }, { name: 'Super Mega Rocket', code: null, count: 1 }] };
+    expect(roomFor(list, 'main', get('blade'), index)).toBe(0);
+    expect(roomFor(list, 'main', get('defy'), index)).toBe(3);
   });
 
   it('knows a deck is back to what it was', () => {

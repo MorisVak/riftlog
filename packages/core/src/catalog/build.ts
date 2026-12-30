@@ -4,8 +4,9 @@
  * rules 103 (deck construction); the sideboard size is Tournament Rules
  * 601.1.c.1 (10 since 2026-07-24).
  *
- * Nothing here blocks a save. The builder only stops at the copy limit, and
- * `deckBuildIssues` says what else a list breaks, as notes.
+ * Nothing here blocks a save. Adding stops at every limit (copies, section
+ * sizes, signature cards); `deckBuildIssues` says what a list that came in
+ * another way breaks, as notes.
  */
 import { domainFromRuneName, type Domain } from '../decks/domains';
 import type { CardRef, DeckList } from '../types/deck';
@@ -13,7 +14,13 @@ import { DECK_TARGETS, sectionTotals } from '../decks/sections';
 import { isSpecialPrint } from './basePrinting';
 import { bannedCardNames } from './legality';
 import { normalizeCardName } from './names';
-import { matchCard, type CatalogCard, type CatalogIndex, type CatalogPrinting } from './match';
+import {
+  matchCard,
+  type CatalogCard,
+  type CatalogIndex,
+  type CatalogPrinting,
+  type CatalogSet,
+} from './match';
 
 /** Copies of one card (by name): chosen champion, main deck and sideboard together. */
 export const MAX_COPIES = 3;
@@ -61,14 +68,52 @@ export const canBeChampion = (card: CatalogCard, legend: CatalogCard): boolean =
 export const fitsLegend = (card: CatalogCard, legend: CatalogCard): boolean =>
   inDomains(card, legend) && (!isSignature(card) || sharesTag(card, legend));
 
-/** By energy, then the set a card first came out in (Origins first), then name. */
-const byCost = (index: CatalogIndex) => {
+/** Where the set a card first came out in stands (Origins first). */
+const setRanks = (index: CatalogIndex) => {
   const rank = new Map(index.sets.map((s, i) => [s.code, i]));
-  const setRank = (c: CatalogCard) =>
-    rank.get(index.setsByCard.get(c.id)?.[0] ?? '') ?? index.sets.length;
-  return (a: CatalogCard, b: CatalogCard): number =>
-    (a.energy ?? 0) - (b.energy ?? 0) || setRank(a) - setRank(b) || a.name.localeCompare(b.name);
+  return (c: CatalogCard) => rank.get(index.setsByCard.get(c.id)?.[0] ?? '') ?? index.sets.length;
 };
+const byEnergy = (a: CatalogCard, b: CatalogCard): number => (a.energy ?? 0) - (b.energy ?? 0);
+const byName = (a: CatalogCard, b: CatalogCard): number => a.name.localeCompare(b.name);
+
+/** A deck's own order: by energy, then set, then name. */
+const byCost = (index: CatalogIndex) => {
+  const setRank = setRanks(index);
+  return (a: CatalogCard, b: CatalogCard): number =>
+    byEnergy(a, b) || setRank(a) - setRank(b) || byName(a, b);
+};
+
+/** The browser's order: set by set, each from its cheapest card to its dearest. */
+const bySet = (index: CatalogIndex) => {
+  const setRank = setRanks(index);
+  return (a: CatalogCard, b: CatalogCard): number =>
+    setRank(a) - setRank(b) || byEnergy(a, b) || byName(a, b);
+};
+
+export type SetGroup = { set: CatalogSet | null; cards: CatalogCard[] };
+
+/**
+ * Cards under the set they first came out in, or, with `only`, under the first
+ * of those sets they're in. By energy within a set; cards of no known set last.
+ */
+export function groupBySet(
+  cards: readonly CatalogCard[],
+  index: CatalogIndex,
+  only: readonly string[] = [],
+): SetGroup[] {
+  const groups = new Map<string, CatalogCard[]>();
+  for (const card of cards) {
+    const codes = index.setsByCard.get(card.id) ?? [];
+    const code = (only.length > 0 ? codes.find((c) => only.includes(c)) : undefined) ?? codes[0] ?? '';
+    const group = groups.get(code);
+    if (group) group.push(card);
+    else groups.set(code, [card]);
+  }
+  return [...index.sets, null].flatMap((set) => {
+    const own = groups.get(set?.code ?? '');
+    return own ? [{ set, cards: own.sort((a, b) => byEnergy(a, b) || byName(a, b)) }] : [];
+  });
+}
 
 /**
  * A section's cards in reading order: by energy, then set, then name, whatever
@@ -87,8 +132,8 @@ export function sortByCost(refs: readonly CardRef[], index: CatalogIndex): CardR
 }
 
 /**
- * Every card that can be added to a section, cheapest first, then by set
- * and name. Only cards of the legend's domains; without a legend, none.
+ * Every card that can be added to a section, set by set, by energy within
+ * each. Only cards of the legend's domains; without a legend, none.
  */
 export function buildCandidates(
   section: BuildSection,
@@ -100,7 +145,7 @@ export function buildCandidates(
     .filter(
       (c) => types.includes(c.type) && c.supertype !== 'Token' && (legend !== null && fitsLegend(c, legend)),
     )
-    .sort(byCost(index));
+    .sort(bySet(index));
 }
 
 /** The champions a legend's deck can choose from, by name. */
@@ -159,9 +204,25 @@ export const copiesById = (list: DeckList, index: CatalogIndex): Map<string, num
   countsById([...(list.champion ? [list.champion] : []), ...list.main, ...list.sideboard], index);
 
 /**
+ * How many more cards fit in the main deck. The chosen champion is one of its
+ * 40, so its place is kept free until there is one.
+ */
+export const mainRoom = (list: DeckList): number =>
+  Math.max(0, DECK_TARGETS.main - sectionTotals(list).main - (list.champion ? 0 : 1));
+
+const signatureCount = (list: DeckList, index: CatalogIndex): number =>
+  list.main.reduce((n, ref) => {
+    const card = cardOf(ref, index);
+    return card && isSignature(card) ? n + ref.count : n;
+  }, 0);
+
+/** A signature card that has no place left in the main deck. */
+export const signaturesFull = (list: DeckList, card: CatalogCard, index: CatalogIndex): boolean =>
+  isSignature(card) && signatureCount(list, index) >= MAX_SIGNATURES;
+
+/**
  * How many more copies of a card a section takes. Battlefields are one of
- * each; runes stop at the size of the rune deck. The main deck has a minimum
- * size only, so it never says no.
+ * each; every section stops at its size.
  */
 export function roomFor(
   list: DeckList,
@@ -178,8 +239,9 @@ export function roomFor(
     return has > 0 || totals.battlefields >= DECK_TARGETS.battlefields ? 0 : 1;
   }
   const copies = MAX_COPIES - (copiesById(list, index).get(card.id) ?? 0);
-  const side = section === 'sideboard' ? MAX_SIDEBOARD - totals.sideboard : copies;
-  return Math.max(0, Math.min(copies, side));
+  if (section === 'main' && signaturesFull(list, card, index)) return 0;
+  const places = section === 'sideboard' ? MAX_SIDEBOARD - totals.sideboard : mainRoom(list);
+  return Math.max(0, Math.min(copies, places));
 }
 
 /** One more copy, on the entry the deck already has (so its printing stays). */
@@ -224,7 +286,12 @@ export function moveCard(
 ): DeckList {
   const to = from === 'main' ? 'sideboard' : 'main';
   const entry = list[from].filter((ref) => cardOf(ref, index)?.id === card.id).at(-1);
-  if (!entry || (to === 'sideboard' && sectionTotals(list).sideboard >= MAX_SIDEBOARD)) return list;
+  if (!entry) return list;
+  const full =
+    to === 'sideboard'
+      ? sectionTotals(list).sideboard >= MAX_SIDEBOARD
+      : mainRoom(list) === 0 || signaturesFull(list, card, index);
+  if (full) return list;
   const next = removeCard(list, from, card, index);
   const at = next[to].findIndex((ref) => cardOf(ref, index)?.id === card.id && ref.code === entry.code);
   return {
@@ -411,6 +478,7 @@ export type DeckBuildIssue =
   | { kind: 'too_many_signatures'; count: number }
   | { kind: 'wrong_champion'; name: string }
   | { kind: 'repeated_battlefields'; names: string[] }
+  | { kind: 'main_size'; count: number }
   | { kind: 'sideboard_size'; count: number }
   | { kind: 'banned'; names: string[] };
 
@@ -433,7 +501,7 @@ export function dropOffLegend(list: DeckList, index: CatalogIndex): DeckList {
   return sameDeck(next, list) ? list : next;
 }
 
-/** What a list breaks, besides its section sizes (the counters show those). */
+/** What a list breaks. A section that isn't full yet is no issue (the counters show it). */
 export function deckBuildIssues(list: DeckList, index: CatalogIndex): DeckBuildIssue[] {
   const out: DeckBuildIssue[] = [];
   const legend = cardOf(list.legend, index);
@@ -454,16 +522,14 @@ export function deckBuildIssues(list: DeckList, index: CatalogIndex): DeckBuildI
   const over = [...copiesById(list, index)].filter(([, n]) => n > MAX_COPIES);
   if (over.length > 0) out.push({ kind: 'too_many_copies', names: over.map(([id]) => nameOf(id)) });
 
-  const signatures = list.main.reduce((n, ref) => {
-    const card = cardOf(ref, index);
-    return card && isSignature(card) ? n + ref.count : n;
-  }, 0);
+  const signatures = signatureCount(list, index);
   if (signatures > MAX_SIGNATURES) out.push({ kind: 'too_many_signatures', count: signatures });
 
   const twice = [...countsById(list.battlefields, index)].filter(([, n]) => n > 1);
   if (twice.length > 0) out.push({ kind: 'repeated_battlefields', names: twice.map(([id]) => nameOf(id)) });
 
-  const { sideboard } = sectionTotals(list);
+  const { main, sideboard } = sectionTotals(list);
+  if (main > DECK_TARGETS.main) out.push({ kind: 'main_size', count: main });
   if (sideboard > MAX_SIDEBOARD) out.push({ kind: 'sideboard_size', count: sideboard });
 
   const banned = bannedCardNames(list, index);

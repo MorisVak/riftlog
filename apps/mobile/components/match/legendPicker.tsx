@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   FlatList,
+  Keyboard,
   Modal,
   Pressable,
   Text,
@@ -72,6 +73,7 @@ export const LegendSheet = ({
   const sheetInsets = usePageSheetInsets();
 
   const choose = (legend: CardRef | null) => {
+    Keyboard.dismiss();
     Haptics.selectionAsync();
     onChange(legend);
     onClose();

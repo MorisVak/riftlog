@@ -166,9 +166,8 @@ up:
   `SPEC.md`; tick items off there. Name, subtitle and keywords stay as they
   are (owner, 2026-12-27).
 - **Google Play — started 2026-12-27, not published.** Where it stands:
-  - The owner's **personal** developer account is waiting for Google's ID
-    check (a few days, answer by email); then the phone number has to be
-    confirmed, and only then can the app be created. Declared: not a
+  - The owner's **personal** developer account is verified (2026-12-30);
+    next, create the app and start the closed test. Declared: not a
     trader, monetization "not known yet". Selling premium features later
     means revisiting both, here and at Apple.
   - **Google's rule for new personal accounts: a closed test with at least
@@ -186,7 +185,8 @@ up:
     has started. Don't write that the app is in review until it is.
 - **Smoothness — "buttery", the owner's goal (hard todo, was "History
   lags").** Done so far: the inline row expansion and per-row entrance
-  animations are gone; History builds its rows up front; card art stays
+  animations are gone; History draws 20 rows first and the rest ahead of the
+  scroll, and re-reads only the newest 30 matches on a visit (tried with 1,500); card art stays
   decoded in memory (`cachePolicy="memory-disk"`); the history query skips
   each game's recorded points (half the payload); matches and decks are
   kept in memory for the session, shown at once and refreshed quietly, and
@@ -194,9 +194,8 @@ up:
   release build on a device) — the simulator runs a dev build, several
   times slower. Then, if still needed: batch the in-progress
   match's storage write (it runs on every score tap; a ~300 ms window
-  would be lost if the app is killed), pass known box sizes to `FocusedArt`
-  so art doesn't wait a layout pass, and cap History's up-front rows for
-  very long histories.
+  would be lost if the app is killed), and pass known box sizes to
+  `FocusedArt` so art doesn't wait a layout pass.
 - **In-app account deletion** — built (Profile → Account → Delete account,
   the `delete_my_account` RPC; Apple accounts first revoke their Apple
   tokens via the `revoke-apple` Edge Function). `/privacy` and `/terms`

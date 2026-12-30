@@ -9,9 +9,13 @@ import {
   countsById,
   filterCards,
   fitsLegend,
+  groupBySet,
+  mainRoom,
   roomFor,
+  signaturesFull,
   MAX_COPIES,
   MAX_SIDEBOARD,
+  MAX_SIGNATURES,
   sectionTotals,
   DECK_TARGETS,
   type CatalogCard,
@@ -26,11 +30,15 @@ export type BrowserSection = 'main' | 'sideboard' | 'battlefields';
 const PAD = 16;
 const GAP = 10;
 const RATIO = 88 / 63;
+const HEADING_H = 34;
+const LIST_TOP = 4;
+
+type Row = { key: string; heading: string } | { key: string; cards: CatalogCard[] };
 
 /**
- * The shop: every card that fits the legend, as a grid you add from. Cards
- * already in the deck stay in it even if they no longer fit, so they can be
- * taken out. Rows have a fixed height, so the list never measures.
+ * The shop: every card that fits the legend, as a grid you add from, set by
+ * set under its name. A text search has no headings: name matches come first.
+ * Rows have known heights, so the list never measures.
  */
 const CardBrowser = ({
   list,
@@ -64,43 +72,65 @@ const CardBrowser = ({
 
   // The cards that fit change with the legend and the section only.
   const legendId = legend?.id;
-  const fitting = useMemo(() => {
-    const cards = buildCandidates(
-      section,
-      legendId ? (index.cardById.get(legendId) ?? null) : null,
-      index,
-    );
-    // Banned cards last: they can be looked up, but nobody wants them first.
-    const banned = (c: CatalogCard) => index.bannedCardIds.has(c.id);
-    return [...cards.filter((c) => !banned(c)), ...cards.filter(banned)];
-  }, [section, legendId, index]);
+  const fitting = useMemo(
+    () => buildCandidates(section, legendId ? (index.cardById.get(legendId) ?? null) : null, index),
+    [section, legendId, index],
+  );
   // The battlefields you have come first. As they were when the section
   // opened, not re-sorted while you tap: the screen gives this a new `key` per
   // section and legend.
   const [openedIds] = useState(() => new Set(counts.keys()));
-  const cards = useMemo(
-    () =>
-      battlefields
-        ? [
-            ...fitting.filter((c) => openedIds.has(c.id)),
-            ...fitting.filter((c) => !openedIds.has(c.id)),
-          ]
-        : fitting,
-    [fitting, openedIds, battlefields],
-  );
   const found = useMemo(
     () =>
       filterCards(
-        cards,
+        fitting,
         battlefields ? { ...filter, type: null, domain: null, energy: [] } : filter,
         index,
       ),
-    [cards, filter, battlefields, index],
+    [fitting, filter, battlefields, index],
   );
-  const shown = filter.mineOnly && !battlefields ? found.filter((c) => counts.has(c.id)) : found;
+  const mineOnly = filter.mineOnly && !battlefields;
+  // Only then do the counts decide what's shown.
+  const mine = mineOnly ? counts : null;
+  const shown = useMemo(() => (mine ? found.filter((c) => mine.has(c.id)) : found), [found, mine]);
+
+  const searching = filter.query.trim() !== '';
+  const { rows, offsets } = useMemo(() => {
+    const out: Row[] = [];
+    const put = (key: string, heading: string | null, cards: CatalogCard[]) => {
+      if (cards.length === 0) return;
+      if (heading !== null) out.push({ key, heading });
+      for (let i = 0; i < cards.length; i += columns) {
+        out.push({ key: `${key}-${i}`, cards: cards.slice(i, i + columns) });
+      }
+    };
+    if (searching) put('found', null, shown);
+    else {
+      // Banned cards last: they can be looked up, but nobody wants them first.
+      const banned = (c: CatalogCard) => index.bannedCardIds.has(c.id);
+      const first = (c: CatalogCard) => battlefields && openedIds.has(c.id);
+      put('yours', 'In your deck', shown.filter(first));
+      const rest = shown.filter((c) => !first(c) && !banned(c));
+      for (const { set, cards } of groupBySet(rest, index, filter.sets)) {
+        put(set?.code ?? 'other', set?.name ?? 'Other cards', cards);
+      }
+      put(
+        'banned',
+        'Banned',
+        shown.filter((c) => !first(c) && banned(c)),
+      );
+    }
+    let at = LIST_TOP;
+    const tops = out.map((row) => {
+      const top = at;
+      at += 'heading' in row ? HEADING_H : tileH + GAP;
+      return top;
+    });
+    return { rows: out, offsets: tops };
+  }, [shown, searching, filter.sets, battlefields, openedIds, columns, tileH, index]);
 
   // Another search or section starts at the top.
-  const scroller = useRef<React.ComponentRef<typeof FlatList<CatalogCard>>>(null);
+  const scroller = useRef<React.ComponentRef<typeof FlatList<Row>>>(null);
   useEffect(() => {
     scroller.current?.scrollToOffset({ offset: 0, animated: false });
   }, [filter, section]);
@@ -111,7 +141,9 @@ const CardBrowser = ({
   const sectionFull =
     section === 'sideboard'
       ? totals.sideboard >= MAX_SIDEBOARD
-      : battlefields && totals.battlefields >= DECK_TARGETS.battlefields;
+      : battlefields
+        ? totals.battlefields >= DECK_TARGETS.battlefields
+        : mainRoom(list) === 0;
 
   const elsewhere = (card: CatalogCard): string | null => {
     if (battlefields) return null;
@@ -120,29 +152,51 @@ const CardBrowser = ({
     return n > 0 ? `${n} in ${section === 'main' ? 'side' : 'main'}` : null;
   };
 
+  const tile = (item: CatalogCard) => (
+    <BuilderTile
+      key={item.id}
+      card={item}
+      code={art.get(item.id) ?? null}
+      width={tileW}
+      height={tileH}
+      count={counts.get(item.id) ?? 0}
+      elsewhere={elsewhere(item)}
+      full={
+        sectionFull ||
+        (battlefields ? counts.has(item.id) : (copies.get(item.id) ?? 0) >= MAX_COPIES) ||
+        (section === 'main' && signaturesFull(list, item, index))
+      }
+      single={battlefields}
+      arts={artOptions(item, index).length}
+      banned={index.bannedCardIds.has(item.id)}
+      actions={actions}
+    />
+  );
+
   return (
     <FlatList
       ref={scroller}
       key={columns}
-      data={shown}
+      data={rows}
       extraData={list}
-      numColumns={columns}
-      keyExtractor={(c) => c.id}
-      getItemLayout={(_, row) => ({
-        length: tileH + GAP,
-        offset: (tileH + GAP) * row + 4,
-        index: row,
-      })}
+      keyExtractor={(row) => row.key}
+      getItemLayout={(data, at) => {
+        const row = data?.[at];
+        return {
+          length: row && 'heading' in row ? HEADING_H : tileH + GAP,
+          offset: offsets[at] ?? 0,
+          index: at,
+        };
+      }}
       initialNumToRender={5}
       windowSize={7}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       contentContainerStyle={{
         paddingHorizontal: PAD,
-        paddingTop: 4,
+        paddingTop: LIST_TOP,
         paddingBottom: 12,
       }}
-      columnWrapperStyle={{ gap: GAP, height: tileH + GAP }}
       ListEmptyComponent={
         <View className="items-center px-6 pt-12">
           <Text className="text-center text-[15px] text-ink-secondary">No cards match.</Text>
@@ -151,24 +205,22 @@ const CardBrowser = ({
           </TouchableOpacity>
         </View>
       }
-      renderItem={({ item }) => (
-        <BuilderTile
-          card={item}
-          code={art.get(item.id) ?? null}
-          width={tileW}
-          height={tileH}
-          count={counts.get(item.id) ?? 0}
-          elsewhere={elsewhere(item)}
-          full={
-            sectionFull ||
-            (battlefields ? counts.has(item.id) : (copies.get(item.id) ?? 0) >= MAX_COPIES)
-          }
-          single={battlefields}
-          arts={artOptions(item, index).length}
-          banned={index.bannedCardIds.has(item.id)}
-          actions={actions}
-        />
-      )}
+      renderItem={({ item: row }) =>
+        'heading' in row ? (
+          <View style={{ height: HEADING_H }} className="justify-center">
+            <Text
+              accessibilityRole="header"
+              className="font-display text-[15px] text-ink-secondary"
+            >
+              {row.heading}
+            </Text>
+          </View>
+        ) : (
+          <View style={{ height: tileH + GAP, gap: GAP }} className="flex-row">
+            {row.cards.map(tile)}
+          </View>
+        )
+      }
     />
   );
 };
@@ -188,9 +240,14 @@ export function whyFull(
       ? 'One of each battlefield'
       : `${DECK_TARGETS.battlefields} battlefields is the limit`;
   }
-  return (copiesById(list, index).get(card.id) ?? 0) >= MAX_COPIES
-    ? `${MAX_COPIES} copies is the limit`
-    : `${MAX_SIDEBOARD} cards fit in the sideboard`;
+  if ((copiesById(list, index).get(card.id) ?? 0) >= MAX_COPIES) {
+    return `${MAX_COPIES} copies is the limit`;
+  }
+  if (section === 'sideboard') return `${MAX_SIDEBOARD} cards fit in the sideboard`;
+  if (signaturesFull(list, card, index)) return `${MAX_SIGNATURES} signature cards is the limit`;
+  return list.champion
+    ? `${DECK_TARGETS.main} cards is the limit`
+    : 'The last place is for your champion';
 }
 
 export default CardBrowser;

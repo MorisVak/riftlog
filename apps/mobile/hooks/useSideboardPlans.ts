@@ -28,9 +28,10 @@ export function useSideboardPlans(deckId: string) {
     setPlans((cur) => withPlan(cur ?? [], plan));
     savePlan(plan);
   };
-  const remove = (plan: SideboardPlan) => {
-    setPlans((cur) => (cur ?? []).filter((p) => p.id !== plan.id));
-    deletePlan(plan.id).catch(() => {
+  const remove = (gone: SideboardPlan[]) => {
+    const ids = new Set(gone.map((p) => p.id));
+    setPlans((cur) => (cur ?? []).filter((p) => !ids.has(p.id)));
+    Promise.all([...ids].map((id) => deletePlan(id))).catch(() => {
       load();
       Alert.alert('Could not delete', 'Please check your connection and try again.');
     });

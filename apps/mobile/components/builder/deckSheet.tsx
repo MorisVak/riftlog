@@ -17,6 +17,7 @@ import {
   cardOf,
   deckBuildIssues,
   legendRuleIssue,
+  mainRoom,
   roomFor,
   sectionTotals,
   sortByCost,
@@ -50,6 +51,8 @@ const issueText = (issue: DeckBuildIssue): string => {
       return `${issue.name} can’t be this legend’s champion`;
     case 'repeated_battlefields':
       return `More than once: ${listNames(issue.names)}`;
+    case 'main_size':
+      return `${issue.count} cards in the main deck, ${DECK_TARGETS.main} is the limit`;
     case 'sideboard_size':
       return `${issue.count} cards in the sideboard, ${MAX_SIDEBOARD} is the limit`;
     case 'banned':
@@ -123,6 +126,7 @@ const DeckSheet = ({
     { ref, at, card }: Entry,
   ) => {
     const movable = section === 'main' || section === 'sideboard';
+    const noRoom = section === 'main' ? totals.sideboard >= MAX_SIDEBOARD : mainRoom(list) === 0;
     return (
       <View
         key={`${section}-${at}`}
@@ -155,11 +159,11 @@ const DeckSheet = ({
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={`Move one ${ref.name} to the ${section === 'main' ? 'sideboard' : 'main deck'}`}
-            disabled={section === 'main' && totals.sideboard >= MAX_SIDEBOARD}
+            disabled={noRoom}
             onPress={() => onMove(section, card)}
             style={{
               height: 44,
-              opacity: section === 'main' && totals.sideboard >= MAX_SIDEBOARD ? 0.3 : 1,
+              opacity: noRoom ? 0.3 : 1,
             }}
             className="justify-center px-1.5"
           >

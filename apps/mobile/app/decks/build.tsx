@@ -323,6 +323,8 @@ const Builder = ({
           : by === 1
             ? addCard(cur, to, card, index)
             : removeCard(cur, to, card, index);
+      // Found it, picked it: the keyboard has done its job.
+      Keyboard.dismiss();
       if (apply(next)) {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       } else if (by === 1 && to !== 'runes') {
@@ -338,6 +340,7 @@ const Builder = ({
       add: (card) => step1(section, card, 1),
       remove: (card) => step1(section, card, -1),
       details: (card) => {
+        Keyboard.dismiss();
         Haptics.selectionAsync();
         setDetails({ card, pick: null });
       },
@@ -536,7 +539,10 @@ const Builder = ({
               cards={pickCards}
               index={index}
               query={step === 'champion' ? '' : pickQuery}
-              onPick={(card) => setDetails({ card, pick: step })}
+              onPick={(card) => {
+                Keyboard.dismiss();
+                setDetails({ card, pick: step });
+              }}
             />
           </View>
           {step !== 'champion' && (

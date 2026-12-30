@@ -501,16 +501,15 @@ row's art too was clutter (an earlier `mixBlendMode` tint also rendered every
 row offscreen each frame and made expanding lag), with the title +
 meta line and the score on soft dark pills. The legend is the one stored on
 p1 with the match; for matches saved before that, the deck version played
-(`fetchMatchHistory` selects just `list->legend`, no backfill), shown in the
+(`fetchHistoryPage` selects just `list->legend`, no backfill), shown in the
 **printing the deck uses now** when it's the same card (`yourLegendFor` in
 `lib/historyView.ts` — older versions from text import name only the card).
 The opponent's legend is stored but not shown in the row; the title is just
 their name ("vs Opponent" when blank). Only your own matches are ever read
 back — never aggregated across users (Riot policy). History's `FlatList`
-**builds every row up front** (`initialNumToRender` = the row count, a large
-`windowSize`): all matches arrive in one read anyway, and rows created
-mid-scroll — each with art and, then, its own `FadeInDown` entrance — made
-scrolling stutter. Rows have **no entrance animation** of their own; the
+**draws 20 rows first** and the rest ahead of the scroll (see "Long
+histories"): rows created right as they scroll in, each with art and, back
+then, its own `FadeInDown` entrance, made scrolling stutter. Rows have **no entrance animation** of their own; the
 list fades in as a whole with the screen intro.
 `HistoryRow` is `React.memo` (callbacks from History are stable), so a
 selection change — which re-renders the list via `extraData` — redraws only
@@ -893,6 +892,11 @@ the list to check new screens against:
   `navigationBarTranslucent`, or the window stops short of the bottom and
   the sheet runs up behind the status bar. (Modal flags apply on a fresh
   start, not a fast refresh.)
+- **A tap on anything but the field you type in closes the keyboard**, all over
+  the app (owner; `tapClosesKeyboard.tsx` around the navigator, Modals
+  included), and the tap still does what it's for. New screens need nothing
+  extra, but give their ScrollViews `keyboardShouldPersistTaps="handled"`
+  (or the first tap is swallowed) and `keyboardDismissMode="on-drag"`.
 - **Closing the keyboard on a multi-line field** (iOS; return adds a line):
   give it a `KeyboardDoneBar` ("Done" above the keyboard), one per field, as
   on the deck import screen. Android's keyboard has its own hide button.
@@ -1042,10 +1046,18 @@ online. Both items self-clear. **Don't mirror history locally.** The only other
 local deck or match data is the deckbuilder's one draft (`lib/deckDraft.ts`).
 
 **Read path.** History reads come straight from Postgres on demand
-(`fetchMatchHistory()`), scoped to the caller by RLS — never mirrored locally.
+(`fetchHistoryPage()`), scoped to the caller by RLS — never mirrored locally.
 The list reads each game without its recorded points or notes
 (`LIST_GAME_COLUMNS`; the detail's `fetchMatch` reads `games(*)`) — that
 halved the payload.
+
+**Long histories** (`lib/matchHistory.ts`): the newest 30 matches show at
+once, the older ones load behind them in pages of 500 (the server returns at
+most 1000 rows per request). All of them are needed on the device for search,
+filters and the count, so it isn't fetch-as-you-scroll. Later visits read only
+the newest 30, and everything again when the server's count doesn't fit, a deck
+changed here (`markHistoryStale` in `lib/decks.ts`) or 10 minutes have passed.
+The list draws 20 rows first, then ten screens ahead; not every row up front.
 
 **Session cache (memory only, owner-approved).** `lib/sessionCache.ts` keeps
 your matches (`matchHistoryCache` / `useMatchHistory`) and decks
@@ -1093,6 +1105,12 @@ card's arts.
 - **Only cards of the legend's domains, ever** (owner): not in the grid, a
   search or a filter, and none can be added. Ones already in a deck (after a
   legend change) show as a note in the deck sheet with "Remove".
+- **Adding stops at every limit** (owner): 40 in the main deck (the chosen
+  champion's place is kept free), 3 battlefields, 12 runes, 10 in the
+  sideboard, 3 copies, 3 signature cards. A toast says which. An imported
+  list over a limit stays as it is, with a note.
+- **Picking a card closes the keyboard** (`Keyboard.dismiss` on every add,
+  details and pick). Do the same in any new picker with a search.
 - **Filters are a button beside the search that opens a sheet** like
   History's, with active ones as removable chips. A sideways row of chips
   was tried and rejected as not user friendly.
@@ -1124,6 +1142,13 @@ plans per deck and opponent's legend, several per legend told apart by name, or
 general ones against one or two domains. A plan can be split into going first
 and second ("1st / 2nd").
 
+- **Legends are folded** (owner). A tap on one shows all its plans with their
+  cards (and a + for another); each plan folds on its own (`planRow.tsx`). Its
+  line has the name and "Edit", a small link under the cards was hard to hit;
+  tapping the cards edits too. No count of swapped cards (owner).
+  A swipe left on a line deletes that plan, on the legend's picture the
+  whole card with all its plans. All of them open was "way to
+  long and big" (owner).
 - **The editor** (`planEditor.tsx`) uses the builder's tiles: tap what goes out,
   then what comes in. It saves when it closes; a new plan left empty is
   dropped. The "n out, n in" line keeps its space, or the first tap would push
@@ -1144,7 +1169,8 @@ Archive's and Rift Atlas's (owner): it lies on the sky of our painting, with
 the deck's name and Riftlog's lettering in a header on top (never at the
 bottom), legend
 and chosen champion side by side over battlefields and runes, whole cards by
-cost on the right. (Cards cut below their name and stacked as a cost curve,
+cost on the right. The runes are their real cards, two of them exactly as tall
+as three battlefields (dots with a number left dead space, owner). (Cards cut below their name and stacked as a cost curve,
 beside a large legend face, was tried: "looks really bad".) The picture is drawn at full
 size and only scaled down for the preview, so the file is sharp; Share waits
 for the art. iOS shows "Save Image" only with
@@ -1167,9 +1193,15 @@ placeholder that names the card — with a "×n" badge bottom-right and the
 chosen champion first, tagged "CC", as on Piltover Archive. Show changes
 works in both layouts (gallery: tinted badge + label, cut cards faded).
 
-**Order.** By energy, then set in release order (the one a card first came out
-in), then name (owner): the builder's grid, and main deck and sideboard on the
-deck screen, deck sheet and deck picture (core `sortByCost`).
+**Order.** The builder's grid goes **set by set** in release order, each set
+under its name and by energy within it (owner; core `groupBySet`; a card counts
+for the set it first came out in). A text search has no headings: name matches
+first. Main deck and sideboard on the deck screen, deck sheet and deck picture
+stay one list by energy, then set, then name (core `sortByCost`).
+
+**Copy a deck** (`components/deck/copyDeckSheet.tsx`): "Make a copy" in the deck
+screen's Edit menu (an icon of its own looked odd and clunky, owner) makes a new deck from the list on screen, an earlier version too, with
+its sideboard plans if wanted (`copyPlans`), and opens it.
 
 **Version history.** The server keeps a deck's newest 20 versions and every
 played one (see `update_deck_list` in `../../supabase/CLAUDE.md`). The deck screen loads every version with the deck

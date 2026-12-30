@@ -850,7 +850,7 @@ automatically once approved.
       app version.
 - [ ] Google Play (started 2026-12-27; rules and state in `CLAUDE.md`,
       "Before launch"):
-  - [ ] Google's ID check, then confirm the phone number (owner)
+  - [x] Google's ID check, then confirm the phone number (owner, 2026-12-30)
   - [ ] Find 15–20 testers with Android phones (owner; at least 12 needed)
   - [ ] Test the current version on the Android emulator
   - [ ] Check whether Google allows the "Buy me a coffee" link

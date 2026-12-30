@@ -84,6 +84,9 @@ export {
   artByCard,
   artOptions,
   buildCandidates,
+  groupBySet,
+  mainRoom,
+  signaturesFull,
   cardOf,
   domainsOf,
   championCandidates,
@@ -111,6 +114,7 @@ export {
   type CurveColumn,
   type DeckBuildIssue,
   type DeckStats,
+  type SetGroup,
 } from './catalog/build';
 export { bannedCardNames, isBannedMatch, isDeckIllegal } from './catalog/legality';
 export {
