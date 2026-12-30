@@ -91,7 +91,12 @@ const BuilderTile = ({
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   return (
-    <Animated.View style={[{ width, height, opacity: full && count === 0 ? 0.6 : 1 }, pop]}>
+    <Animated.View
+      // Dim the tile as one: Android otherwise dims each layer, and the name
+      // behind the art shows through.
+      needsOffscreenAlphaCompositing={full && count === 0}
+      style={[{ width, height, opacity: full && count === 0 ? 0.6 : 1 }, pop]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${card.name}, ${countLabel ?? `${count} in the deck`}${banned ? ', banned' : ''}`}

@@ -35,6 +35,7 @@ import { SLIDE_UP } from '@/lib/slideUp';
 
 // `accent` and `border` mirrored: Switch takes colors, not classes.
 const TRACK = { true: '#8B93D9', false: '#3E506E' } as const;
+const THUMB = '#E4E5F2';
 /** Art that won't load (offline) doesn't hold the button back forever. */
 const ART_WAIT_MS = 8000;
 /** From loaded to on screen: the art's fade-in, and a little. */
@@ -210,6 +211,7 @@ const DeckShareSheet = ({
                 value={showName}
                 onValueChange={setShowName}
                 trackColor={TRACK}
+                thumbColor={THUMB}
               />
             </View>
           ) : null}

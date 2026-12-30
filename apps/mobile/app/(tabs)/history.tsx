@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Platform,
   ScrollView,
   TextInput,
   Text,
@@ -57,6 +58,10 @@ import SelectionBar from '@/components/selectionBar';
  */
 
 const BACKGROUND = '#0D1B2A';
+
+// Android draws no blur: rows would show through the title, so it's solid there.
+const HeaderPane = (Platform.OS === 'android' ? View : BlurView) as typeof BlurView;
+const HEADER_FILL = Platform.OS === 'android' ? { backgroundColor: BACKGROUND } : null;
 
 /** A removable chip for one active filter. */
 const ActiveChip = ({ label, onRemove }: { label: string; onRemove: () => void }) => (
@@ -157,7 +162,7 @@ const Header = ({
       {/* The safe-area inset is padding *inside* the blur, not above it — with
           it on the wrapper the pane started below the notch and rows scrolled
           past the dynamic island unblurred. */}
-      <BlurView tint="dark" intensity={48} style={{ paddingTop: insets.top + 14 }}>
+      <HeaderPane tint="dark" intensity={48} style={[HEADER_FILL, { paddingTop: insets.top + 14 }]}>
         <View className="px-4 pb-3">
           {/* Both header states share one fixed slot and cross-fade, so the
               swap doesn't pop in a single frame while the rows slide. */}
@@ -283,7 +288,7 @@ const Header = ({
           )}
         </View>
         <Animated.View style={lineStyle} className="h-px w-full bg-border" />
-      </BlurView>
+      </HeaderPane>
       {/* Soft fade so rows dissolve into the header as they scroll up. */}
       <LinearGradient
         colors={[BACKGROUND, 'transparent']}

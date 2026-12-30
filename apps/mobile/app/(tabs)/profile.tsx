@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -376,15 +376,19 @@ const Profile = () => {
                 onPress={() => router.push('/feedback')}
               />
             )}
-            <Row
-              lead={<Icon name="coffee" size={16} className="text-ink-secondary" />}
-              label="Buy me a coffee"
-              link
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                void Linking.openURL(BUY_ME_A_COFFEE_URL);
-              }}
-            />
+            {/* Not on Android: Google allows a tip link only if all of the tip
+                reaches the developer, and Buy Me a Coffee keeps a fee. */}
+            {Platform.OS !== 'android' && (
+              <Row
+                lead={<Icon name="coffee" size={16} className="text-ink-secondary" />}
+                label="Buy me a coffee"
+                link
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  void Linking.openURL(BUY_ME_A_COFFEE_URL);
+                }}
+              />
+            )}
           </Section>
         </Animated.View>
 

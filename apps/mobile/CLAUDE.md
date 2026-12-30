@@ -67,8 +67,8 @@ Parent conventions in `../../CLAUDE.md` (pnpm-only, Riot policy, etc.) apply.
     "Welcome to" over the lettering (`components/wordmark.tsx`), what
     Riftlog is, its three main features, and a thank-you), three pages each
     showing a real screen (Keep score, Log every match, Track your decks),
-    "More to come" (Matchmode, Sideboard guide, Stats, Tags, Quick log —
-    the first five items of the website's roadmap, in its order; keep the
+    "More to come" (Matchmode, Stats, Tags, Quick log — the website's
+    roadmap in its order, without what this version has; keep the
     two in step — and a call for feedback), then Sign in
     with Home. Keep score has a Classic / Detailed switch that swaps the
     board shot — a preview only; the mode is chosen at sign-up and on
@@ -883,6 +883,12 @@ the list to check new screens against:
   the `shadow-accent-*` classes for new glows. A boxShadow follows the
   rounded box, so shapes built from several views (the divider's
   hexagons) keep an iOS-only glow.
+- **`BlurView` draws no blur**, only a see-through tint: a header with rows
+  scrolling behind it needs a solid background (History's `HeaderPane`).
+- **`opacity` on a view dims each layer by itself**, so what lies behind the
+  art shows through (card names in the builder). Set
+  `needsOffscreenAlphaCompositing` while it's dimmed.
+- **A `Switch` needs a `thumbColor`**, or its knob is Android's green.
 - **Text taller than its box is clipped.** iOS lets a glyph spill out of a
   fixed-height box, Android cuts it (the card sheet's Energy numeral in an
   `h-9` row): use a min height.
