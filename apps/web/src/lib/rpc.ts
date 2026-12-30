@@ -37,3 +37,28 @@ export async function callStatusRpc<S extends string>(
     return "error";
   }
 }
+
+/**
+ * How many people signed up for the Android test, null if it can't be read.
+ * Cached for a minute under the tag "android-testers"; a sign-up refreshes it.
+ */
+export async function androidTesterCount(): Promise<number | null> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return null;
+  try {
+    const res = await fetch(`${url}/rest/v1/rpc/android_tester_count`, {
+      headers: { apikey: key },
+      next: { revalidate: 60, tags: ["android-testers"] },
+    });
+    if (!res.ok) {
+      console.error("android_tester_count: RPC failed", res.status);
+      return null;
+    }
+    const count: unknown = await res.json();
+    return typeof count === "number" ? count : null;
+  } catch (err) {
+    console.error("android_tester_count: request failed", err);
+    return null;
+  }
+}

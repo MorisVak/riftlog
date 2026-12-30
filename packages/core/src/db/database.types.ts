@@ -42,6 +42,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      android_tester_attempts: {
+        Row: {
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+        }
+        Update: {
+          created_at?: string
+        }
+        Relationships: []
+      }
+      android_testers: {
+        Row: {
+          created_at: string
+          email: string
+          invited_at: string | null
+          privacy_version: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          invited_at?: string | null
+          privacy_version: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          invited_at?: string | null
+          privacy_version?: string
+        }
+        Relationships: []
+      }
       card_bans: {
         Row: {
           card_id: string
@@ -829,6 +864,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      android_tester_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       bump_catalog_version: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -871,6 +910,10 @@ export type Database = {
       is_feedback_admin: { Args: { p_uid: string }; Returns: boolean }
       is_name_reserved: { Args: { p_name: string }; Returns: boolean }
       is_username_available: { Args: { p_username: string }; Returns: string }
+      join_android_test: {
+        Args: { p_email: string; p_privacy_version: string }
+        Returns: string
+      }
       join_waitlist: {
         Args: { p_email: string; p_privacy_version: string }
         Returns: string

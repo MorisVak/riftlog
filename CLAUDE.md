@@ -166,10 +166,16 @@ up:
   `SPEC.md`; tick items off there. Name, subtitle and keywords stay as they
   are (owner, 2026-12-27).
 - **Google Play — started 2026-12-27, not published.** Where it stands:
-  - The owner's **personal** developer account is verified (2026-12-30);
-    next, create the app and start the closed test. Declared: not a
-    trader, monetization "not known yet". Selling premium features later
-    means revisiting both, here and at Apple.
+  - **Internal test live, closed test sent for Google's review (2026-12-30)**
+    with 1.1.0, version 5, all countries. Target age 13 and over, as in the App
+    Store (9–12 would bring Google's rules for children's apps). The owner's
+    **personal** developer account declared: not a trader, monetization "not
+    known yet". Selling premium features later means revisiting both, here
+    and at Apple.
+  - **Testers sign up on `/android-test`** (progress bar to 20; not linked from
+    the site, the owner sends the link around). Google sends no emails, so we
+    do: add them in the Play Console, then `pnpm testers` (see
+    `supabase/CLAUDE.md`, "Android testers").
   - **Google's rule for new personal accounts: a closed test with at least
     12 testers, opted in for 14 days in a row**, before you can apply to
     publish (that review usually takes up to 7 days). Someone who leaves

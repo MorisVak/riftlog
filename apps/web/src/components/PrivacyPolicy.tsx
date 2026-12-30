@@ -8,7 +8,7 @@ export function PrivacyPolicy({ inAndroidApp = false }: { inAndroidApp?: boolean
     <LegalPage
       inAndroidApp={inAndroidApp}
       title="Privacy Policy"
-      intro="This policy explains what information Riftlog handles, why, and which services are involved when you visit the site, join the waitlist, send a message or use the app."
+      intro="This policy explains what information Riftlog handles, why, and which services are involved when you visit the site, join the waitlist or the Android test, send a message or use the app."
     >
       <h2>Overview</h2>
       <p>
@@ -36,6 +36,12 @@ export function PrivacyPolicy({ inAndroidApp = false }: { inAndroidApp?: boolean
           which version of this policy you saw.
         </li>
         <li>
+          <strong>Android test:</strong> the email address of your Google
+          account, when you signed up, which version of this policy you saw and
+          when I invited you. I add the address to the tester list in Google
+          Play, so Google lets you install the app.
+        </li>
+        <li>
           <strong>Contact form:</strong> your name, email address and message.
         </li>
         <li>
@@ -55,11 +61,12 @@ export function PrivacyPolicy({ inAndroidApp = false }: { inAndroidApp?: boolean
         <li>to run and secure the site and the app,</li>
         <li>to see how many people visit the site and which pages they read,</li>
         <li>to send one email when Riftlog launches,</li>
+        <li>to invite you to the Android test and email you about it,</li>
         <li>to answer your messages,</li>
         <li>to show you your own matches and decks. Nobody else sees them.</li>
       </ul>
       <p>
-        The waitlist is based on your consent, the app on providing the service
+        The waitlist and the Android test are based on your consent, the app on providing the service
         you signed up for, and logs, visit counts and replies on my interest in
         a working, secure site.
       </p>
@@ -68,7 +75,7 @@ export function PrivacyPolicy({ inAndroidApp = false }: { inAndroidApp?: boolean
       <p>
         Riftlog uses Vercel (USA) to host this site and count visits,
         Supabase (Singapore) for sign-in and the database, which is hosted in
-        the EU (Stockholm), and Resend (USA) to send sign-in codes by email.
+        the EU (Stockholm), and Resend (USA) to send emails, such as sign-in codes.
         All three process data only on my behalf, under data processing agreements
         that include the EU&apos;s standard safeguards. Nothing is shared with
         Riot Games.
@@ -84,7 +91,9 @@ export function PrivacyPolicy({ inAndroidApp = false }: { inAndroidApp?: boolean
       <p>
         Account data stays until you delete your account, then it&apos;s
         deleted straight away. Waitlist emails are deleted after the launch
-        email, messages once answered, and server logs after a short time.
+        email, Android test emails once Riftlog is out on Google Play (here and
+        on the tester list), messages once answered, and server logs after a
+        short time.
       </p>
 
       <h2>Your choices</h2>
@@ -99,7 +108,7 @@ export function PrivacyPolicy({ inAndroidApp = false }: { inAndroidApp?: boolean
       <p>
         Can&apos;t use the app? Email <Fill value={OPERATOR.email} />{" "}
         and I&apos;ll delete your account within 30 days. Email the same address to
-        leave the waitlist, or to get a copy of, correct or limit your data. You
+        leave the waitlist or the Android test, or to get a copy of, correct or limit your data. You
         can also complain to a data protection authority, such as{" "}
         <Fill value={OPERATOR.supervisoryAuthority} />.
       </p>
