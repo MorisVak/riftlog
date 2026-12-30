@@ -13,7 +13,7 @@
 //   apps/web/store-screenshots/ios-creative/header.png, search.jpg  App Store "Header and Search Results"
 //   apps/web/src/app/opengraph-image.jpg   1200×630, link preview
 //   apps/web/store-screenshots/social/launch-post.jpg   1920×1080, launch post
-//   apps/web/store-screenshots/social/{thanks-post,sneak-deckbuilder,sneak-sideboard}.jpg   1920×1080, X
+//   apps/web/store-screenshots/social/{thanks-post,sneak-deckbuilder,sneak-sideboard,feedback}.jpg   1920×1080, X
 //   apps/web/store-screenshots/social/x-banner.jpg   1500×500, X profile header
 //   apps/web/store-screenshots/social/instagram/N-name.jpg   1080×1350, Instagram
 // as opaque PNGs (the stores reject transparency).
@@ -519,6 +519,57 @@ function creativeHtml(f) {
 }
 
 /**
+ * Goes under every post about Riftlog: where to send feedback. Words on the
+ * left, the profile page large on the right with that one row lifted out.
+ * Take `profile` without the "Feedback inbox" row, only admins see that one.
+ */
+const FEEDBACK = { width: 3840, height: 2160 };
+
+function feedbackHtml() {
+  const f = FEEDBACK;
+  const phone = { x: 2150, y: 120, w: 1360 };
+  const bezel = phone.w * 0.026;
+  const radius = phone.w * 0.15;
+  const scale = (phone.w - 2 * bezel) / 1290;
+  const row = { x: 62, y: 1482, w: 1166, h: 166 };
+  const k = scale * 1.25;
+  const left = phone.x + bezel + (row.x + row.w / 2) * scale - (row.w * k) / 2;
+  const top = phone.y + bezel + (row.y + row.h / 2) * scale - (row.h * k) / 2;
+  return `<!DOCTYPE html><html><head><style>
+  @font-face { font-family: SG; font-weight: 500; src: url("${FONT_MEDIUM}"); }
+  @font-face { font-family: SG; font-weight: 700; src: url("${FONT_BOLD}"); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: ${f.width}px; height: ${f.height}px; overflow: hidden; }
+  body { position: relative; background: #0d1b2a; font-family: SG, sans-serif; color: #e4e5f2; }
+  .sky { position: absolute; inset: 0; background: url("${SKY}") center / cover; opacity: 0.45;
+    mask-image: linear-gradient(to bottom, black 20%, rgb(0 0 0 / 0.4)); }
+  .glow { position: absolute; left: ${phone.x + phone.w / 2 - 1500}px; top: ${top - 1300}px; width: 3000px; height: 2800px;
+    background: radial-gradient(closest-side, rgb(139 147 217 / 0.35), transparent); }
+  .copy { position: absolute; left: 240px; top: 0; width: 1750px; height: 100%;
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .copy img { height: 180px; }
+  h1 { margin: 110px 0 0; font-weight: 700; font-size: 236px; line-height: 1.04; letter-spacing: -0.025em;
+    text-shadow: 0 4px 60px rgb(13 27 42 / 0.6); }
+  h1 em { font-style: normal; color: #a6ade6; }
+  p { margin: 80px 0 0; font-weight: 500; font-size: 96px; text-shadow: 0 2px 40px rgb(13 27 42 / 0.6); }
+  .phone { position: absolute; left: ${phone.x}px; top: ${phone.y}px; width: ${phone.w}px; padding: ${bezel}px;
+    border-radius: ${radius}px; background: #05070c;
+    box-shadow: 0 0 0 5px rgb(166 173 230 / 0.35), 0 80px 200px rgb(0 0 0 / 0.55); }
+  .phone img { display: block; width: 100%; aspect-ratio: 1290 / 2796; border-radius: ${radius - bezel}px; }
+  .row { position: absolute; left: ${left}px; top: ${top}px; width: ${row.w * k}px; height: ${row.h * k}px;
+    border-radius: ${44 * k}px;
+    background: url("${shot("profile")}") ${-row.x * k}px ${-row.y * k}px / ${1290 * k}px auto;
+    box-shadow: 0 0 0 10px #a6ade6, 0 0 110px rgb(139 147 217 / 0.8), 0 40px 100px rgb(0 0 0 / 0.6); }
+</style></head><body>
+  <div class="sky"></div>
+  <div class="glow"></div>
+  <div class="copy"><img src="${WORDMARK}"><h1>Got feedback?<br><em>Tell me.</em></h1><p>Profile → Send feedback</p></div>
+  <div class="phone"><img src="${shot("profile")}"></div>
+  <div class="row"></div>
+</body></html>`;
+}
+
+/**
  * The Instagram launch post: five 4:5 pictures to swipe through. The cover is
  * the launch scene in portrait, three store slides follow in this shape, and
  * the last one shows the painting itself, whole, for the artist.
@@ -638,6 +689,14 @@ async function main() {
     if (!only || only === "feature") {
       const file = path.join(OUT, "android", "feature-graphic.png");
       await render(featureHtml(), FEATURE, file, tmp);
+      console.log(`✓ ${path.relative(WEB, file)}`);
+    }
+    if (!only || only === "feedback") {
+      const png = path.join(tmp, "feedback.png");
+      const file = path.join(OUT, "social", "feedback.jpg");
+      await mkdir(path.dirname(file), { recursive: true });
+      await render(feedbackHtml(), FEEDBACK, png, tmp);
+      await sharp(png).resize(1920).jpeg({ quality: 92, chromaSubsampling: "4:4:4" }).toFile(file);
       console.log(`✓ ${path.relative(WEB, file)}`);
     }
     for (const [name, f] of Object.entries(CREATIVE)) {
