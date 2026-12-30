@@ -41,7 +41,7 @@ describe('matchCard', () => {
 
   it("matches a name-only card to its card's base printing", () => {
     const m = matchCard({ name: 'Ezreal, Prodigy', code: null }, index);
-    expect(m).toMatchObject({ kind: 'matched', by: 'name', card: { id: 'ez' }, printing: { code: 'VEN-SP5' } });
+    expect(m).toMatchObject({ kind: 'matched', by: 'name', card: { id: 'ez' }, printing: { code: 'SFD-149' } });
   });
 
   it('falls back to the name when the code is not in the catalog', () => {

@@ -59,12 +59,22 @@ export async function getOutbox(): Promise<Match[]> {
   }
 }
 
+// Changes to the outbox run one after another: each reads the list and writes
+// it back, so two at once would drop a match.
+let outboxChain: Promise<unknown> = Promise.resolve();
+const changeOutbox = (change: (cur: Match[]) => Match[]): Promise<void> => {
+  const run = outboxChain.then(async () => {
+    const next = change(await getOutbox());
+    if (next.length === 0) await AsyncStorage.removeItem(KEYS.outbox);
+    else await AsyncStorage.setItem(KEYS.outbox, JSON.stringify(next));
+  });
+  outboxChain = run.catch(() => {});
+  return run;
+};
+
 /** Append a completed match, de-duped by id (writes are idempotent upserts). */
-export async function enqueueOutbox(match: Match): Promise<void> {
-  const current = await getOutbox();
-  const next = [...current.filter((m) => m.id !== match.id), match];
-  await AsyncStorage.setItem(KEYS.outbox, JSON.stringify(next));
-}
+export const enqueueOutbox = (match: Match): Promise<void> =>
+  changeOutbox((cur) => [...cur.filter((m) => m.id !== match.id), match]);
 
 /**
  * Drop the whole queue. Called on sign-out: outbox entries carry NO user_id —
@@ -73,16 +83,12 @@ export async function enqueueOutbox(match: Match): Promise<void> {
  * written to the wrong user. The queue is only ever valid for the session that
  * filled it.
  */
-export async function clearOutbox(): Promise<void> {
-  await AsyncStorage.removeItem(KEYS.outbox);
-}
+export const clearOutbox = (): Promise<void> => changeOutbox(() => []);
 
-export async function removeFromOutbox(matchId: string): Promise<void> {
-  const current = await getOutbox();
-  const next = current.filter((m) => m.id !== matchId);
-  if (next.length === 0) {
-    await AsyncStorage.removeItem(KEYS.outbox);
-  } else {
-    await AsyncStorage.setItem(KEYS.outbox, JSON.stringify(next));
-  }
-}
+/** After its upload, unless a newer copy (notes added since) was queued meanwhile. */
+export const removeFromOutbox = (uploaded: Match): Promise<void> => {
+  const key = JSON.stringify(uploaded);
+  return changeOutbox((cur) =>
+    cur.filter((m) => m.id !== uploaded.id || JSON.stringify(m) !== key),
+  );
+};

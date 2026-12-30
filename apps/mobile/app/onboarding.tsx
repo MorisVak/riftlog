@@ -265,6 +265,7 @@ const Onboarding = () => {
             paddingBottom: insets.bottom + 16,
           }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           <Animated.View style={avatarStyle} className="items-center">

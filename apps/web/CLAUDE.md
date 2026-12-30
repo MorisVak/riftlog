@@ -239,6 +239,19 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   scene with "Out now on the App Store". Its credit says "Painting &
   lettering by", not "all art": the phones show Riot's card art. No QR code
   in posts, people read them on their phone.
+- **Thank-you post and its reply:** `pnpm store-screenshots thanks` renders
+  `social/thanks-post.jpg`: three counts since the launch over the painting,
+  **no phones** (owner). Only totals of accounts, decks and matches, never
+  which legends or decks. The reply shows more of the app:
+  `sneak-deckbuilder` (five phones) and `sneak-sideboard` (three), one
+  picture each.
+- **Feedback picture:** `pnpm store-screenshots feedback` renders
+  `social/feedback.jpg`: words on the left, the profile page large on the right
+  with only "Send feedback" lifted out, over the plain sky. Numbered steps on
+  a cropped, dimmed page were rejected ("looks really bad").
+  The owner puts it in the comments of every post about Riftlog. Retake
+  `profile` when that screen changes, and hide the "Feedback
+  inbox" row first (only admins see it).
 - **Instagram launch post:** `pnpm store-screenshots instagram` renders five
   4:5 pictures into `store-screenshots/social/instagram/`: the cover (the
   painting sits low, so no words cover the creature), keep score, history,

@@ -5,6 +5,7 @@ import catalogJson from './__fixtures__/catalog-kennen.json';
 import { DeckCodeError, decodeDeckCode, deckCodeCanCarry, encodeDeckCode } from '../decks/deckCode';
 import { formatDeckText } from '../decks/formatText';
 import { parseDeckText } from '../decks/parseText';
+import { emptyDeckList } from '../decks/sections';
 import { isDeckList } from '../decks/validate';
 import type { CardRef, DeckList } from '../types/deck';
 import { deckCodeFromList, deckListFromCode, resortUnsorted } from './deckFromCode';
@@ -70,6 +71,24 @@ describe('deck code ↔ text export (proof)', () => {
     if (!('deck' in encoded)) throw new Error(`missing: ${encoded.missing.join(', ')}`);
     const back = deckListFromCode(decodeDeckCode(encodeDeckCode(encoded.deck)), index);
     expect(cardsBySection(back)).toEqual(cardsBySection(fromText));
+  });
+});
+
+describe('promo art', () => {
+  it('goes into a deck code as the card’s normal printing', () => {
+    const base = index.printingByCode.get('SFD-086') ?? [...index.printingByCode.values()][0]!;
+    const card = index.cardById.get(base.card_id)!;
+    const promo = { ...base, id: 'promo', code: 'OPP-SFD-999', set_code: 'OPP' };
+    const withPromo = buildCatalogIndex({
+      ...(catalogJson as Catalog),
+      printings: [...(catalogJson as Catalog).printings, promo],
+    });
+    const list = { ...emptyDeckList(), main: [{ name: card.name, code: promo.code, count: 2 }] };
+    const encoded = deckCodeFromList(list, withPromo);
+    if (!('deck' in encoded)) throw new Error(`missing: ${encoded.missing.join(', ')}`);
+    expect(encoded.deck.cards).toEqual([
+      { code: withPromo.basePrinting.get(card.id)?.code, count: 2 },
+    ]);
   });
 });
 

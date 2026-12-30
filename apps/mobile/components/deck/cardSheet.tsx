@@ -61,7 +61,7 @@ const CardSheet = ({ card, onClose }: { card: CardRef | null; onClose: () => voi
   );
 };
 
-const Chip = ({ children, a11y }: { children: React.ReactNode; a11y?: string }) => (
+export const Chip = ({ children, a11y }: { children: React.ReactNode; a11y?: string }) => (
   <View
     accessible={a11y !== undefined}
     accessibilityLabel={a11y}
@@ -71,7 +71,7 @@ const Chip = ({ children, a11y }: { children: React.ReactNode; a11y?: string }) 
   </View>
 );
 
-const ChipText = ({ children }: { children: React.ReactNode }) => (
+export const ChipText = ({ children }: { children: React.ReactNode }) => (
   <Text className="font-display text-[13px] text-ink-primary">{children}</Text>
 );
 
@@ -187,7 +187,7 @@ const CardDetails = ({ card, artWidth }: { card: CardRef; artWidth: number }) =>
  * point (dual for two-domain cards, rainbow with no domain). A gear's might
  * is the bonus it gives, so it reads "+3".
  */
-const Stats = ({ info, domains }: { info: CatalogCard; domains: Domain[] }) => {
+export const Stats = ({ info, domains }: { info: CatalogCard; domains: Domain[] }) => {
   const hasCost = info.energy !== null;
   const power = info.power ?? 0;
   if (!hasCost && info.might === null) return null;

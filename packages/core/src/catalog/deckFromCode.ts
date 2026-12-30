@@ -107,9 +107,9 @@ export function resortUnsorted(list: DeckList, index: CatalogIndex): DeckList {
 
 /**
  * A DeckList as a deck code's contents. Each card's printing: its own code
- * when it has one, else its catalog base printing (text imports have no
- * codes). Cards with no printing deck codes can carry are listed in
- * `missing` (by name), and no deck is returned.
+ * when a deck code can carry it (not a promo's), else its catalog base printing
+ * (text imports have no codes). Cards with no printing deck codes can carry are
+ * listed in `missing` (by name), and no deck is returned.
  */
 export function deckCodeFromList(
   list: DeckList,
@@ -120,9 +120,9 @@ export function deckCodeFromList(
   const codeOf = (card: CardRef): string | null => {
     let code = card.code;
     if (!code || !canCarry(code)) {
-      const m = matchCard(card, index);
-      const base = m.kind === 'matched' ? m.printing?.code : m.kind === 'conflict' ? m.printing.code : undefined;
-      code = base ?? code;
+      // By name: a promo art's own code would only lead back to itself.
+      const m = matchCard({ name: card.name, code: null }, index);
+      code = (m.kind === 'matched' ? m.printing?.code : undefined) ?? code;
     }
     if (!code || !canCarry(code)) {
       missing.push(card.name);

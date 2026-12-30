@@ -37,6 +37,11 @@ type CardArtProps = {
   foil?: boolean;
   /** Show exactly this printing, ignoring the legend-art preference. */
   asPrinted?: boolean;
+  /**
+   * For long grids: the small picture shows at once and the sharp one
+   * replaces it, so scrolling never runs into empty cards.
+   */
+  quick?: boolean;
 };
 
 const THUMB_W = 30;
@@ -59,6 +64,7 @@ const CardArt = ({
   chosen = false,
   foil,
   asPrinted = false,
+  quick = false,
 }: CardArtProps) => {
   const frame = chosen ? 'border-2 border-chosen' : 'border border-border';
   const { profile } = useProfile();
@@ -89,6 +95,8 @@ const CardArt = ({
         rounded={variant === 'thumb' ? 'rounded-[3px]' : 'rounded-lg'}
         chosen={chosen}
         foil={(foil ?? variant === 'sheet') && isFoiled(printing.rarity)}
+        quick={quick}
+        name={quick ? card.name : null}
       />
     );
   }
@@ -147,6 +155,8 @@ const CardImage = ({
   rounded,
   chosen,
   foil,
+  quick,
+  name,
 }: {
   printing: CatalogPrinting;
   width: number;
@@ -154,11 +164,15 @@ const CardImage = ({
   rounded: string;
   chosen: boolean;
   foil: boolean;
+  quick: boolean;
+  /** Shown until the art is there. */
+  name: string | null;
 }) => {
   // Our bucket first (small or full), then Riot's CDN; each failure tries the next.
   const urls = cardImageUrls(printing, width);
   const [attempt, setAttempt] = useState(0);
   const uri = urls[attempt] ?? null;
+  const small = quick ? cardImageUrls(printing, 1)[0] : undefined;
 
   return (
     <View
@@ -170,9 +184,18 @@ const CardImage = ({
         chosen ? 'border-2 border-chosen' : 'border border-border/60'
       }`}
     >
+      {name !== null && (
+        <View className="absolute inset-0 items-center justify-center px-2">
+          <Text numberOfLines={3} className="text-center font-display text-[12px] text-ink-secondary">
+            {name}
+          </Text>
+        </View>
+      )}
       {uri && (
         <Image
           source={{ uri }}
+          placeholder={small && small !== uri ? { uri: small } : undefined}
+          placeholderContentFit="cover"
           style={{ width: '100%', height: '100%' }}
           contentFit="cover"
           // Decoded art stays in memory: a card shown again (a list

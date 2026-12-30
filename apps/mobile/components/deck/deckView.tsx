@@ -9,6 +9,7 @@ import {
   NEEKO_LEGENDS,
   resortUnsorted,
   sectionTotals,
+  sortByCost,
   splitCardName,
   type CardRef,
   type DeckCardChange,
@@ -53,6 +54,7 @@ const DeckView = ({
   changes = null,
   layout = 'list',
   onLayoutChange,
+  guide,
 }: {
   name: string;
   list: DeckList;
@@ -63,15 +65,23 @@ const DeckView = ({
   layout?: DeckLayout;
   /** When set, a List / Gallery switch is shown under the domain chips. */
   onLayoutChange?: (layout: DeckLayout) => void;
+  /** The way to the sideboard guide, above the sections. */
+  guide?: React.ReactNode;
 }) => {
   const gallery = layout === 'gallery';
   // Unsorted cards (deck-code printings the catalog didn't know) move into
   // their section on screen once it does; the stored list is unchanged.
   const { index } = useCatalog();
-  const list = useMemo(
-    () => (index ? resortUnsorted(storedList, index) : storedList),
-    [index, storedList],
-  );
+  // Main deck and sideboard read by cost, however they were saved.
+  const list = useMemo(() => {
+    if (!index) return storedList;
+    const sorted = resortUnsorted(storedList, index);
+    return {
+      ...sorted,
+      main: sortByCost(sorted.main, index),
+      sideboard: sortByCost(sorted.sideboard, index),
+    };
+  }, [index, storedList]);
   // One section's cards in the current layout.
   const cardsOf = (
     cards: CardRef[],
@@ -133,6 +143,8 @@ const DeckView = ({
           )}
         </View>
       )}
+
+      {guide}
 
       {/* Neeko's three extra legends, as cards in a row (as Piltover
           Archive shows them) in both layouts. Shown with Neeko in the deck
@@ -274,7 +286,7 @@ const legendIssueText = (issue: LegendRuleIssue): string => {
   switch (issue.kind) {
     case 'neeko_needs_legends':
       return issue.chosen === 0
-        ? 'Neeko brings three more legends. Add them as lines under “Legend:” when you edit the list.'
+        ? 'Neeko brings three more legends; none are chosen yet.'
         : `Neeko brings three more legends; this deck has ${issue.chosen}.`;
     case 'legends_without_neeko':
       return 'Only a deck with Neeko can have more than one legend.';
@@ -293,7 +305,7 @@ const LegendIssueNote = ({ issue }: { issue: LegendRuleIssue }) => (
 );
 
 /** List / Gallery: two icon buttons as one segmented control. */
-const LayoutSwitch = ({
+export const LayoutSwitch = ({
   value,
   onChange,
 }: {

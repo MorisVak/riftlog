@@ -19,6 +19,7 @@ import ProfileProvider, { useProfile } from '@/contexts/profileContext';
 import MatchProvider from '@/contexts/matchContext';
 import CatalogProvider from '@/contexts/catalogContext';
 import CardSheetProvider from '@/contexts/cardSheetContext';
+import TapClosesKeyboard from '@/components/tapClosesKeyboard';
 import MatchSync from '@/components/matchSync';
 import FirstLaunchIntro from '@/components/firstLaunchIntro';
 import { getIntroSeen, setIntroSeen } from '@/lib/introPrefs';
@@ -107,6 +108,12 @@ const RootStack = () => {
             name="decks/import"
             options={{ headerShown: false, presentation: 'modal' }}
           />
+          {/* No swipe back: the builder asks before unsaved changes go. */}
+          <Stack.Screen
+            name="decks/build"
+            options={{ headerShown: false, gestureEnabled: false }}
+          />
+          <Stack.Screen name="decks/guide" options={{ headerShown: false }} />
           <Stack.Screen name="decks/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="matches/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="feedback" options={{ headerShown: false }} />
@@ -155,7 +162,9 @@ export default function RootLayout() {
               <MatchProvider>
                 <CardSheetProvider>
                   <MatchSync />
-                  <RootStack />
+                  <TapClosesKeyboard>
+                    <RootStack />
+                  </TapClosesKeyboard>
                 </CardSheetProvider>
               </MatchProvider>
             </ProfileProvider>

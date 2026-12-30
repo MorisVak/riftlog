@@ -36,7 +36,8 @@ Parent conventions in `../../CLAUDE.md` (pnpm-only, Riot policy, etc.) apply.
     face as the lead; opens the `DeckPicker` sheet), **Scoring mode** (opens
     `components/scoringSheet.tsx`: the two boards as preview cards, see
     below), Legend art. **Riftlog**: Send feedback, the
-    feedback inbox (admins), Buy me a coffee (opens the browser).
+    feedback inbox (admins), Support Riftlog (opens riftlog.net/support, on
+    Android `/support/app`: no way to pay there, Google Play's rule).
     **Account → Sign out / Delete account** (one destructive confirm; an
     Apple account then confirms with Apple once more — `appleAuthorizationCode`
     → `revokeAppleSignIn` → the `revoke-apple` function — with "Delete
@@ -67,8 +68,8 @@ Parent conventions in `../../CLAUDE.md` (pnpm-only, Riot policy, etc.) apply.
     "Welcome to" over the lettering (`components/wordmark.tsx`), what
     Riftlog is, its three main features, and a thank-you), three pages each
     showing a real screen (Keep score, Log every match, Track your decks),
-    "More to come" (Matchmode, Sideboard guide, Stats, Tags, Quick log —
-    the first five items of the website's roadmap, in its order; keep the
+    "More to come" (Matchmode, Stats, Tags, Quick log — the website's
+    roadmap in its order, without what this version has; keep the
     two in step — and a call for feedback), then Sign in
     with Home. Keep score has a Classic / Detailed switch that swaps the
     board shot — a preview only; the mode is chosen at sign-up and on
@@ -84,6 +85,9 @@ Parent conventions in `../../CLAUDE.md` (pnpm-only, Riot policy, etc.) apply.
     plus the scoring choice (saved right after `complete_onboarding`,
     non-fatal)
   - `decks/import.tsx` — paste-a-decklist import (modal)
+  - `decks/build.tsx` — the deckbuilder, for new decks (Decks → New) and
+    saved ones ("Edit" on the deck screen); see "Deckbuilder" below
+  - `decks/guide.tsx` — a deck's sideboard guide
   - `decks/[id].tsx` — one saved deck, read-only
   - `feedback.tsx` — the feedback inbox (feedback admins only)
 - `components/` — reusable UI components; deck UI lives in `components/deck/`
@@ -498,16 +502,15 @@ row's art too was clutter (an earlier `mixBlendMode` tint also rendered every
 row offscreen each frame and made expanding lag), with the title +
 meta line and the score on soft dark pills. The legend is the one stored on
 p1 with the match; for matches saved before that, the deck version played
-(`fetchMatchHistory` selects just `list->legend`, no backfill), shown in the
+(`fetchHistoryPage` selects just `list->legend`, no backfill), shown in the
 **printing the deck uses now** when it's the same card (`yourLegendFor` in
 `lib/historyView.ts` — older versions from text import name only the card).
 The opponent's legend is stored but not shown in the row; the title is just
 their name ("vs Opponent" when blank). Only your own matches are ever read
 back — never aggregated across users (Riot policy). History's `FlatList`
-**builds every row up front** (`initialNumToRender` = the row count, a large
-`windowSize`): all matches arrive in one read anyway, and rows created
-mid-scroll — each with art and, then, its own `FadeInDown` entrance — made
-scrolling stutter. Rows have **no entrance animation** of their own; the
+**draws 20 rows first** and the rest ahead of the scroll (see "Long
+histories"): rows created right as they scroll in, each with art and, back
+then, its own `FadeInDown` entrance, made scrolling stutter. Rows have **no entrance animation** of their own; the
 list fades in as a whole with the screen intro.
 `HistoryRow` is `React.memo` (callbacks from History are stable), so a
 selection change — which re-renders the list via `extraData` — redraws only
@@ -881,6 +884,12 @@ the list to check new screens against:
   the `shadow-accent-*` classes for new glows. A boxShadow follows the
   rounded box, so shapes built from several views (the divider's
   hexagons) keep an iOS-only glow.
+- **`BlurView` draws no blur**, only a see-through tint: a header with rows
+  scrolling behind it needs a solid background (History's `HeaderPane`).
+- **`opacity` on a view dims each layer by itself**, so what lies behind the
+  art shows through (card names in the builder). Set
+  `needsOffscreenAlphaCompositing` while it's dimmed.
+- **A `Switch` needs a `thumbColor`**, or its knob is Android's green.
 - **Text taller than its box is clipped.** iOS lets a glyph spill out of a
   fixed-height box, Android cuts it (the card sheet's Energy numeral in an
   `h-9` row): use a min height.
@@ -890,6 +899,11 @@ the list to check new screens against:
   `navigationBarTranslucent`, or the window stops short of the bottom and
   the sheet runs up behind the status bar. (Modal flags apply on a fresh
   start, not a fast refresh.)
+- **A tap on anything but the field you type in closes the keyboard**, all over
+  the app (owner; `tapClosesKeyboard.tsx` around the navigator, Modals
+  included), and the tap still does what it's for. New screens need nothing
+  extra, but give their ScrollViews `keyboardShouldPersistTaps="handled"`
+  (or the first tap is swallowed) and `keyboardDismissMode="on-drag"`.
 - **Closing the keyboard on a multi-line field** (iOS; return adds a line):
   give it a `KeyboardDoneBar` ("Done" above the keyboard), one per field, as
   on the deck import screen. Android's keyboard has its own hide button.
@@ -1021,8 +1035,8 @@ to have its own.
 (`components/matchSync.tsx`, mounted under `MatchProvider`) watches `match` and:
 
 - mirrors the in-progress match to local storage on every change;
-- on completion, calls `syncCompletedMatch()` (`lib/sync.ts`) — try Postgres,
-  fall back to the outbox — then clears the in-progress slot;
+- on completion, calls `syncCompletedMatch()` (`lib/sync.ts`) — into the outbox
+  **first**, then upload — then clears the in-progress slot;
 - on launch, rehydrates an interrupted in-progress match (`resumeMatch`) and
   flushes the outbox.
 
@@ -1035,14 +1049,27 @@ AsyncStorage keys — the single in-progress match and an outbox array of
 completed-but-unsynced matches. `flushOutbox()` (`lib/sync.ts`, single-flight)
 drains the outbox on reconnect (NetInfo), on app foreground (AppState), and after
 any successful write; confirmed uploads are removed so the outbox trends empty
-online. Both items self-clear. **Don't add a third local key or mirror history
-locally** — keep the footprint to these two items.
+online. Both items self-clear. A stress test (2026-12-30) lost matches here, so
+keep these rules: a match is queued before its upload starts (a hanging one
+must not lose it), outbox changes run one after another, an entry is removed
+only if it's still the copy that was uploaded (notes may have been added), an
+upload gives up after 20 s, and a match the server refuses doesn't hold up the
+others. **Don't mirror history locally.** The only other
+local deck or match data is the deckbuilder's one draft (`lib/deckDraft.ts`).
 
 **Read path.** History reads come straight from Postgres on demand
-(`fetchMatchHistory()`), scoped to the caller by RLS — never mirrored locally.
+(`fetchHistoryPage()`), scoped to the caller by RLS — never mirrored locally.
 The list reads each game without its recorded points or notes
 (`LIST_GAME_COLUMNS`; the detail's `fetchMatch` reads `games(*)`) — that
 halved the payload.
+
+**Long histories** (`lib/matchHistory.ts`): the newest 30 matches show at
+once, the older ones load behind them in pages of 500 (the server returns at
+most 1000 rows per request). All of them are needed on the device for search,
+filters and the count, so it isn't fetch-as-you-scroll. Later visits read only
+the newest 30, and everything again when the server's count doesn't fit, a deck
+changed here (`markHistoryStale` in `lib/decks.ts`) or 10 minutes have passed.
+The list draws 20 rows first, then ten screens ahead; not every row up front.
 
 **Session cache (memory only, owner-approved).** `lib/sessionCache.ts` keeps
 your matches (`matchHistoryCache` / `useMatchHistory`) and decks
@@ -1073,30 +1100,99 @@ comes back with an alert if the server call fails. A swipe row's card must be
 opaque (`Pressable` + `bg-surface`, not `TouchableOpacity`) or the red action
 shows through on tap.
 
-**Editing a list** reuses the import screen: the deck screen's "Edit list"
-pushes `/decks/import?deckId=…`, which pre-fills the box with
-`formatDeckText(list)` — tweak a line to change a few cards, or Clear + paste a
-whole new list. Same parser, preview, and error blocking as an import; Save is
-off until the list actually differs (compared as formatted text). The name
-isn't edited there. **Import and Edit list work the same way — one way to do
-it, no tabs:** one decklist box, and an **"Import deck
-code"** button above it that opens a code field (Paste, close). A good code —
-typed, pasted there, or pasted into the decklist box — fills the box with the
-list it stands for; the code stays visible with "Decklist updated from this
-code.", or a plain error. A code never stays in the decklist box. Text
-carries names only, so on save each
-card gets its printing back (`withPrintingsFrom`): the pasted code's first,
-else (editing) the deck's previous one; only new cards get the base printing.
-An import whose list is still exactly the code's is saved with
-`import_source = 'piltover_code'` and the code. Same
-cards with other printings count as a change. If the legend differs, Save
-asks first ("Change the legend?"). The deck screen re-reads on focus, quietly once shown, so
-it reflects the edit on return.
+**The import screen** (`decks/import.tsx`) is one decklist box and an **"Import
+deck code"** button above it that opens a code field (Paste, close). A good
+code — typed, pasted there, or pasted into the decklist box — fills the box
+with the list it stands for; the code stays visible with "Decklist updated
+from this code.", or a plain error. A code never stays in the decklist box.
+Text carries names only, so on save each card gets the pasted code's printing
+back (`withPrintingsFrom`). A list that is still exactly the code's is saved
+with `import_source = 'piltover_code'` and the code.
+
+**Deckbuilder** (`app/decks/build.tsx`, `components/builder/`, rules in core
+`catalog/build.ts`): legend → champion → cards, with tabs for main deck,
+battlefields, runes and sideboard. Tap adds, hold opens the details and the
+card's arts.
+
+- **Only cards of the legend's domains, ever** (owner): not in the grid, a
+  search or a filter, and none can be added. Ones already in a deck (after a
+  legend change) show as a note in the deck sheet with "Remove".
+- **Adding stops at every limit** (owner): 40 in the main deck (the chosen
+  champion's place is kept free), 3 battlefields, 12 runes, 10 in the
+  sideboard, 3 copies, 3 signature cards. A toast says which. An imported
+  list over a limit stays as it is, with a note.
+- **Picking a card closes the keyboard** (`Keyboard.dismiss` on every add,
+  details and pick). Do the same in any new picker with a search.
+- **Filters are a button beside the search that opens a sheet** like
+  History's, with active ones as removable chips. A sideways row of chips
+  was tried and rejected as not user friendly.
+- The bar at the bottom opens the deck sheet: the deck and the stats. Runes come
+  right below legend and champion, as on the deck screen (owner). The main
+  deck is **one list by cost**, champion included, never split into units /
+  spells / gear (owner); rows with a small picture, or a gallery (the same
+  List / Gallery switch as the deck screen).
+- **"Change" in the deck sheet comes back to it**, after picking a card and on
+  going back (owner).
+- **The unfinished deck** is kept on the device (`lib/deckDraft.ts`, one
+  key, one draft), cleared on save, discard and sign-out. Decks then shows
+  "Continue …".
+- Overlays are plain views (`overlaySheet.tsx`), not Modals, so card details
+  can open over the deck sheet. No Alert while the screen slides in: it left
+  the transition stuck.
+- **A set's special prints** (`VEN-SP3`, `RAD-SP1`) are an art to choose,
+  labelled "Special", never a card's standard art (core `isSpecialPrint`).
+- `type-unit` / `type-spell` / `type-gear` tokens are the curve's colors.
+- **Import** (`importSheet.tsx`): a labeled button when starting a new deck, the
+  download icon in the top bar later. One box takes text or a deck code
+  (`lib/readDeck.ts`); it replaces the deck in the builder, undo brings it back.
+- It's the only way to change a saved list; "Edit as text" was removed
+  (owner, 2026-12-28).
+
+**Sideboard guide** (`app/decks/guide.tsx`, `components/sideboard/`, rules in
+core `decks/sideboardPlan.ts`, reads and writes in `lib/sideboardPlans.ts`):
+plans per deck and opponent's legend, several per legend told apart by name, or
+general ones against one or two domains. A plan can be split into going first
+and second ("1st / 2nd").
+
+- **Legends are folded** (owner). A tap on one shows all its plans with their
+  cards (and a + for another); each plan folds on its own (`planRow.tsx`). Its
+  line has the name and "Edit", a small link under the cards was hard to hit;
+  tapping the cards edits too. No count of swapped cards (owner).
+  A swipe left on a line deletes that plan, on the legend's picture the
+  whole card with all its plans. All of them open was "way to
+  long and big" (owner).
+- **The editor** (`planEditor.tsx`) uses the builder's tiles: tap what goes out,
+  then what comes in. It saves when it closes; a new plan left empty is
+  dropped. The "n out, n in" line keeps its space, or the first tap would push
+  the cards away.
+- **The break of a Bo3** has the plan (`matchPlan.tsx`) behind "Show":
+  **never open it by itself** (owner), the opponent sees the screen too. Closed,
+  it's the same row with or without a plan, no name or count on it. It closes
+  when the app goes to the background. Open, the banner gets smaller. `useMatchPlans` (in `MatchSync`) puts the plans on
+  `Match.sideboard` when the match starts and reads them again at each break:
+  they're kept with the in-progress match, so no connection is needed and
+  there's no extra local store. Dropped when the match ends, never saved with
+  it. Not read yet → it says so, rather than "no plan".
+
+**Share a deck** (`components/share/deckShareSheet.tsx`, `deckPicture.tsx`):
+the share button on the deck screen makes one 1920 × 1080 picture of the list
+(an earlier version too), or copies it as text. It should differ from Piltover
+Archive's and Rift Atlas's (owner): it lies on the sky of our painting, with
+the deck's name and Riftlog's lettering in a header on top (never at the
+bottom), legend
+and chosen champion side by side over battlefields and runes, whole cards by
+cost on the right. The runes are their real cards, two of them exactly as tall
+as three battlefields (dots with a number left dead space, owner). (Cards cut below their name and stacked as a cost curve,
+beside a large legend face, was tried: "looks really bad".) The picture is drawn at full
+size and only scaled down for the preview, so the file is sharp; Share waits
+for the art. iOS shows "Save Image" only with
+`NSPhotoLibraryAddUsageDescription` (app.json), so after a new native build.
+No QR code: decks have no public page to point to.
 
 **A match links to the list as played.** History's deck link and the match
 detail's "Decklist" go through `deckHref` (`lib/historyView.ts`) to
 `/decks/[id]?version=<pinned version>`. If the deck was edited since, the deck
-screen shows that version read-only (no rename, no Edit list) under an
+screen shows that version read-only (no rename, no Edit) under an
 "Outdated version" note with a "See current list" link; if the version
 is still current it's the normal view. The match detail says "You played an
 earlier version" when it differs (`MatchDeckRef.edited`).
@@ -1109,13 +1205,25 @@ placeholder that names the card — with a "×n" badge bottom-right and the
 chosen champion first, tagged "CC", as on Piltover Archive. Show changes
 works in both layouts (gallery: tinted badge + label, cut cards faded).
 
-**Version history.** The deck screen loads every version with the deck
+**Order.** The builder's grid goes **set by set** in release order, each set
+under its name and by energy within it (owner; core `groupBySet`; a card counts
+for the set it first came out in). A text search has no headings: name matches
+first. Main deck and sideboard on the deck screen, deck sheet and deck picture
+stay one list by energy, then set, then name (core `sortByCost`).
+
+**Copy a deck** (`components/deck/copyDeckSheet.tsx`): "Make a copy" in the deck
+screen's Edit menu (an icon of its own looked odd and clunky, owner) makes a new deck from the list on screen, an earlier version too, with
+its sideboard plans if wanted (`copyPlans`), and opens it.
+
+**Version history.** The server keeps a deck's newest 20 versions and every
+played one (see `update_deck_list` in `../../supabase/CLAUDE.md`). The deck screen loads every version with the deck
 (`fetchDeckVersions`, oldest first, so "Version 1" is always the first
 import). Once there's more than one, a "Versions" expander card at the bottom
 (`components/deck/deckVersions.tsx`) lists them newest first — number, date,
 "Current" tag, nothing else. **Deleting a version:** swipe its row left, or
-open it and use the trash can at the top (both ask first; never the current
-one) → `deleteDeckVersion` → the `delete_deck_version` RPC, a **soft** delete:
+open it and use the trash can at the top (both ask first). Swiping the current
+one deletes it too: the deck goes back to the newest version left (the last
+one can't go) → `deleteDeckVersion` → the `delete_deck_version` RPC, a **soft** delete:
 a match played with it still opens it. `fetchDeckVersions` returns deleted
 ones too (`deleted`), so the others keep their numbers. Tapping an earlier one opens the same read-only
 `?version=` view a match link uses ("Version 1 of 2"); from there "See current
@@ -1174,7 +1282,7 @@ enters selection mode), the release counts as a tap and deselects the row. Name 
 (`parseDeckText` in `@riftlog/core`); the import screen shows each diagnostic
 inside its section and blocks saving only on errors, never on count warnings.
 Deck codes are recognised by shape (`looksLikeDeckCode`) and decoded with
-`decodeDeckCode` + `deckListFromCode` (see "Editing a list" above).
+`decodeDeckCode` + `deckListFromCode` (see "The import screen" above).
 
 **History rows** (`lib/historyView.ts` → `components/historyRow.tsx`). The
 view-model is the single place row display is decided; keep the components dumb.
@@ -1241,7 +1349,7 @@ Rules that are easy to get wrong:
   it read as misleading.)
 - **The default deck can be set in three places**: Home's hero (Change),
   the deck screen's top bar (**Make default** / **Default** pill beside
-  Edit list, `components/deck/defaultDeckToggle.tsx`; tap again to remove;
+  Edit, `components/deck/defaultDeckToggle.tsx`; tap again to remove;
   not on an earlier version), and Profile. All write
   `profiles.default_deck_id`. It was hard to find with Profile and a plain
   field on Home only.

@@ -10,6 +10,8 @@ import SwipeToDelete from '@/components/swipeToDelete';
 export const deleteVersionTitle = (n: number) => `Delete version ${n}?`;
 export const DELETE_VERSION_MESSAGE =
   "Matches you played with it keep their list. This can't be undone.";
+const deleteCurrentMessage = (backTo: number) =>
+  `The deck goes back to version ${backTo}. ${DELETE_VERSION_MESSAGE}`;
 
 /** "Oct 5, 2026" */
 export const formatVersionDate = (iso: string): string =>
@@ -22,8 +24,8 @@ export const formatVersionDate = (iso: string): string =>
 /**
  * "Versions" at the bottom of a deck: one card whose header expands into the
  * deck's history, newest first — "Version N", its date, and a "Current" tag.
- * Tapping an earlier one opens it read-only, swiping it left deletes it (not
- * the current one). Only rendered when there's more than one version.
+ * Tapping an earlier one opens it read-only, swiping one left deletes it
+ * (the current one too: the deck then goes back to the one before). Only rendered when there's more than one version.
  *
  * Versions are numbered oldest-first, so "Version 1" is always the list the
  * deck was first imported with — renames never touch this history, and deleting
@@ -83,16 +85,17 @@ const DeckVersions = ({
                 key={v.id}
                 accessibilityLabel={`Delete version ${n}`}
                 confirmTitle={deleteVersionTitle(n)}
-                confirmMessage={DELETE_VERSION_MESSAGE}
+                confirmMessage={
+                  current && rows[1] ? deleteCurrentMessage(rows[1].n) : DELETE_VERSION_MESSAGE
+                }
                 onDelete={() => onDelete(v.id)}
-                enabled={!current}
                 className="border-t border-border/60"
               >
                 {({ isOpen, close }) => (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Version ${n}${current ? ', current' : ''}, ${formatVersionDate(v.createdAt)}`}
-                    disabled={current}
+                    disabled={current && !isOpen}
                     onPress={() => (isOpen ? close() : onOpen(v.id))}
                     className="min-h-[48px] flex-row items-center gap-2 bg-surface px-4 py-3 active:bg-elevated"
                   >

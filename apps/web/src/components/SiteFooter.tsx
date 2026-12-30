@@ -1,11 +1,13 @@
 import Link from "next/link";
+import { RiotStatements } from "./RiotStatements";
 import { Wordmark } from "./Wordmark";
 
-const LEGAL_LINKS = [
+const FOOTER_LINKS = [
   { href: "/legal-notice", label: "Legal Notice" },
   { href: "/privacy", label: "Privacy Policy" },
   { href: "/terms", label: "Terms of Service" },
   { href: "/contact", label: "Contact" },
+  { href: "/support", label: "Support Riftlog" },
 ];
 
 const linkClass =
@@ -19,8 +21,8 @@ export function SiteFooter() {
           <Link href="/" aria-label="Riftlog home">
             <Wordmark />
           </Link>
-          <nav aria-label="Legal" className="flex flex-wrap gap-x-8 gap-y-3">
-            {LEGAL_LINKS.map((link) => (
+          <nav aria-label="More" className="flex flex-wrap gap-x-8 gap-y-3">
+            {FOOTER_LINKS.map((link) => (
               <Link key={link.href} href={link.href} className={linkClass}>
                 {link.label}
               </Link>
@@ -29,17 +31,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 space-y-3 border-t border-border/60 pt-8">
-          {/* Riot Games policy — both statements required, verbatim. Do not alter. */}
-          <p className="max-w-3xl font-display text-xs leading-relaxed text-ink-secondary">
-            Riftlog is a fan-made application and is not affiliated with,
-            endorsed by, or sponsored by Riot Games. All Riftbound imagery and
-            trademarks are property of Riot Games.
-          </p>
-          <p className="max-w-3xl font-display text-xs leading-relaxed text-ink-secondary">
-            Riftlog was created under Riot Games&apos; &apos;Legal Jibber
-            Jabber&apos; policy using assets owned by Riot Games. Riot Games
-            does not endorse or sponsor this project.
-          </p>
+          <RiotStatements />
           {/* Required credit for the Android robot (CC BY 3.0), shown in the
               hero's platform chips. */}
           <p className="max-w-3xl font-display text-xs leading-relaxed text-ink-secondary">

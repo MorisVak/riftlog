@@ -409,9 +409,19 @@ export function transform(input: {
   for (const [name_key, group] of byKey) {
     const types = [...new Set(group.map((m) => m.card.type))];
     if (types.length > 1) report.typeConflicts.push({ name_key, types });
-    const base = pickBasePrinting(group.map((m) => ({ ...m.printing, setReleasedOn: m.setReleasedOn, m })))?.m;
+    const candidates = group.map((m) => ({ ...m.printing, setReleasedOn: m.setReleasedOn, m }));
+    const base = pickBasePrinting(candidates)?.m;
     if (!base) continue;
-    cards.push({ name_key, ...base.card, status: base.printing.status });
+    // A special print (VEN-SP3) is never the standard art, but it carries the
+    // newest wording: for the text it counts as part of its set.
+    const wording =
+      pickBasePrinting(candidates.map((c) => ({ ...c, code: c.code.replace('-SP', '-') })))?.m ?? base;
+    cards.push({
+      name_key,
+      ...base.card,
+      current_text: wording.card.current_text,
+      status: base.printing.status,
+    });
   }
 
   return {

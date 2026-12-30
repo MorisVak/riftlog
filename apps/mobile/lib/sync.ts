@@ -5,52 +5,69 @@ import { enqueueOutbox, getOutbox, removeFromOutbox } from './localStore';
 
 /**
  * Offline-tolerant write + flush. Postgres is the source of truth; the outbox is
- * just a retry buffer for completed matches that couldn't upload yet.
+ * just a retry buffer for completed matches that aren't uploaded yet.
  */
 
 /**
- * Persist a settled match: try Postgres first, fall back to the outbox. On a
- * successful direct write we also drain any backlog, so the outbox trends empty
- * whenever we're online.
+ * Keep a settled match: into the outbox FIRST, then upload in the background.
+ * On a very slow connection an upload can hang for a long time; closing the
+ * app meanwhile must not lose the match. Resolves once it's safe on the device.
  */
 export async function syncCompletedMatch(match: Match): Promise<void> {
   try {
-    await saveCompletedMatch(match);
-    // History and Home show the new match next time they're seen.
-    void matchHistoryCache.refresh();
-    void flushOutbox();
-  } catch {
     await enqueueOutbox(match);
+  } catch {
+    // The device can't store it (full?): the upload is all that's left.
+    await saveCompletedMatch(match).catch(() => {});
+    void matchHistoryCache.refresh();
+    return;
   }
+  void flushOutbox();
 }
 
-// A single in-flight flush at a time — reconnect, foreground, and post-write can
-// all fire near-simultaneously.
-let flushing = false;
+/**
+ * Postgres refused the row itself (SQLSTATE class 22, bad data, or 23, a broken
+ * constraint). Retrying at once won't help, and neither is it the connection.
+ */
+const isRefused = (e: unknown): boolean =>
+  typeof e === 'object' && e !== null && 'code' in e && /^2[23]/.test(String(e.code));
+
+// A single flush at a time — reconnect, foreground, and a new match can all ask
+// near-simultaneously. One asked for meanwhile runs right after.
+let flushing: Promise<void> | null = null;
+let again = false;
 
 /**
  * Upload every queued match, removing each from the outbox on confirmed upload.
- * Idempotent (writes are upserts by id). Stops on the first failure so we don't
- * spin while offline; the next trigger retries. Safe to call freely.
+ * Idempotent (writes are upserts by id). Stops on a connection failure so we
+ * don't spin while offline; the next trigger retries. A match the server
+ * refuses stays queued but doesn't hold up the others. Safe to call freely.
  */
-export async function flushOutbox(): Promise<void> {
-  if (flushing) return;
-  flushing = true;
-  try {
-    const queued = await getOutbox();
-    let saved = 0;
-    for (const match of queued) {
-      try {
-        await saveCompletedMatch(match);
-        await removeFromOutbox(match.id);
-        saved += 1;
-      } catch {
-        // Still offline / write failing — stop and let a later trigger retry.
-        break;
-      }
-    }
-    if (saved > 0) void matchHistoryCache.refresh();
-  } finally {
-    flushing = false;
+export function flushOutbox(): Promise<void> {
+  if (flushing) {
+    again = true;
+    return flushing;
   }
+  flushing = (async () => {
+    let saved = 0;
+    do {
+      again = false;
+      for (const match of await getOutbox()) {
+        try {
+          await saveCompletedMatch(match);
+          await removeFromOutbox(match);
+          saved += 1;
+        } catch (e) {
+          if (!isRefused(e)) break;
+        }
+      }
+    } while (again);
+    // History and Home show the new matches.
+    if (saved > 0) void matchHistoryCache.refresh();
+  })()
+    .catch(() => {})
+    .finally(() => {
+      flushing = null;
+    });
+  return flushing;
 }

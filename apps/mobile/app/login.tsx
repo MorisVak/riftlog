@@ -113,6 +113,7 @@ const Login = () => {
         <ScrollView
           contentContainerStyle={{ padding: 24, paddingTop: 20 }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           <View className="mb-8 flex-row items-center justify-between">

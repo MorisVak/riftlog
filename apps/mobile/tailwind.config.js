@@ -129,6 +129,13 @@ module.exports = {
           gray: '#6B6F70',
         },
 
+        // Card types in a deck's stats (energy curve, might). Picked to stay
+        // apart for color-blind players; every bar also has its number, and
+        // the key names them.
+        'type-unit': '#4C8DEB',
+        'type-spell': '#C2619E',
+        'type-gear': '#C08A2E',
+
         // Deck changes between versions — a card added / increased (`added`)
         // or cut / reduced (`cut`), shown in the decklist's "Show changes"
         // mode. Their own family: a deck edit isn't a result or a scoring

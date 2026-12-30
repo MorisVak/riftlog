@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Keyboard,
   Modal,
   Pressable,
   ScrollView,
@@ -136,6 +137,7 @@ const DeckPicker = ({
   }, [cachedDecks, defaultDeckId, preselect]);
 
   const choose = (deck: Deck | null) => {
+    Keyboard.dismiss();
     Haptics.selectionAsync();
     touched.current = true;
     onChange(deck);

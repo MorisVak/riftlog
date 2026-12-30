@@ -6,6 +6,7 @@ import {
   type DeckSnapshot,
 } from '@riftlog/core';
 import { supabase } from './supabase';
+import { markHistoryStale } from './historyMark';
 import { DEMO, demoDeck, demoDeckVersions, demoDecks } from './demo';
 
 /**
@@ -203,6 +204,7 @@ export async function renameDeck(
     .select('name, updated_at')
     .single();
   if (error) throw error;
+  markHistoryStale();
   return { name: data.name, updatedAt: data.updated_at };
 }
 
@@ -220,6 +222,7 @@ export async function updateDeckList(id: string, list: DeckList): Promise<string
     p_list: list as unknown as UpdateDeckListArgs['p_list'],
   });
   if (error) throw error;
+  markHistoryStale();
   return data;
 }
 
@@ -232,16 +235,18 @@ export async function deleteDeck(id: string): Promise<void> {
   if (DEMO) return;
   const { error } = await supabase.rpc('delete_deck', { p_deck_id: id });
   if (error) throw error;
+  markHistoryStale();
 }
 
 /**
- * Delete one earlier version of a deck (never the current one; the server
- * refuses). Soft, like `deleteDeck`: matches played with it keep their list.
+ * Delete one version of a deck. Deleting the current one moves the deck back to
+ * the newest version left; the server refuses the last one. Soft, like `deleteDeck`: matches played with it keep their list.
  */
 export async function deleteDeckVersion(versionId: string): Promise<void> {
   if (DEMO) return;
   const { error } = await supabase.rpc('delete_deck_version', { p_version_id: versionId });
   if (error) throw error;
+  markHistoryStale();
 }
 
 /**
@@ -254,6 +259,7 @@ export async function deleteDecks(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   const { error } = await supabase.rpc('delete_decks', { p_deck_ids: ids });
   if (error) throw error;
+  markHistoryStale();
 }
 
 /**

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import Animated, {
   runOnJS,
@@ -6,7 +6,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, type GestureType } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import Icon from '@/components/icon';
 
@@ -17,6 +17,10 @@ import Icon from '@/components/icon';
 // card's container showed between the red and the row).
 const ACTION_W = 80;
 const SWIPE_MS = 180;
+
+type SwipeRef = React.RefObject<GestureType | undefined>;
+/** The swipe around this one, when a swipe card holds swipe rows. */
+const OuterSwipe = createContext<SwipeRef | null>(null);
 
 type Props = {
   /** Screen-reader label for the action, e.g. "Delete deck Kennen". */
@@ -39,7 +43,8 @@ type Props = {
 /**
  * Swipe-left-to-delete for a list row. Horizontal drags open it; vertical
  * drags fail the gesture so the list still scrolls. Deleting always goes
- * through a confirmation alert.
+ * through a confirmation alert. They nest: inside a card that swipes, a row's
+ * own swipe wins over the card's.
  */
 const SwipeToDelete = ({
   accessibilityLabel,
@@ -69,7 +74,10 @@ const SwipeToDelete = ({
     }
   }, [enabled, tx]);
 
+  const outer = useContext(OuterSwipe);
+  const [self] = useState<SwipeRef>(() => ({ current: undefined }));
   const pan = Gesture.Pan()
+    .withRef(self)
     .enabled(enabled)
     .activeOffsetX([-12, 12])
     .failOffsetY([-12, 12])
@@ -84,6 +92,8 @@ const SwipeToDelete = ({
       tx.value = withTiming(shouldOpen ? -ACTION_W : 0, { duration: SWIPE_MS });
       runOnJS(setIsOpen)(shouldOpen);
     });
+
+  if (outer) pan.blocksExternalGesture(outer);
 
   const confirm = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -112,7 +122,9 @@ const SwipeToDelete = ({
       </View>
 
       <GestureDetector gesture={pan}>
-        <Animated.View style={cardStyle}>{children({ isOpen, close })}</Animated.View>
+        <Animated.View style={cardStyle}>
+          <OuterSwipe.Provider value={self}>{children({ isOpen, close })}</OuterSwipe.Provider>
+        </Animated.View>
       </GestureDetector>
     </View>
   );

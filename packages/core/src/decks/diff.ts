@@ -1,3 +1,4 @@
+import { normalizeCardName } from '../catalog/names';
 import type { CardRef, DeckList } from '../types/deck';
 import type { DeckSection } from './sections';
 
@@ -44,12 +45,13 @@ const cardsOf = (list: DeckList, section: DeckSection | 'unsorted'): CardRef[] =
 };
 
 /**
- * How cards are matched across versions: by name, case- and
- * whitespace-insensitive (text imports carry no codes). Exported so a UI
- * annotating a list with `diffDeckLists` output matches the same way.
+ * How cards are matched across versions: by name (text imports carry no
+ * codes), with the catalog's normalizer, so "Riven, The Exile" from a text
+ * export and "Riven - The Exile" from the deckbuilder or a deck code are the
+ * same card. Exported so a UI annotating a list with `diffDeckLists` output
+ * matches the same way.
  */
-export const deckCardKey = (name: string): string =>
-  name.trim().replace(/\s+/g, ' ').toLowerCase();
+export const deckCardKey = (name: string): string => normalizeCardName(name);
 
 /** Totals per card, keeping the first spelling seen and first-seen order. */
 const tally = (cards: readonly CardRef[]) => {

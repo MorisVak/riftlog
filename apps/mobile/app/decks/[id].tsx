@@ -1,8 +1,9 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import Animated, { useSharedValue } from 'react-native-reanimated';
+import { Alert, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import Animated, { FadeIn, useSharedValue } from 'react-native-reanimated';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 import {
   deleteDeckVersion,
   fetchDeck,
@@ -11,7 +12,11 @@ import {
   type Deck,
   type DeckVersion,
 } from '@/lib/decks';
-import { diffDeckLists } from '@riftlog/core';
+import { useAndroidBack } from '@/hooks/useAndroidBack';
+import { glow } from '@/lib/glow';
+import { useSideboardPlans } from '@/hooks/useSideboardPlans';
+import { myDecksCache } from '@/lib/sessionCache';
+import { diffDeckLists, type SideboardPlan } from '@riftlog/core';
 import DeckVersions, {
   DELETE_VERSION_MESSAGE,
   deleteVersionTitle,
@@ -22,11 +27,16 @@ import ChangesToggle, {
 } from '@/components/deck/changesToggle';
 import DeckView, { type DeckLayout } from '@/components/deck/deckView';
 import DeckNameEditor from '@/components/deck/deckNameEditor';
+import DeckShareSheet from '@/components/share/deckShareSheet';
 import CopyDeckCode from '@/components/deck/copyDeckCode';
+import CopyDeckSheet from '@/components/deck/copyDeckSheet';
 import DefaultDeckToggle from '@/components/deck/defaultDeckToggle';
 import Icon from '@/components/icon';
 import { useCatalog } from '@/contexts/catalogContext';
 import { playIntro, useRise } from '@/hooks/useScreenIntro';
+
+// As the Decks tab's menus.
+const MENU_SHADOW = glow('#0D1B2A', 0.6, 16, 8);
 
 type LoadState =
   | { kind: 'loading' }
@@ -44,8 +54,8 @@ type LoadState =
 
 /**
  * One saved deck, read from Postgres (its current version). The name can be
- * changed in place; "Edit list" opens the import screen in edit mode
- * (`/decks/import?deckId=…`), which saves a new immutable version. The deck
+ * changed in place; "Edit" offers the deckbuilder (`/decks/build?deckId=…`),
+ * which saves a new immutable version, or a copy. The deck
  * re-reads on every focus — quietly, once it's on screen — so returning from
  * an edit shows the new list.
  *
@@ -68,6 +78,7 @@ const DeckDetail = () => {
     from?: string;
   }>();
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  const { plans } = useSideboardPlans(id);
 
   const intro = useSharedValue(0);
   const introStyle = useRise(intro);
@@ -79,6 +90,10 @@ const DeckDetail = () => {
   const [showChanges, setShowChanges] = useState(false);
   // List or gallery, for this visit (not persisted).
   const [layout, setLayout] = useState<DeckLayout>('list');
+  const [sharing, setSharing] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [editMenuOpen, setEditMenuOpen] = useState(false);
+  useAndroidBack(() => setEditMenuOpen(false), editMenuOpen);
   // Which earlier version to compare with; null = the one just before.
   const [compareId, setCompareId] = useState<string | null>(null);
 
@@ -151,12 +166,42 @@ const DeckDetail = () => {
   // From the version list (the swipe has asked already): drop the row at
   // once, put it back on failure.
   const deleteFromList = (versionId: string) => {
+    if (state.kind !== 'ready') return;
+    if (versionId === state.deck.versionId) {
+      deleteCurrent(state.deck, state.versions);
+      return;
+    }
     setDeleted(versionId, true);
     deleteDeckVersion(versionId).catch((e) => {
       setDeleted(versionId, false);
       deleteFailed(e);
     });
   };
+
+  // The current one: the deck goes back to the newest version left, as on the
+  // server.
+  const deleteCurrent = (deck: Deck, versions: DeckVersion[]) => {
+    const before = versions.filter((v) => !v.deleted && v.id !== deck.versionId).at(-1);
+    if (!before) return;
+    const show = (to: Pick<Deck, 'versionId' | 'list'>, deleted: boolean) => {
+      setState((cur) =>
+        cur.kind === 'ready'
+          ? { ...cur, deck: { ...cur.deck, versionId: to.versionId, list: to.list } }
+          : cur,
+      );
+      setDeleted(deck.versionId, deleted);
+    };
+    show({ versionId: before.id, list: before.list }, true);
+    deleteDeckVersion(deck.versionId)
+      .then(() => myDecksCache.refresh())
+      .catch((e) => {
+        show(deck, false);
+        deleteFailed(e);
+      });
+  };
+
+  const openBuilder = () =>
+    router.push({ pathname: '/decks/build', params: { deckId: id } });
 
   const back = () => {
     if (router.canGoBack()) router.back();
@@ -221,12 +266,34 @@ const DeckDetail = () => {
         >
           <Icon name="chevron-left" size={18} className="text-ink-secondary" />
         </TouchableOpacity>
+        {state.kind === 'ready' && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Share deck"
+            onPress={() => setSharing(true)}
+            hitSlop={8}
+            className="ml-auto mr-2 h-9 w-9 items-center justify-center rounded-full border border-border bg-elevated active:bg-surface"
+          >
+            <Icon name="share" size={16} className="text-accent" />
+          </TouchableOpacity>
+        )}
         {/* Make it the default right where you look at it — not on an
             earlier version: the default is the deck as it is now. */}
         {state.kind === 'ready' && !state.played && (
-          <View className="ml-auto mr-2">
+          <View className="mr-2">
             <DefaultDeckToggle deckId={state.deck.id} />
           </View>
+        )}
+        {/* An earlier version can't be edited, only copied. */}
+        {state.kind === 'ready' && state.played && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => setCopying(true)}
+            hitSlop={8}
+            className="mr-2 h-9 justify-center rounded-full border border-border bg-elevated px-3.5 active:bg-surface"
+          >
+            <Text className="font-display text-[15px] text-accent">Make a copy</Text>
+          </TouchableOpacity>
         )}
         {state.kind === 'ready' && state.played && !state.played.deleted && (
           <TouchableOpacity
@@ -236,7 +303,7 @@ const DeckDetail = () => {
               if (state.played) deleteOpened(state.played, shownIndex + 1);
             }}
             hitSlop={8}
-            className="ml-auto h-9 w-9 items-center justify-center rounded-full border border-border bg-elevated active:bg-surface"
+            className="h-9 w-9 items-center justify-center rounded-full border border-border bg-elevated active:bg-surface"
           >
             <Icon name="trash-2" size={16} className="text-ink-secondary" />
           </TouchableOpacity>
@@ -244,23 +311,59 @@ const DeckDetail = () => {
         {state.kind === 'ready' && !state.played && (
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Edit decklist"
-            onPress={() =>
-              router.push({
-                pathname: '/decks/import',
-                params: { deckId: state.deck.id },
-              })
-            }
+            accessibilityLabel="Edit deck"
+            accessibilityState={{ expanded: editMenuOpen }}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setEditMenuOpen((o) => !o);
+            }}
             hitSlop={8}
             className="h-9 flex-row items-center gap-1.5 rounded-full border border-border bg-elevated px-3.5 active:bg-surface"
           >
-            <Icon name="list" size={14} className="text-accent" />
+            <Icon name="edit-2" size={14} className="text-accent" />
             <Text className="font-display text-[15px] text-accent">
-              Edit list
+              Edit
             </Text>
           </TouchableOpacity>
         )}
       </View>
+      {editMenuOpen && state.kind === 'ready' && (
+        <View className="absolute inset-0 z-30">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close menu"
+            onPress={() => setEditMenuOpen(false)}
+            className="absolute inset-0"
+          />
+          <Animated.View
+            entering={FadeIn.duration(120)}
+            style={[MENU_SHADOW, { top: insets.top + 52 }]}
+            className="absolute right-4 w-56 overflow-hidden rounded-xl border border-border bg-elevated"
+          >
+            {(
+              [
+                { label: 'Edit this deck', icon: 'edit-2', onPress: openBuilder },
+                { label: 'Make a copy', icon: 'copy', onPress: () => setCopying(true) },
+              ] as const
+            ).map((o, i) => (
+              <Pressable
+                key={o.label}
+                accessibilityRole="button"
+                onPress={() => {
+                  setEditMenuOpen(false);
+                  o.onPress();
+                }}
+                className={`min-h-[52px] flex-row items-center gap-3 px-4 active:bg-surface ${
+                  i > 0 ? 'border-t border-border/60' : ''
+                }`}
+              >
+                <Icon name={o.icon} size={17} className="text-accent" />
+                <Text className="flex-1 text-[15px] text-ink-primary">{o.label}</Text>
+              </Pressable>
+            ))}
+          </Animated.View>
+        </View>
+      )}
 
       {state.kind === 'ready' ? (
         <ScrollView
@@ -286,8 +389,10 @@ const DeckDetail = () => {
                       (v) => v.id === state.played?.id,
                     ) + 1}{' '}
                     of {state.versions.length}, from{' '}
-                    {formatVersionDate(state.played.createdAt)}. You&apos;ve
-                    edited this deck since.
+                    {formatVersionDate(state.played.createdAt)}.{' '}
+                    {state.played.deleted
+                      ? 'You deleted this version.'
+                      : 'You’ve edited this deck since.'}
                   </Text>
                   <TouchableOpacity
                     accessibilityRole="link"
@@ -327,6 +432,19 @@ const DeckDetail = () => {
               }
               layout={layout}
               onLayoutChange={setLayout}
+              guide={
+                state.played ? undefined : (
+                  <GuideRow
+                    plans={plans}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/decks/guide',
+                        params: { deckId: state.deck.id },
+                      })
+                    }
+                  />
+                )
+              }
               changes={
                 previous && showChanges
                   ? diffDeckLists(
@@ -393,7 +511,58 @@ const DeckDetail = () => {
           )}
         </View>
       )}
+
+      {sharing && state.kind === 'ready' && (
+        <DeckShareSheet
+          list={state.played?.list ?? state.deck.list}
+          name={state.deck.name}
+          onClose={() => setSharing(false)}
+        />
+      )}
+      {copying && state.kind === 'ready' && (
+        <CopyDeckSheet
+          deckId={state.deck.id}
+          name={state.deck.name}
+          list={state.played?.list ?? state.deck.list}
+          planCount={plans?.length ?? 0}
+          onClose={() => setCopying(false)}
+          onCopied={(copyId, plansFailed) => {
+            setCopying(false);
+            router.push({ pathname: '/decks/[id]', params: { id: copyId } });
+            if (plansFailed) {
+              Alert.alert('Deck copied', 'Its sideboard guide couldn’t be copied completely.');
+            }
+          }}
+        />
+      )}
     </View>
+  );
+};
+
+/** Opens the deck's sideboard guide; says how many plans it has. */
+const GuideRow = ({
+  plans,
+  onPress,
+}: {
+  plans: SideboardPlan[] | null;
+  onPress: () => void;
+}) => {
+  const count = plans?.length ?? 0;
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      onPress={onPress}
+      className="mt-4 min-h-[52px] flex-row items-center gap-2.5 rounded-2xl border border-border bg-surface px-4"
+    >
+      <Icon name="repeat" size={16} className="text-accent" />
+      <Text className="flex-1 font-display text-base text-ink-primary">Sideboard guide</Text>
+      {count > 0 && (
+        <Text className="text-[13px] text-ink-secondary">
+          {count} {count === 1 ? 'plan' : 'plans'}
+        </Text>
+      )}
+      <Icon name="chevron-right" size={18} className="text-ink-secondary" />
+    </TouchableOpacity>
   );
 };
 

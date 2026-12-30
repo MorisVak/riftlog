@@ -136,7 +136,8 @@ mirror the `@riftlog/core` domain terms (a **match** is the Bo1/Bo3 series, a
   like `games.user_id`), `list` (jsonb = the core `DeckList`; shape-checked by
   `is_deck_list()`, ≤ 64 KB), `created_at`, `archived_at` (null = live; set =
   deleted by the user). **The list is immutable** — no direct update or delete
-  for any client, ever; only `delete_deck_version` stamps `archived_at`.
+  for any client, ever; only `delete_deck_version` stamps `archived_at`
+  (and `update_deck_list` empties old unplayed versions, see below).
 
   Two composite FKs keep them honest: a version's `(deck_id, owner_id)` must
   match its deck, and a deck's `(id, current_version_id)` must name one of
@@ -276,17 +277,21 @@ for multi-select, in one round trip; ids that aren't the caller's are skipped
 silently; idempotent; max 200 ids (`too_many`). Matches have no RPC for this —
 a bulk match delete is a plain `delete … in (ids)` under RLS, cascading games.
 
-**`delete_deck_version(p_version_id)`** — archives one earlier version of the
-caller's deck. Soft, because matches pin versions; idempotent. `not_found`
+**`delete_deck_version(p_version_id)`** — archives one version of the caller's
+deck; deleting the current one moves the deck back to the newest version left.
+Soft, because matches pin versions; idempotent. `not_found`
 (`P0002`) if it isn't theirs or the deck is deleted, `current_version`
-(`22023`) for the current one. Clients still read archived versions, to keep
+(`22023`) for the last one left. Clients still read archived versions, to keep
 the numbering and for match links.
 
 **`update_deck_list(p_deck_id, p_list)`** → current version id. Editing a
 list: inserts a new immutable version and moves `current_version_id` to it
 (the deck row is locked `for update`, and `updated_at` moves via trigger).
 An identical list adds nothing and returns the existing version, so a retry
-can't stack duplicates. `not_found` (`P0002`) for a deck that isn't the
+can't stack duplicates. **Keeps the newest 20 versions** of the deck and every
+one a match was played with; older ones are emptied on save (archived, empty
+list), not deleted, so version numbers and late match uploads stay right.
+`not_found` (`P0002`) for a deck that isn't the
 caller's or is archived; `invalid_list` (`22023`) for a non-DeckList.
 
 **`create_deck(p_name, p_import_source, p_source_code, p_list)`** → deck id.
@@ -300,6 +305,18 @@ string: pass `''` for "none" — the function stores it as null.
 The client embeds the current version with
 `deck_versions!decks_current_version_fkey(...)`; the FK name is required
 because the two tables are related both ways.
+
+### Sideboard plans
+
+**`sideboard_plans`** — a deck's sideboard guide: `deck_id` + `owner_id`
+(composite FK, so only for your own deck; gone with the account), `legend` (by
+card name; null for a general plan, which has one or two `domains` instead —
+exactly one of the two), `name` (the kind of deck, `''` for none — several plans per legend
+are fine), `cards_out` / `cards_in` (`CardRef[]`), `going_second`
+(`{out, in}` when that differs, else null), `notes`. Belongs to the
+deck, not a version. Plain rows the owner reads and writes directly under RLS
+(no RPC: nothing pins them); deletes are hard. At most 100 per deck
+(`too_many_plans`, a trigger).
 
 ### Card catalog
 

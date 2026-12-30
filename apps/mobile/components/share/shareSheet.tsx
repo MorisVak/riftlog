@@ -37,6 +37,7 @@ const LOOKS: { value: ShareStyle; label: string }[] = [
 
 // `accent` and `border` mirrored: Switch takes colors, not classes.
 const TRACK = { true: '#8B93D9', false: '#3E506E' } as const;
+const THUMB = '#E4E5F2';
 
 /**
  * Share a match as a picture: the card as it will look, a choice of three
@@ -158,6 +159,7 @@ const ShareSheet = ({
               value={showOpponent}
               onValueChange={setShowOpponent}
               trackColor={TRACK}
+              thumbColor={THUMB}
             />
           </View>
 

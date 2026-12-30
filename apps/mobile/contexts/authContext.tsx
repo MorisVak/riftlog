@@ -9,6 +9,7 @@ import { AppState } from 'react-native';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { clearInProgressMatch, clearOutbox } from '@/lib/localStore';
+import { clearDeckDraft } from '@/lib/deckDraft';
 import { clearSessionCaches } from '@/lib/sessionCache';
 
 /**
@@ -104,6 +105,7 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         // user. Clearing on sign-out is what prevents that.
         await clearInProgressMatch();
         await clearOutbox();
+        await clearDeckDraft();
         clearSessionCaches();
       },
     };

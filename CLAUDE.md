@@ -166,9 +166,8 @@ up:
   `SPEC.md`; tick items off there. Name, subtitle and keywords stay as they
   are (owner, 2026-12-27).
 - **Google Play — started 2026-12-27, not published.** Where it stands:
-  - The owner's **personal** developer account is waiting for Google's ID
-    check (a few days, answer by email); then the phone number has to be
-    confirmed, and only then can the app be created. Declared: not a
+  - The owner's **personal** developer account is verified (2026-12-30);
+    next, create the app and start the closed test. Declared: not a
     trader, monetization "not known yet". Selling premium features later
     means revisiting both, here and at Apple.
   - **Google's rule for new personal accounts: a closed test with at least
@@ -178,15 +177,18 @@ up:
     updates. Testers need an Android phone and join with their Google email.
     Never use the waitlist for this: those people were promised one launch
     email.
-  - Still to do on our side: test the current version on the emulator (the
-    changes since build 18 were never tried on Android), store texts, at most 8 screenshots, the
-    data safety form, a web page for account deletion (Google requires a
-    link), and whether Google allows the "Buy me a coffee" link.
+  - **Texts, form answers and steps are in `apps/mobile/store/google-play.md`**
+    (2026-12-30), the 8 pictures in `apps/web/store-screenshots/android/`. 1.1.0
+    was tested on the emulator; signing in still needs a real phone.
+    `/delete-account` has to be live before the data safety form.
+    "Support Riftlog" opens `/support/app` on Android, which must never lead
+    to a way to pay (Google's rule), so no coffee link and no site menu.
   - The website says "Android coming later" and that the approval process
     has started. Don't write that the app is in review until it is.
 - **Smoothness — "buttery", the owner's goal (hard todo, was "History
   lags").** Done so far: the inline row expansion and per-row entrance
-  animations are gone; History builds its rows up front; card art stays
+  animations are gone; History draws 20 rows first and the rest ahead of the
+  scroll, and re-reads only the newest 30 matches on a visit (tried with 1,500); card art stays
   decoded in memory (`cachePolicy="memory-disk"`); the history query skips
   each game's recorded points (half the payload); matches and decks are
   kept in memory for the session, shown at once and refreshed quietly, and
@@ -194,9 +196,8 @@ up:
   release build on a device) — the simulator runs a dev build, several
   times slower. Then, if still needed: batch the in-progress
   match's storage write (it runs on every score tap; a ~300 ms window
-  would be lost if the app is killed), pass known box sizes to `FocusedArt`
-  so art doesn't wait a layout pass, and cap History's up-front rows for
-  very long histories.
+  would be lost if the app is killed), and pass known box sizes to
+  `FocusedArt` so art doesn't wait a layout pass.
 - **In-app account deletion** — built (Profile → Account → Delete account,
   the `delete_my_account` RPC; Apple accounts first revoke their Apple
   tokens via the `revoke-apple` Edge Function). `/privacy` and `/terms`
@@ -206,7 +207,8 @@ up:
   mode, the face-off clip, the features as three beats of a match, both
   scoring modes in the hero, the privacy notice with in-app deletion. Copy
   ("later") may still be reworked.
-- **"Buy me a coffee" in the app** — built (Profile → Riftlog, opens the
+- **"Buy me a coffee"** — since 1.1.0 on riftlog.net/support, opened from
+  Profile → Support Riftlog; in 1.0.x a direct link (Profile → Riftlog, opens the
   browser), and it stays in the release build (owner, 2026-12-02). App
   Store risk: Apple can treat a tip link as a digital purchase outside
   in-app purchase (Guideline 3.1.1); deal with it only if review flags it.
@@ -338,8 +340,10 @@ bucket. The footer carries the fan-made disclaimer and Legal Jibber Jabber.
   lacks it as of 2026-11-04): 167 cards, 219 printings, `source = 'riot'`.
   RAD reprints of cards Riftcodex already has (the runes, Aphelios, Ezreal,
   Kayn, Sett, Yone) keep their Riftcodex card row; only the RAD printings
-  attach to it. 11 RAD cards (Hush, Fanfare, Scorched Earth, …) have no
-  domain in Riot's data. When Riftcodex adds RAD, its sync reports the RAD
+  attach to it. 25 RAD cards had a wrong or missing domain; corrected from the
+  printed cards (`20261227190000_card_corrections.sql`, with Whirlwind's
+  energy and 40 gear might bonuses; `manually_edited`, so imports keep
+  them). Only Neeko - Blending In really has no domain. When Riftcodex adds RAD, its sync reports the RAD
   rows as conflicts and leaves them alone; hand them over by setting
   `source = 'riftcodex'` as for manual rows.
 - **Rune printings without their own art:** 66 rows with `source = 'manual'`
@@ -422,7 +426,7 @@ bucket. The footer carries the fan-made disclaimer and Legal Jibber Jabber.
 - Match mode extras on the match detail — the opponent's deck, linked profile,
   head-to-head, their win rate (v1 shows your side only)
 - v2 QR co-recording feature (data model has placeholder fields)
-- The rest of the website roadmap, in order: Sideboard guide, Stats, Tags
+- The rest of the website roadmap, in order: Stats, Tags
   (your own named, colored labels on matches, e.g. one per Skirmish), Quick
   log (record a finished match without live scoring),
   Playerboard customization (legend / custom board backgrounds), Teams &

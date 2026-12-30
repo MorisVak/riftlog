@@ -334,13 +334,9 @@ deck keeps its exact printings (alt arts) and is saved with its code. The
 deck screen's **"Copy deck code"** writes any deck as a code — each card's
 own printing, or its catalog base printing for text imports.
 
-**Editing keeps printings (built).** "Edit list" shows the list as text,
-which carries names only, so on save each card gets its printing back
-(`withPrintingsFrom` in core): a card still in the deck keeps its previous
-printing; only new cards get the base printing. Its **"Import deck code"**
-button opens a code field; a good code fills the box with the list it stands
-for, with that code's printings (a way to swap in alt arts); same cards with other
-printings count as a change. Save asks before changing the legend.
+**Editing (built).** "Edit" opens the deckbuilder, which keeps every card's
+printing. The old text editor for saved decks ("Edit as text") was removed
+(owner, 2026-12-28).
 
 **Deck view (built).** Laid out like Piltover Archive's: the legend and chosen
 champion side by side as the deck's identity with its domains (derived from
@@ -637,8 +633,9 @@ import step will follow the required one once deck import (Feature 4) exists.
 
 ## Feature 12 — Deckbuilder and sideboard guide
 
-**Status:** concept, planned as one release (owner, 2026-12-27). Not designed,
-not in the data model.
+**Status:** planned as one release (owner, 2026-12-27). The deckbuilder is
+built on the branch `deckbuilder`, with open checks (see the todo list). So is
+the sideboard guide.
 
 **Deckbuilder.** Build a deck from scratch or adjust one on the go: search the
 card catalog, add and remove cards, see the counts per section. Players
@@ -648,18 +645,26 @@ there to build on: the catalog on the device, immutable deck versions
 
 ### Sideboard guide
 
-**What it is.** A player writes down what they side in and out for each
-matchup: per deck, a list of matchups, each with cards in and cards out.
-It's the player's own plan, not data from other players.
+**Built 2026-12-28** (branch `deckbuilder`), to be tested together with the
+deckbuilder. Per deck, a list of plans: the opponent's **legend**, cards out of
+the main deck, cards in from the sideboard, a note. One legend can have
+**several named plans** ("Aggro", "Control"), since one legend is played as
+different decks (owner). It's the player's own plan, never data from others.
 
-**Where it shows up.** Mainly on the between-games screen of a Bo3, so the
-player can check the guide for the current matchup while sideboarding
-(that break is on the match clock). Also viewable from the deck.
-
-**Open design:** how a matchup is identified — matches now record the
-opponent's legend (Feature 1), the natural key —
-whether the guide belongs to a deck or to a deck version, and whether it
-links to the deck's actual sideboard so counts can be checked.
+- **On the deck screen:** "Sideboard guide" opens every plan by legend.
+- **Between games of a Bo3** the plan for their legend is one tap away, and
+  **closed until then** (owner): what you side is secret, and the phone lies
+  between both players. The closed row looks the same with or without a plan.
+  It closes again when you leave the app and on the next break. With several
+  plans, their names switch between them; they can be edited or added there. The plans are read when the match starts, so the break needs no
+  connection.
+- **It belongs to the deck, not to a version.** After an edit, a plan with
+  cards the deck no longer has is marked, and "Remove" cuts them. Uneven in
+  and out is a note, never a blocker.
+- **Going first / second** (owner): a plan is one list, or split into two.
+- **General plans** (owner): against one or two domains, for a legend you have
+  no plan for. They show only then, if the legend has all of the plan's
+  domains; an exact pair comes before a single domain.
 
 ---
 
@@ -785,7 +790,7 @@ Mark an item here when it does, then add it to the build order below.
 | # | Item | Phase on site | Spec | Depends on | Todo? |
 | - | ---- | ------------- | ---- | ---------- | ----- |
 | 1 | Match mode (QR) | Up next | Feature 8 | Accounts | Not yet |
-| 2 | Sideboard guide | Planned | Feature 12 | Decks | Not yet |
+| 2 | Sideboard guide | Built, in testing | Feature 12 | Decks | Not yet |
 | 3 | Stats | Planned | Feature 13 | Quick log helps | Not yet |
 | 4 | Tags | Planned | Feature 16 | Match history (built) | Not yet |
 | 5 | Quick log | Planned | Feature 15 | Match write path | Not yet |
@@ -845,12 +850,15 @@ automatically once approved.
       app version.
 - [ ] Google Play (started 2026-12-27; rules and state in `CLAUDE.md`,
       "Before launch"):
-  - [ ] Google's ID check, then confirm the phone number (owner)
+  - [x] Google's ID check, then confirm the phone number (owner, 2026-12-30)
   - [ ] Find 15–20 testers with Android phones (owner; at least 12 needed)
-  - [ ] Test the current version on the Android emulator
-  - [ ] Check whether Google allows the "Buy me a coffee" link
-  - [ ] Store texts, at most 8 screenshots (leave out "Best of one or best
-        of three"), data safety form, account deletion web page
+  - [x] Test the current version on the Android emulator (2026-12-30, 1.1.0;
+        not yet: signing in, which needs a real phone)
+  - [x] "Buy me a coffee": not on Android. "Support Riftlog" on Profile opens
+        riftlog.net/support, on Android a version without the coffee link.
+  - [x] Store texts, 8 screenshots, form answers
+        (`apps/mobile/store/google-play.md`), `/delete-account` page
+  - [ ] Put `/delete-account` live (owner checks the text first)
   - [ ] First build, internal test, then the 14-day closed test
   - [ ] Apply to publish; then Google Play link on riftlog.net
 - [ ] **Before April 2027:** build with the iOS 27 SDK (Xcode 27). From then
@@ -871,6 +879,24 @@ automatically once approved.
 - [ ] Stats (Feature 13) as the first big update.
 - [ ] Rating request (Apple's own star window): after a saved win, never
       during a game, only from 5 saved matches on, at most every four months.
+- [ ] **Check every text field: the keyboard must be easy to close** (owner,
+      2026-12-27), by scrolling, a tap on empty space or a clear button. Go
+      through all of them on iPhone and Android, along with the deckbuilder's
+      search bar.
+- [ ] **Store texts for other languages, with the next big update (1.1.0)**
+      (owner, 2026-12-28). The App Store shows our subtitle and promotional
+      text only in English; elsewhere the category stands in its place
+      ("Dienstprogramme"). Add German, French, Spanish, Dutch, Swedish and
+      Japanese in App Store Connect, with the same English texts, and fill in
+      each language's own keyword field.
+- [ ] **Deckbuilder: checks before TestFlight** (owner: later, 2026-12-27).
+      Save a new deck and an edited one for real (with a test deck, deleted
+      afterwards); the Android emulator; "Remove" for cards that no longer
+      fit after changing the legend. Then smoothness on a real iPhone.
+- [x] **Deckbuilder: import and export** — built 2026-12-28. Import (text or
+      deck code) inside the builder; "Share deck" on a deck makes one
+      1920 × 1080 picture of the whole list, or copies it as text.
+      "Save Image" in the iOS share menu needs the next native build.
 - [ ] **Deckbuilder with the sideboard guide** (Feature 12; owner,
       2026-12-27): build and adjust decks on the go. People already ask for it.
 
@@ -935,7 +961,7 @@ matching the incremental philosophy in `CLAUDE.md`.
    Riftcodex, art behind a build flag, card details.)_ Shipping art publicly
    needs the approved Riot API key. Known gap: RAD. (Feature 6.)
 10. **Match mode (QR)** — first of the planned features. (Feature 8.)
-11. **Sideboard guide** — concept. (Feature 12.)
+11. **Sideboard guide** — built, in testing. (Feature 12.)
 12. **Tags** — concept; your own named, colored labels on matches, to
     review an event's games together. (Feature 16.)
 13. **Quick log** — concept; log a finished match without live scoring.
