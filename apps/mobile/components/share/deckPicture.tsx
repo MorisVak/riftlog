@@ -2,7 +2,6 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import {
-  domainFromRuneName,
   resortUnsorted,
   sortByCost,
   type CardRef,
@@ -10,7 +9,6 @@ import {
   type DeckList,
 } from '@riftlog/core';
 import CardArt from '@/components/deck/cardArt';
-import { RuneIcon } from '@/components/deck/domain';
 import Wordmark from '@/components/wordmark';
 
 /** The picture's size; every measure below is in these pixels. */
@@ -22,11 +20,19 @@ const MARGIN = 48;
 const HEAD_H = 72;
 const TOP = MARGIN + HEAD_H + 20;
 const RATIO = 88 / 63;
-/** Left: legend and champion side by side, battlefields and runes below. */
-const FACE_W = 236;
+/**
+ * Left: legend and champion side by side over the battlefields and runes.
+ * `LEFT_CARDS` is the width of two cards beside each other. The battlefields
+ * take the part of it that makes three of them as tall as two runes.
+ */
+const LEFT_CARDS = 444;
+const FACE_W = LEFT_CARDS / 2;
 const LEFT_GAP = 20;
-const LEFT_W = FACE_W * 2 + LEFT_GAP;
+const LEFT_W = LEFT_CARDS + LEFT_GAP;
 const FIELD_GAP = 14;
+const FIELD_W = (2 * RATIO * LEFT_CARDS - FIELD_GAP) / (2 * RATIO + 3 / RATIO);
+const RUNE_W = LEFT_CARDS - FIELD_W;
+const RUNE_H = RUNE_W * RATIO;
 /** Right: the main deck, then the sideboard, below the header. */
 const GRID_X = MARGIN + LEFT_W + 52;
 const GRID_W = PICTURE_W - GRID_X - MARGIN;
@@ -160,31 +166,10 @@ const DeckPicture = ({
           <View style={{ gap: s(LEFT_GAP) }} className="flex-row">
             <View style={{ gap: s(FIELD_GAP) }}>
               {list.battlefields.map((ref, i) => (
-                <CardArt key={i} card={ref} variant="tile" width={s(FACE_W)} />
+                <CardArt key={i} card={ref} variant="tile" width={s(FIELD_W)} />
               ))}
             </View>
-            <View
-              style={{ width: s(FACE_W), borderRadius: s(20), gap: s(36) }}
-              className="items-center justify-center bg-background/50"
-            >
-              {list.runes.map((rune, i) => {
-                const domain = domainFromRuneName(rune.name);
-                // Several arts of one rune make more rows: smaller then.
-                const size = list.runes.length > 3 ? 56 : 92;
-                return (
-                  <View key={i} style={{ gap: s(18) }} className="flex-row items-center">
-                    <RuneIcon domains={domain ? [domain] : []} size={s(size)} />
-                    <Text
-                      allowFontScaling={false}
-                      style={{ fontSize: s(size * 0.6), lineHeight: s(size * 0.78) }}
-                      className="font-display-bold text-ink-primary"
-                    >
-                      {rune.count}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
+            <RuneStack runes={list.runes} s={s} />
           </View>
         </View>
       </View>
@@ -226,13 +211,44 @@ const DeckPicture = ({
   );
 };
 
+/**
+ * The runes as their cards, one below the other. More than two (several arts
+ * of one rune) overlap in the same height, with the count on what shows.
+ */
+const RuneStack = ({ runes, s }: { runes: CardRef[]; s: (px: number) => number }) => {
+  const step = runes.length > 2 ? (RUNE_H + FIELD_GAP) / (runes.length - 1) : RUNE_H + FIELD_GAP;
+  return (
+    <View style={{ width: s(RUNE_W), height: s(RUNE_H * 2 + FIELD_GAP) }}>
+      {runes.map((rune, i) => {
+        const covered = i < runes.length - 1 && step < RUNE_H;
+        return (
+          <View key={i} style={{ top: s(i * step) }} className="absolute">
+            <Card card={rune} w={RUNE_W} s={s} badgeUp={covered ? RUNE_H - step : 0} />
+          </View>
+        );
+      })}
+    </View>
+  );
+};
+
 /** One card with how many copies are played. */
-const Card = ({ card, w, s }: { card: CardRef; w: number; s: (px: number) => number }) => (
+const Card = ({
+  card,
+  w,
+  s,
+  badgeUp = 0,
+}: {
+  card: CardRef;
+  w: number;
+  s: (px: number) => number;
+  /** How far the count moves up, when a card lies over the bottom. */
+  badgeUp?: number;
+}) => (
   <View>
     <CardArt card={card} variant="tile" width={s(w)} />
     {card.count > 1 && (
       <View
-        style={{ bottom: s(8), paddingHorizontal: s(13), borderRadius: s(19) }}
+        style={{ bottom: s(8 + badgeUp), paddingHorizontal: s(13), borderRadius: s(19) }}
         className="absolute self-center bg-accent"
       >
         <Text
