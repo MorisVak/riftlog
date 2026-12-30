@@ -261,6 +261,8 @@ const MatchProvider = ({ children }: { children: ReactNode }) => {
   const endGame = (result: GameResult) => {
     setMatch((prev) => {
       if (!prev || prev.endedAt !== null) return prev;
+      // Already ended (a double tap): it must not count as a second win.
+      if (prev.games[prev.currentGameIndex]?.endedAt !== null) return prev;
 
       const winnerId: PlayerId | null = result === 'draw' ? null : result;
 

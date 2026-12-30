@@ -1028,8 +1028,8 @@ to have its own.
 (`components/matchSync.tsx`, mounted under `MatchProvider`) watches `match` and:
 
 - mirrors the in-progress match to local storage on every change;
-- on completion, calls `syncCompletedMatch()` (`lib/sync.ts`) — try Postgres,
-  fall back to the outbox — then clears the in-progress slot;
+- on completion, calls `syncCompletedMatch()` (`lib/sync.ts`) — into the outbox
+  **first**, then upload — then clears the in-progress slot;
 - on launch, rehydrates an interrupted in-progress match (`resumeMatch`) and
   flushes the outbox.
 
@@ -1042,7 +1042,12 @@ AsyncStorage keys — the single in-progress match and an outbox array of
 completed-but-unsynced matches. `flushOutbox()` (`lib/sync.ts`, single-flight)
 drains the outbox on reconnect (NetInfo), on app foreground (AppState), and after
 any successful write; confirmed uploads are removed so the outbox trends empty
-online. Both items self-clear. **Don't mirror history locally.** The only other
+online. Both items self-clear. A stress test (2026-12-30) lost matches here, so
+keep these rules: a match is queued before its upload starts (a hanging one
+must not lose it), outbox changes run one after another, an entry is removed
+only if it's still the copy that was uploaded (notes may have been added), an
+upload gives up after 20 s, and a match the server refuses doesn't hold up the
+others. **Don't mirror history locally.** The only other
 local deck or match data is the deckbuilder's one draft (`lib/deckDraft.ts`).
 
 **Read path.** History reads come straight from Postgres on demand

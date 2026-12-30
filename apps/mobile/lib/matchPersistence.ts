@@ -42,6 +42,8 @@ export type MatchWithGames = MatchRow & {
 /** A match as History and Home read it: its games without points or notes. */
 export type MatchListRow = Omit<MatchWithGames, 'games'> & { games: ListGameRow[] };
 
+const SAVE_TIMEOUT_MS = 20_000;
+
 /**
  * Persist a SETTLED match (and its games) directly to Postgres. The device has
  * already resolved the Bo3 / draw outcome in matchContext — this only writes
@@ -51,8 +53,7 @@ export type MatchListRow = Omit<MatchWithGames, 'games'> & { games: ListGameRow[
  * safe to retry. `user_id` is omitted: the DB defaults it to auth.uid(), and
  * RLS pins it. The match row is written before its games (FK dependency).
  *
- * Online path only (Slice 2). Errors propagate to the caller; Slice 3 adds the
- * offline outbox + retry.
+ * Errors propagate to the caller, the outbox (`lib/sync.ts`), which retries.
  */
 export async function saveCompletedMatch(match: Match): Promise<void> {
   if (DEMO) return; // Demo mode writes nothing (lib/demo.ts).
@@ -88,25 +89,38 @@ export async function saveCompletedMatch(match: Match): Promise<void> {
     notes: normalizeNote(match.notes),
   };
 
-  const { error: matchError } = await supabase.from('matches').upsert(matchRow);
-  if (matchError) throw matchError;
+  // A connection that hangs counts as failed (Android would wait forever).
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), SAVE_TIMEOUT_MS);
+  try {
+    const { error: matchError } = await supabase
+      .from('matches')
+      .upsert(matchRow)
+      .abortSignal(timeout.signal);
+    if (matchError) throw matchError;
 
-  const gameRows: GameInsert[] = match.games.map((game, index) => ({
-    id: game.id,
-    match_id: match.id,
-    game_index: index,
-    scores_at_end: game.scoresAtEnd as unknown as GameInsert['scores_at_end'],
-    winner_id: game.winnerId,
-    started_at: game.startedAt,
-    ended_at: game.endedAt,
-    // The point-by-point record for the match detail's timeline. `?? []`
-    // covers games (and outbox entries) from before recording existed.
-    events: (game.events ?? []) as unknown as GameInsert['events'],
-    notes: normalizeNote(game.notes),
-  }));
+    const gameRows: GameInsert[] = match.games.map((game, index) => ({
+      id: game.id,
+      match_id: match.id,
+      game_index: index,
+      scores_at_end: game.scoresAtEnd as unknown as GameInsert['scores_at_end'],
+      winner_id: game.winnerId,
+      started_at: game.startedAt,
+      ended_at: game.endedAt,
+      // The point-by-point record for the match detail's timeline. `?? []`
+      // covers games (and outbox entries) from before recording existed.
+      events: (game.events ?? []) as unknown as GameInsert['events'],
+      notes: normalizeNote(game.notes),
+    }));
 
-  const { error: gamesError } = await supabase.from('games').upsert(gameRows);
-  if (gamesError) throw gamesError;
+    const { error: gamesError } = await supabase
+      .from('games')
+      .upsert(gameRows)
+      .abortSignal(timeout.signal);
+    if (gamesError) throw gamesError;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // Match history is read from Postgres, newest first, with each match's games
