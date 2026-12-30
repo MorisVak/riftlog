@@ -51,7 +51,8 @@ const shot = (name) => url(path.join(RAW, `${name}.png`));
  * (`crop`, in the raw capture's px) out, enlarged over the phone, its top at
  * `top` × the image height. `painting` puts the hero painting behind. `cards`
  * are shared-match pictures (4:5): `w` and `y` over the image height, `x`
- * from its middle over the width.
+ * from its middle over the width. `stores` limits a slide to some formats:
+ * Google Play takes at most 8, and none may talk about the price.
  */
 const SLIDES = [
   {
@@ -68,6 +69,20 @@ const SLIDES = [
     sub: "Your last ten results, matches and decks.",
     phones: [{ src: "home-v2" }],
     callout: { src: "home-v2", crop: { x: 45, y: 940, w: 1200, h: 205 }, top: 0.6 },
+  },
+  {
+    name: "deckbuilder",
+    stores: ["android"],
+    title: ["Build decks", "*on your phone*"],
+    sub: "Search every card. Only what fits your legend.",
+    phones: [{ src: "builder" }],
+  },
+  {
+    name: "sideboard-guide",
+    stores: ["android"],
+    title: ["Know what", "*to swap*"],
+    sub: "Your own sideboard plan for every legend.",
+    phones: [{ src: "guide" }],
   },
   {
     name: "match-detail",
@@ -106,12 +121,14 @@ const SLIDES = [
   },
   {
     name: "best-of-three",
+    stores: ["ios", "ios-medium"],
     title: ["Best of one", "*or best of three*"],
     sub: "Riftlog follows the series between games.",
     phones: [{ src: "between-games" }],
   },
   {
     name: "free",
+    stores: ["ios", "ios-medium"],
     title: ["Free, fan-made,", "*no ads*"],
     sub: "Made by a player, for players.",
     phones: [{ src: "board-simple-landscape", rotate: -90, scale: 0.58, y: -0.05 }],
@@ -120,6 +137,7 @@ const SLIDES = [
   {
     // The app's own intro page, so it's a real screen; nothing dated or promised.
     name: "more-to-come",
+    stores: ["ios", "ios-medium"],
     title: ["More is", "*on the way*"],
     sub: "New features are in the works.",
     phones: [{ src: "more-to-come" }],
@@ -678,8 +696,9 @@ async function main() {
   try {
     for (const [store, f] of Object.entries(FORMATS)) {
       await mkdir(path.join(OUT, store), { recursive: true });
-      for (const [i, slide] of SLIDES.entries()) {
-        if (only && slide.name !== only) continue;
+      const slides = SLIDES.filter((s) => !s.stores || s.stores.includes(store));
+      for (const [i, slide] of slides.entries()) {
+        if (only && slide.name !== only && store !== only) continue;
         const file = path.join(OUT, store, `${String(i + 1).padStart(2, "0")}-${slide.name}.png`);
         await render(slideHtml(slide, f), f, file, tmp);
         console.log(`✓ ${path.relative(WEB, file)}`);
