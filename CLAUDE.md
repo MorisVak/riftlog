@@ -181,8 +181,8 @@ up:
     (2026-12-30), the 8 pictures in `apps/web/store-screenshots/android/`. 1.1.0
     was tested on the emulator; signing in still needs a real phone.
     `/delete-account` has to be live before the data safety form.
-    "Buy me a coffee" is hidden on Android (Google: only if all of the tip
-    reaches the developer; the service keeps a fee).
+    "Support Riftlog" opens `/support/app` on Android, which must never lead
+    to a way to pay (Google's rule), so no coffee link and no site menu.
   - The website says "Android coming later" and that the approval process
     has started. Don't write that the app is in review until it is.
 - **Smoothness — "buttery", the owner's goal (hard todo, was "History
@@ -207,7 +207,8 @@ up:
   mode, the face-off clip, the features as three beats of a match, both
   scoring modes in the hero, the privacy notice with in-app deletion. Copy
   ("later") may still be reworked.
-- **"Buy me a coffee" in the app** — built (Profile → Riftlog, opens the
+- **"Buy me a coffee"** — since 1.1.0 on riftlog.net/support, opened from
+  Profile → Support Riftlog; in 1.0.x a direct link (Profile → Riftlog, opens the
   browser), and it stays in the release build (owner, 2026-12-02). App
   Store risk: Apple can treat a tip link as a digital purchase outside
   in-app purchase (Guideline 3.1.1); deal with it only if review flags it.

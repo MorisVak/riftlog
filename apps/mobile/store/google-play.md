@@ -99,5 +99,6 @@ because the app works without an account.
    to know what they said and what changed because of it, so write that down.
 3. Apply to publish (usually up to 7 days).
 
-The tip link ("Buy me a coffee") isn't shown on Android: Google allows it only
-if all of the tip reaches the developer, and Buy Me a Coffee keeps a fee.
+Profile → "Support Riftlog" opens `/support/app` on Android, a page without the
+coffee link or the site's menu. Google doesn't let an app lead to a page with
+another way to pay, not even through a link further on. Don't add one there.

@@ -36,7 +36,8 @@ Parent conventions in `../../CLAUDE.md` (pnpm-only, Riot policy, etc.) apply.
     face as the lead; opens the `DeckPicker` sheet), **Scoring mode** (opens
     `components/scoringSheet.tsx`: the two boards as preview cards, see
     below), Legend art. **Riftlog**: Send feedback, the
-    feedback inbox (admins), Buy me a coffee (opens the browser).
+    feedback inbox (admins), Support Riftlog (opens riftlog.net/support, on
+    Android `/support/app`: no way to pay there, Google Play's rule).
     **Account → Sign out / Delete account** (one destructive confirm; an
     Apple account then confirms with Apple once more — `appleAuthorizationCode`
     → `revokeAppleSignIn` → the `revoke-apple` function — with "Delete

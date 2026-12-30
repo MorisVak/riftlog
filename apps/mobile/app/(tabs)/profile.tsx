@@ -31,8 +31,9 @@ import { SCORING_LABEL } from '@/components/scoringChoice';
 import { fetchFeedbackUnreadCount } from '@/lib/feedback';
 import { playIntro, useRise } from '@/hooks/useScreenIntro';
 
-/** Same page as the website's header link (apps/web CoffeeLink). */
-const BUY_ME_A_COFFEE_URL = 'https://buymeacoffee.com/moriscodes';
+// How to support Riftlog. Android gets the page without the coffee link:
+// Google Play forbids leading to a page with another way to pay.
+const SUPPORT_URL = `https://www.riftlog.net/support${Platform.OS === 'android' ? '/app' : ''}`;
 // `background` mirrored for the gradient behind the status bar.
 const STATUS_SHADE = ['#0D1B2A', '#0D1B2A00'] as const;
 
@@ -41,7 +42,7 @@ type DecksState = { kind: 'loading' } | { kind: 'ready'; decks: Deck[] } | { kin
 /**
  * Profile tab: you and your settings. The identity card, then three
  * sections built from the same rows — Playing (default deck, scoring,
- * legend art), Riftlog (feedback, buy me a coffee), Account (sign out,
+ * legend art), Riftlog (feedback, support page), Account (sign out,
  * delete account) — and Riot's statements at the bottom. Decks have their
  * own tab. The handle is claimed at onboarding; the rename UI and stats
  * come later.
@@ -376,19 +377,15 @@ const Profile = () => {
                 onPress={() => router.push('/feedback')}
               />
             )}
-            {/* Not on Android: Google allows a tip link only if all of the tip
-                reaches the developer, and Buy Me a Coffee keeps a fee. */}
-            {Platform.OS !== 'android' && (
-              <Row
-                lead={<Icon name="coffee" size={16} className="text-ink-secondary" />}
-                label="Buy me a coffee"
-                link
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  void Linking.openURL(BUY_ME_A_COFFEE_URL);
-                }}
-              />
-            )}
+            <Row
+              lead={<Icon name="heart" size={16} className="text-ink-secondary" />}
+              label="Support Riftlog"
+              link
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                void Linking.openURL(SUPPORT_URL);
+              }}
+            />
           </Section>
         </Animated.View>
 

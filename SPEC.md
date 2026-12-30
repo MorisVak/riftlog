@@ -854,8 +854,8 @@ automatically once approved.
   - [ ] Find 15–20 testers with Android phones (owner; at least 12 needed)
   - [x] Test the current version on the Android emulator (2026-12-30, 1.1.0;
         not yet: signing in, which needs a real phone)
-  - [x] "Buy me a coffee": hidden on Android. Google allows it only if all of
-        the tip reaches the developer; Buy Me a Coffee keeps a fee.
+  - [x] "Buy me a coffee": not on Android. "Support Riftlog" on Profile opens
+        riftlog.net/support, on Android a version without the coffee link.
   - [x] Store texts, 8 screenshots, form answers
         (`apps/mobile/store/google-play.md`), `/delete-account` page
   - [ ] Put `/delete-account` live (owner checks the text first)
