@@ -258,6 +258,7 @@ const Header = ({
           {chips.length > 0 && (
             <ScrollView
               horizontal
+              keyboardShouldPersistTaps="handled"
               showsHorizontalScrollIndicator={false}
               className="-mx-4 mt-2.5"
               contentContainerClassName="gap-2 px-4"
@@ -322,7 +323,7 @@ const History = () => {
   const authed = status === 'authed';
   // Your matches, kept in memory for the session: shown at once, refreshed
   // quietly on focus (lib/sessionCache.ts).
-  const { data: rows, error } = useMatchHistory();
+  const { data: rows, error, partial } = useMatchHistory();
   // Module-level, so stable: deletes change the cached list in place.
   const setRows = matchHistoryCache.update;
   const [filter, setFilter] = useState<HistoryFilter>(NO_FILTER);
@@ -435,9 +436,10 @@ const History = () => {
   };
 
   const topPad = headerH + 4;
+  const isFiltering = filter.query.trim() !== '' || activeCount(filter) > 0;
 
   const loading = rows === null && error === null;
-  const total = error === null && rows !== null ? vms.length : null;
+  const total = error === null && rows !== null && !partial ? vms.length : null;
 
   let body;
   if (!authed) {
@@ -470,13 +472,12 @@ const History = () => {
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
-        // Every row is built up front (all matches are already fetched in
-        // one read), so scrolling never waits on new rows being made. The
-        // window stays large but finite, so a very long history still lets
-        // far-off rows go.
-        initialNumToRender={Math.max(visible.length, 10)}
-        maxToRenderPerBatch={50}
-        windowSize={41}
+        // The first screens at once, then more in the background, ten screens
+        // ahead both ways: scrolling doesn't wait on new rows, and a very
+        // long history never has them all in memory.
+        initialNumToRender={20}
+        maxToRenderPerBatch={20}
+        windowSize={21}
         renderItem={({ item }) => (
           <HistoryRow
             vm={item}
@@ -488,7 +489,12 @@ const History = () => {
             onLongPress={selection.start}
           />
         )}
+        // A search or filter while older matches are still coming in.
+        ListFooterComponent={
+          partial && isFiltering ? <ActivityIndicator color="#8B93D9" className="py-6" /> : undefined
+        }
         ListEmptyComponent={
+          partial ? undefined : (
           <View className="items-center px-6 pt-20">
             <Text className="text-center text-sm text-ink-secondary">
               {vms.length === 0
@@ -505,6 +511,7 @@ const History = () => {
               </TouchableOpacity>
             )}
           </View>
+          )
         }
       />
     );

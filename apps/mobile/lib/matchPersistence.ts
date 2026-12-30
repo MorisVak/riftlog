@@ -1,6 +1,6 @@
 import { normalizeNote, type CardRef, type Database, type Match } from '@riftlog/core';
 import { supabase } from './supabase';
-import { DEMO, demoMatch, demoMatches } from './demo';
+import { DEMO, demoMatch } from './demo';
 import { totalPausedMs } from './clock';
 
 type MatchInsert = Database['public']['Tables']['matches']['Insert'];
@@ -109,12 +109,10 @@ export async function saveCompletedMatch(match: Match): Promise<void> {
   if (gamesError) throw gamesError;
 }
 
-/**
- * Read the signed-in user's match history from Postgres, newest first, with
- * each match's games embedded (ordered by game_index) for the inline per-game
- * breakdown. RLS scopes both tables to the caller's own rows, so no explicit
- * user filter is needed. Read on demand — history is never mirrored locally.
- */
+// Match history is read from Postgres, newest first, with each match's games
+// (by game_index). RLS scopes both tables to the caller's own rows, so no
+// user filter is needed. `lib/matchHistory.ts` decides what to read when.
+
 // matches → deck_versions → decks. Both hops name their FK: decks and
 // deck_versions are related both ways (a version's deck, a deck's current
 // version), so PostgREST needs the hint to pick one.
@@ -176,17 +174,24 @@ const withDeck = <G,>({ deck_version, ...row }: HistoryRow<G>): MatchRow & {
   };
 };
 
-export async function fetchMatchHistory(): Promise<MatchListRow[]> {
-  if (DEMO) return demoMatches();
-  const { data, error } = await supabase
+/** `size` matches from the `from`th newest on, and how many there are in all. */
+export async function fetchHistoryPage(
+  from: number,
+  size: number,
+): Promise<{ rows: MatchListRow[]; count: number }> {
+  const { data, error, count } = await supabase
     .from('matches')
-    .select(HISTORY_COLUMNS)
+    .select(HISTORY_COLUMNS, { count: 'exact' })
     .order('ended_at', { ascending: false })
+    // Two matches ending at the same moment keep their order between pages.
+    .order('id')
+    .range(from, from + size - 1)
     .order('game_index', { referencedTable: 'games', ascending: true })
     .returns<HistoryRow<ListGameRow>[]>();
 
   if (error) throw error;
-  return (data ?? []).map(withDeck);
+  const rows = (data ?? []).map(withDeck);
+  return { rows, count: count ?? from + rows.length };
 }
 
 /**
