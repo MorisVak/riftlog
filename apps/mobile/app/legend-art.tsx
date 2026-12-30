@@ -29,6 +29,8 @@ import { useProfile } from '@/contexts/profileContext';
 import { setLegendArt } from '@/lib/profile';
 import CardArt from '@/components/deck/cardArt';
 import Icon from '@/components/icon';
+import NavBarShade from '@/components/navBarShade';
+import SwipeBack from '@/components/swipeBack';
 
 // Switch colors are props, not classNames — mirrors of the tokens
 // (tailwind.config.js): accent / border / ink-primary.
@@ -136,7 +138,7 @@ const LegendArtScreen = () => {
     index ? legendArtPrinting(c, base(c), pref, index) : null;
 
   return (
-    <View className="flex-1 bg-background">
+    <SwipeBack onBack={() => router.back()}>
       <View
         className="flex-row items-center gap-3 px-4 pb-2"
         style={{ paddingTop: insets.top + 8 }}
@@ -320,7 +322,8 @@ const LegendArtScreen = () => {
           )}
         </Pressable>
       </Modal>
-    </View>
+      <NavBarShade />
+    </SwipeBack>
   );
 };
 

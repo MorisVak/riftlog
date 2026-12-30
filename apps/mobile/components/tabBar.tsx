@@ -69,6 +69,10 @@ const TabButton = ({
  */
 const TabBar = ({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) => {
   const insets = useSafeAreaInsets();
+  // A swipe strip may overlap the bar's margin a little; Android's three
+  // buttons (48) are tappable, so the bar stays clear of them.
+  const bottomPad =
+    insets.bottom >= 40 ? insets.bottom + 6 : Math.max(insets.bottom - 10, 10);
   const [rowW, setRowW] = useState(0);
   const tabW = rowW / state.routes.length;
 
@@ -84,7 +88,7 @@ const TabBar = ({ state, descriptors, emitter, navigateToTab }: BottomTabBarProp
   return (
     <View
       className="bg-background px-4 pt-1.5"
-      style={{ paddingBottom: Math.max(insets.bottom - 10, 10) }}
+      style={{ paddingBottom: bottomPad }}
     >
       <View className="h-[62px] rounded-[22px] border border-border bg-surface p-1">
         <View

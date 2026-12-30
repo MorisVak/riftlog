@@ -17,6 +17,8 @@ import { CardBackdrop } from '@/components/deck/cardArt';
 import ShareSheet from '@/components/share/shareSheet';
 import VersusBanner from '@/components/match/versusBanner';
 import AndroidKeyboardAvoider from '@/components/androidKeyboardAvoider';
+import NavBarShade from '@/components/navBarShade';
+import SwipeBack from '@/components/swipeBack';
 import { playIntro, useRise } from '@/hooks/useScreenIntro';
 
 type LoadState =
@@ -103,7 +105,7 @@ const MatchDetail = () => {
   };
 
   return (
-    <View className="flex-1 bg-background">
+    <SwipeBack onBack={back}>
       <View
         className="flex-row items-center gap-3 px-4 pb-2"
         style={{ paddingTop: insets.top + 8 }}
@@ -250,7 +252,8 @@ const MatchDetail = () => {
           }}
         />
       )}
-    </View>
+      <NavBarShade />
+    </SwipeBack>
   );
 };
 

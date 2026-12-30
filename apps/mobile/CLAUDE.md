@@ -917,6 +917,22 @@ the list to check new screens against:
 - **The back button.** The match lives in the Home tab, so back there
   closed the app: the match screens take it over (`useAndroidBack`), and
   select mode ends on back (`useSelection`).
+- **Swipe right to go back** isn't there with three-button navigation: screens
+  that open over the tabs have `SwipeBack` as their root view (not the
+  builder, which asks before unsaved changes go). iOS does it by itself.
+- **Three-button navigation** (common on Samsung; 48 high, a swipe strip is
+  about 24): found on a real phone, 2026-12-30. The bar is see-through with
+  light buttons (`expo-navigation-bar` in app.json: `style: "light"` means light
+  *buttons*, its docs say the opposite; plus `android.userInterfaceStyle:
+  "dark"`), or it's a white block on phones in light mode. Whatever is pinned to
+  the bottom must clear `insets.bottom`, and a screen that scrolls to the edge
+  ends with `NavBarShade`. Test with `adb shell cmd overlay enable-exclusive
+  --category com.android.internal.systemui.navbar.threebutton` (`…gestural` to
+  go back).
+- **A ScrollView inside a ScrollView needs `nestedScrollEnabled`**, or the
+  outer one takes the drag (the custom timer's wheels were stuck).
+- **A view that changes shape when the phone turns gets a `key` per shape**:
+  the board's legend art vanished sideways when one view was reused.
 - **Landscape keeps the status bar** unless hidden (`useInGameScreen` hides
   it while a match screen is sideways).
 - **Don't judge performance on the emulator.** The Pixel_8 AVD (API 36)

@@ -16,6 +16,8 @@ import Icon from '@/components/icon';
 import SwipeToDelete from '@/components/swipeToDelete';
 import SelectionBar from '@/components/selectionBar';
 import { SelectionGutter } from '@/components/selectCheck';
+import NavBarShade from '@/components/navBarShade';
+import SwipeBack from '@/components/swipeBack';
 import { useSelection } from '@/hooks/useSelection';
 import {
   deleteFeedback,
@@ -310,7 +312,7 @@ const FeedbackInbox = () => {
   };
 
   return (
-    <View className="flex-1 bg-background">
+    <SwipeBack onBack={back} enabled={!selection.active}>
       <View className="px-4 pb-2" style={{ paddingTop: insets.top + 8 }}>
         {/* Both header states share one slot and cross-fade, like My decks. */}
         <View className="h-11">
@@ -498,7 +500,8 @@ const FeedbackInbox = () => {
           )}
         </View>
       )}
-    </View>
+      <NavBarShade />
+    </SwipeBack>
   );
 };
 
