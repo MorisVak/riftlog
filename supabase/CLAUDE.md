@@ -458,7 +458,7 @@ table, only the RPCs.
   12 hours and 20 matches, so nobody scans again.
 - **Decks are private unless shared.** `match_opponent(match)` returns the
   other's list only after the match and only while they share it
-  (`share_match_deck`; default `profiles.share_decks`, off). Only the version
+  (`share_match_deck` can change that later but the app doesn't use it; default `profiles.share_decks`, off). Only the version
   played: never the bench, the sideboard guide or later edits.
 - `add_match_deck` puts any own deck on a finished match without one, and the
   match takes that deck's legend, in both copies.

@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { CardRef } from '@riftlog/core';
 import { CardBackdrop } from '@/components/deck/cardArt';
 import Icon from '@/components/icon';
-import ShareRow from '@/components/room/shareSwitch';
-import { fetchMatchOpponent, shareMatchDeck, type MatchOpponent } from '@/lib/matchRoom';
+import { fetchMatchOpponent, type MatchOpponent } from '@/lib/matchRoom';
 
 const RETRY_MS = 2500;
 const TRIES = 12;
@@ -35,29 +34,8 @@ export function useMatchOpponent(matchId: string, { enabled = true, wait = false
     };
   }, [matchId, enabled, wait, round]);
   const reload = useCallback(() => setRound((n) => n + 1), []);
-  return { opponent, setOpponent, reload };
+  return { opponent, reload };
 }
-
-/** "Mika can see my deck": under your own deck. */
-export const OpponentShare = ({
-  matchId,
-  opponent,
-  onChange,
-}: {
-  matchId: string;
-  opponent: MatchOpponent;
-  onChange: (opponent: MatchOpponent) => void;
-}) => {
-  const label = `${opponent.name ?? 'Your opponent'} can see my deck`;
-  const set = (sharing: boolean) => {
-    onChange({ ...opponent, sharing });
-    shareMatchDeck(matchId, sharing).catch(() => {
-      onChange(opponent);
-      Alert.alert('Could not save', 'Please check your connection and try again.');
-    });
-  };
-  return <ShareRow label={label} value={opponent.sharing} onChange={set} />;
-};
 
 /** Their deck: the list they played if they share it, else why there's none. */
 export const OpponentDeck = ({

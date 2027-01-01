@@ -1299,18 +1299,28 @@ re-read on failure.
 **Match mode** (`lib/matchRoom.ts`, `hooks/useMatchRoom.ts`,
 `components/room/`, server side in `../../supabase/CLAUDE.md`, "Match rooms"):
 
-- **Host:** setup's opponent seat opens `InviteView` (QR code + code) or, with
-  "They don't have Riftlog", the legend picker. Start waits for the
-  opponent's Ready. The room travels as `Match.room` and is delivered by
+- **Both start in the setup sheet** (owner: not on Home, never in the way of
+  the legend picker, no extra form row): Invite is a pill on the opponent's
+  empty seat (an icon in its corner once you've picked their legend), Join a
+  pill beside the "New match" title. Signed in only. The seat itself opens the
+  legend picker until someone has joined.
+  Closing the join screen brings the sheet back as it was, unless a match was
+  played (`joinedMatch`).
+- **Host:** Invite opens `InviteView` (QR code + code); the pill then
+  says "Show code", and their seat later shows "✓ Ready", with an x to remove
+  them by their name. Once they've joined, Start
+  waits for their Ready. The room travels as `Match.room` and is delivered by
   `lib/matchPersistence.ts` after the upload, so the outbox covers it offline.
-- **Guest:** Home's "Join a match" → `app/join.tsx`: scan or type, pick a deck
+- **Guest:** Join → `app/join.tsx`: scan or type, pick a deck
   or just a legend, Ready, wait; the finished match opens by itself. While
   typing, the camera makes room. `riftlog://join?code=` comes from
   riftlog.net/join.
-- **Afterwards** (`components/match/opponentDecks.tsx`): the share switch, their
-  deck (`app/matches/deck.tsx`, "Save a copy"), "Add your deck" from **all** your
+- **Afterwards** (`components/match/opponentDecks.tsx`): their deck
+  (`app/matches/deck.tsx`, "Save a copy"), "Add your deck" from **all** your
   decks (owner), "Give your opponent this match".
-- **Sharing is off by default** (owner; switch on Profile).
+- **Sharing is off by default** (owner; switch on Profile) and decided before
+  the match, by each player for each invite; a rematch keeps both choices.
+  Finished matches have no switch: a deck is shown later with its export.
 
 **Phone notifications** (`lib/push.ts`, `components/pushSync.tsx`,
 `expo-notifications`), only on iPhone until Firebase is set up for Android:
@@ -1364,7 +1374,7 @@ Rules that are easy to get wrong:
   which app you opened, and the lettering is a drawing, out of place on a
   working screen (owner, 2026-12-21; it lives on the intro's welcome page
   and sign-in instead). Top to bottom: the
-  **hero** (`components/home/heroCard.tsx`) — "Start a match" on your
+  **hero** (`components/home/heroCard.tsx`) — "Play" on your
   **default deck's** legend art (`CardBackdrop`), the deck named in the
   corner with **Change** beside it (a `DeckPicker` with `renderTrigger`, so
   the hero opens the same deck sheet; choosing sets the default). Without a

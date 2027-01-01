@@ -22,7 +22,7 @@ export type HeroDeckState =
   | { kind: 'loading' };
 
 /**
- * Home's hero: "Start a match" on your default deck's legend art — the deck
+ * Home's hero: "Play" on your default deck's legend art — the deck
  * the match starts with, named in the corner with "Change" beside it, right
  * where it's used. Without a deck it's the same card without art: "Choose"
  * one, "Import" your first, or (a guest) just play.
@@ -119,7 +119,7 @@ const HeroCard = ({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Start a match"
+          accessibilityLabel="Play"
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             onStart();
@@ -128,7 +128,7 @@ const HeroCard = ({
           className="h-[52px] flex-row items-center justify-center gap-2.5 rounded-full bg-accent active:bg-accent-strong"
         >
           <Icon name="play" size={17} className="text-background" />
-          <Text className="font-display-bold text-[17px] text-background">Start a match</Text>
+          <Text className="font-display-bold text-[17px] text-background">Play</Text>
         </Pressable>
       </View>
     </View>

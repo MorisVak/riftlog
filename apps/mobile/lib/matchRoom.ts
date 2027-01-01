@@ -32,6 +32,12 @@ export type Room = {
   matchId: string | null;
 };
 
+/**
+ * Whether the join screen got into a match that was played. The setup sheet it
+ * was opened from comes back when it closes, unless this is set.
+ */
+export const joinedMatch = { current: false };
+
 export type JoinError = 'not_found' | 'own_room' | 'full' | 'rate_limited';
 
 // Plain JSON at runtime; the generated `Json` type can't see its shape.
@@ -151,8 +157,6 @@ export type MatchOpponent = {
   hasDeck: boolean;
   /** Only if they share it: the version played. */
   deck: { name: string; list: DeckList } | null;
-  /** They can see yours. */
-  sharing: boolean;
 };
 
 /** null = nobody is linked to this match. */
@@ -165,16 +169,6 @@ export async function fetchMatchOpponent(matchId: string): Promise<MatchOpponent
     ...opponent,
     deck: opponent.deck && isDeckList(opponent.deck.list) ? opponent.deck : null,
   };
-}
-
-/** Let the opponent see the deck you played, or stop. */
-export async function shareMatchDeck(matchId: string, share: boolean): Promise<void> {
-  const { data, error } = await supabase.rpc('share_match_deck', {
-    p_match_id: matchId,
-    p_share: share,
-  });
-  if (error) throw error;
-  if (!data) throw new Error('Not linked');
 }
 
 /** "Add your deck": any of your decks; the match takes its legend. */

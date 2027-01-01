@@ -37,6 +37,7 @@ import { useMatchRoom } from '@/hooks/useMatchRoom';
 import type { Deck } from '@/lib/decks';
 import {
   joinRoom,
+  joinedMatch,
   leaveRoom,
   readyInRoom,
   unreadyInRoom,
@@ -57,7 +58,7 @@ const OFFLINE = "Couldn't connect. Check your connection.";
 /**
  * Join someone's match: scan or type the code, pick your deck or a legend,
  * say you're ready. The other phone keeps score; the match lands in your
- * history when it's over. Opened from Home, or by a code scanned with the
+ * history when it's over. Opened from the setup sheet, or by a code scanned with the
  * phone's own camera (`/join?code=`).
  */
 const Join = () => {
@@ -116,6 +117,12 @@ const Join = () => {
     void join(code);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linked, status]);
+
+  // Played, so closing this doesn't go back to setting up a match.
+  const played = room?.started || room?.delivered;
+  useEffect(() => {
+    if (played) joinedMatch.current = true;
+  }, [played]);
 
   // It's over, and yours: open it.
   const matchId = room?.delivered ? room.matchId : null;

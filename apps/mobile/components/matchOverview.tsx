@@ -1,4 +1,12 @@
-import { Keyboard, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  Keyboard,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -12,7 +20,7 @@ import ShareSheet from './share/shareSheet';
 import Icon from './icon';
 import GameCard from './match/gameCard';
 import { InviteSheet } from './room/inviteView';
-import { AddOpponent, OpponentDeck, OpponentShare, useMatchOpponent } from './match/opponentDecks';
+import { AddOpponent, OpponentDeck, useMatchOpponent } from './match/opponentDecks';
 import InlineNote from './match/inlineNote';
 import { riseIn } from './transitions';
 import React, { useState } from 'react';
@@ -47,7 +55,7 @@ const MatchOverview = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const authed = status === 'authed';
-  const { opponent: linked, setOpponent: setLinked, reload } = useMatchOpponent(match?.id ?? '', {
+  const { opponent: linked, reload } = useMatchOpponent(match?.id ?? '', {
     enabled: authed && match !== null,
     wait: match?.room !== undefined,
   });
@@ -162,15 +170,6 @@ const MatchOverview = () => {
                         opponent={linked}
                         legend={p2?.legend ?? null}
                       />
-                      {p1?.deck && (
-                        <View className="mt-2.5">
-                          <OpponentShare
-                            matchId={match.id}
-                            opponent={linked}
-                            onChange={setLinked}
-                          />
-                        </View>
-                      )}
                     </>
                   ) : match.room ? (
                     <Text className="mt-5 text-[14px] text-ink-secondary">

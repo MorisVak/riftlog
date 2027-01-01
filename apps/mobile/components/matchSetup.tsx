@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Keyboard,
@@ -25,6 +25,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { splitCardName, type CardRef } from '@riftlog/core';
@@ -44,7 +45,7 @@ import PressOverlay from './pressOverlay';
 import { CTA_GLOW } from './ctaGlow';
 import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { useMatchRoom } from '@/hooks/useMatchRoom';
-import { createRoom, leaveRoom, setRoomLegend } from '@/lib/matchRoom';
+import { createRoom, joinedMatch, leaveRoom, setRoomLegend } from '@/lib/matchRoom';
 import InviteView from './room/inviteView';
 import PulseText from './room/pulseText';
 import ShareRow from './room/shareSwitch';
@@ -84,6 +85,8 @@ const Portrait = ({
   side,
   legend,
   caption,
+  ready = false,
+  raised = false,
   emptyIcon = 'plus-circle',
   emptyLabel,
   emptyHint,
@@ -93,6 +96,10 @@ const Portrait = ({
   legend: CardRef | null;
   /** A small line under the legend's name, e.g. "From Rivon". */
   caption?: string;
+  /** The caption is good news: in the win color. */
+  ready?: boolean;
+  /** Leaves room at the bottom of the empty seat for the invite button. */
+  raised?: boolean;
   emptyIcon?: 'plus-circle' | 'user-check';
   emptyLabel: string;
   emptyHint: React.ReactNode;
@@ -144,13 +151,20 @@ const Portrait = ({
                 </Text>
               )}
               {caption && (
-                <Text className="mt-1 text-[11px] text-ink-tertiary" numberOfLines={1}>
+                <Text
+                  className={`mt-1 text-[11px] ${ready ? 'text-win-text' : 'text-ink-tertiary'}`}
+                  numberOfLines={1}
+                >
                   {caption}
                 </Text>
               )}
             </View>
           ) : (
-            <View className="absolute inset-0 items-center justify-center gap-1.5 px-3">
+            <View
+              className={`absolute inset-0 items-center justify-center gap-1.5 px-3 ${
+                raised ? 'pb-10 pt-5' : ''
+              }`}
+            >
               <Icon name={emptyIcon} size={24} className="text-ink-secondary" />
               <Text className="text-center font-display text-[14px] text-ink-primary">
                 {emptyLabel}
@@ -168,6 +182,38 @@ const Portrait = ({
     </Pressable>
   );
 };
+
+/**
+ * Invite your opponent's phone, on their seat: a pill while it's empty, just
+ * the icon in the corner once you've chosen their legend yourself.
+ */
+const SeatInvite = ({
+  label,
+  small,
+  onPress,
+}: {
+  label: string;
+  small: boolean;
+  onPress: () => void;
+}) => (
+  <TouchableOpacity
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    onPress={() => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      onPress();
+    }}
+    hitSlop={8}
+    className={
+      small
+        ? 'absolute right-2 top-2 h-9 w-9 items-center justify-center rounded-full border border-accent bg-background/80'
+        : 'absolute bottom-3 left-3 right-3 h-10 flex-row items-center justify-center gap-2 rounded-full border border-accent bg-accent/20'
+    }
+  >
+    <Icon name="user-plus" size={15} className="text-accent" />
+    {!small && <Text className="font-display-bold text-[15px] text-ink-primary">{label}</Text>}
+  </TouchableOpacity>
+);
 
 /** A row of equal buttons, one selected (format, clock). */
 const Segmented = <T extends string | number>({
@@ -294,6 +340,7 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
   // Your default deck (Profile) is pre-selected; you can still change it.
   const { profile } = useProfile();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
 
   const [bestOf, setBestOf] = useState<1 | 3>(1);
   const [p1Name, setP1Name] = useState(signedIn ? (profile?.displayName ?? '') : '');
@@ -335,6 +382,7 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
     setRoom(null);
   };
   const invite = () => {
+    Keyboard.dismiss();
     setInviting(true);
     if (!room?.code) void makeRoom();
   };
@@ -345,8 +393,6 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
         { text: 'Keep', style: 'cancel' },
         { text: 'Remove', style: 'destructive', onPress: closeRoom },
       ]);
-    } else if (signedIn) {
-      invite();
     } else if (legendsAvailable) {
       setSheet('them');
     }
@@ -416,6 +462,34 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
     closeRoom();
     translateY.value = withTiming(travel, { duration: EXIT_MS }, () => runOnJS(onClose)());
   };
+  // The other way round: they keep score, you join them. The sheet goes first,
+  // a screen can't open over a Modal; it stays mounted, so closing the join
+  // screen brings it back as you left it.
+  const [away, setAway] = useState(false);
+  // A ref as well: the covered Home may not have rendered `away` yet when it's
+  // back in front.
+  const joining = useRef(false);
+  const openJoin = () => {
+    joinedMatch.current = false;
+    joining.current = true;
+    setAway(true);
+    router.push('/join');
+  };
+  const comeBack = useRef(() => {});
+  useEffect(() => {
+    comeBack.current = () => {
+      if (!joining.current) return;
+      joining.current = false;
+      if (joinedMatch.current) return onClose();
+      setAway(false);
+      translateY.value = withTiming(0, { duration: ENTER_MS, easing: Easing.out(Easing.cubic) });
+    };
+  });
+  useFocusEffect(useCallback(() => comeBack.current(), []));
+  const join = () => {
+    Keyboard.dismiss();
+    translateY.value = withTiming(travel, { duration: EXIT_MS }, () => runOnJS(openJoin)());
+  };
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
   }));
@@ -467,7 +541,13 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
     'h-11 rounded-xl border border-border bg-elevated px-3 text-[15px] text-ink-primary placeholder:text-ink-tertiary';
 
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={close}>
+    <Modal
+      visible={!away}
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      onRequestClose={close}
+    >
       {/* Gestures inside a Modal need their own root. */}
       <GestureHandlerRootView style={{ flex: 1 }}>
         <Animated.View style={backdropStyle} className="absolute inset-0 bg-background/80">
@@ -500,14 +580,29 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
                     <Text className="font-display-bold text-[26px] tracking-tight text-ink-primary">
                       New match
                     </Text>
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      accessibilityLabel="Close"
-                      onPress={close}
-                      className="h-9 w-9 items-center justify-center rounded-full border border-border bg-elevated"
-                    >
-                      <Icon name="x" size={17} className="text-ink-secondary" />
-                    </TouchableOpacity>
+                    <View className="flex-row items-center gap-2">
+                      {signedIn && !room && (
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          accessibilityLabel="Join your opponent's match"
+                          onPress={join}
+                          className="h-10 flex-row items-center gap-2 rounded-full border border-accent bg-accent/20 px-4"
+                        >
+                          <Icon name="log-in" size={15} className="text-accent" />
+                          <Text className="font-display-bold text-[15px] text-ink-primary">
+                            Join
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel="Close"
+                        onPress={close}
+                        className="h-9 w-9 items-center justify-center rounded-full border border-border bg-elevated"
+                      >
+                        <Icon name="x" size={17} className="text-ink-secondary" />
+                      </TouchableOpacity>
+                    </View>
                   </View>
                 </View>
               </GestureDetector>
@@ -552,37 +647,49 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
                       />
                     </View>
                     <View className="flex-1 gap-2">
-                      <Portrait
-                        side="Opponent"
-                        legend={theirLegend}
-                        caption={guest ? `From ${guest}` : undefined}
-                        emptyIcon={guest ? 'user-check' : undefined}
-                        emptyLabel={
-                          guest ? `${guest} is here` : signedIn ? 'Invite them' : 'Their legend'
-                        }
-                        emptyHint={
-                          guest ? (
-                            <PulseText small>Choosing a deck</PulseText>
-                          ) : signedIn ? (
-                            'or choose their legend'
-                          ) : legendsAvailable ? (
-                            'Tap to choose'
-                          ) : (
-                            'Card list not loaded'
-                          )
-                        }
-                        onPress={pressOpponent}
-                      />
+                      <View>
+                        <Portrait
+                          side="Opponent"
+                          legend={theirLegend}
+                          caption={guest ? '✓ Ready' : undefined}
+                          ready={guest !== null}
+                          raised={signedIn && !guest}
+                          emptyIcon={guest ? 'user-check' : undefined}
+                          emptyLabel={guest ? `${guest} is here` : 'Their legend'}
+                          emptyHint={
+                            guest ? (
+                              <PulseText small>Choosing a deck</PulseText>
+                            ) : legendsAvailable ? (
+                              'Tap to choose'
+                            ) : (
+                              'Card list not loaded'
+                            )
+                          }
+                          onPress={pressOpponent}
+                        />
+                        {/* Beside the seat's own button, not inside it, so a
+                            screen reader finds both. */}
+                        {signedIn && !guest && (
+                          <SeatInvite
+                            label={room ? 'Show code' : 'Invite'}
+                            small={theirLegend !== null}
+                            onPress={invite}
+                          />
+                        )}
+                      </View>
                       {guest ? (
-                        <View className="h-11 flex-row items-center gap-2 rounded-xl border border-border bg-elevated px-3">
+                        <View className="h-11 flex-row items-center rounded-xl border border-border bg-elevated pl-3">
                           <Text className="flex-1 text-[15px] text-ink-primary" numberOfLines={1}>
                             {guest}
                           </Text>
-                          {waiting ? (
-                            <Text className="text-[12px] text-ink-secondary">Joined</Text>
-                          ) : (
-                            <Text className="text-[12px] text-win-text">✓ Ready</Text>
-                          )}
+                          <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel={`Remove ${guest}`}
+                            onPress={pressOpponent}
+                            className="h-11 w-11 items-center justify-center"
+                          >
+                            <Icon name="x" size={15} className="text-ink-secondary" />
+                          </TouchableOpacity>
                         </View>
                       ) : (
                         <TextInput
@@ -741,10 +848,8 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
                       : !timeSet
                         ? 'Set a time first'
                         : waiting
-                          ? `${guest} is choosing a deck`
-                          : signedIn
-                            ? 'Invite your opponent first'
-                            : 'Choose their legend first'}
+                          ? `Waiting for ${guest}`
+                          : 'Choose their legend first'}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -764,22 +869,7 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
               failed={inviteFailed}
               onRetry={() => void makeRoom()}
               onClose={() => setInviting(false)}
-            >
-              {legendsAvailable && (
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setInviting(false);
-                    setSheet('them');
-                  }}
-                  className="h-14 items-center justify-center rounded-full border border-border bg-surface"
-                >
-                  <Text className="font-display-bold text-base text-ink-primary">
-                    {"They don't have Riftlog"}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </InviteView>
+            />
           </Animated.View>
         )}
 

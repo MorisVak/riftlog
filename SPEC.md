@@ -358,7 +358,7 @@ the app yet.
 **Entry points:** the Decks tab, and **Your deck** on the pre-match
 setup sheet (Feature 1), where the player picks the deck they're running
 before a match. Home's hero card shows your **default deck** (its legend's
-art behind "Start a match", with Change); a deck's own screen has a "Make
+art behind "Play", with Change); a deck's own screen has a "Make
 default" button; Profile has the setting too.
 
 **Requirements:**
@@ -506,8 +506,9 @@ Agreed by the owner (2027-01-01):
 - The deck shows only once the match is over, not before or between games.
 - It's the version played: no later edits, and never the bench or the sideboard
   guide.
-- Sharing is a switch per match with its default on Profile, and can be
-  turned on or off later from the match too (a copy already saved stays).
+- Sharing is a switch per match with its default on Profile, decided before
+  the match; a rematch keeps it. No switch on a finished match (owner,
+  2027-01-01): to show a deck later, send its export.
 - Each player gets their own copy of the match, from their side, with their own
   notes. It arrives without confirming; they can delete it.
 - Only the player whose phone isn't keeping score is notified.

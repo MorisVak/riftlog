@@ -17,14 +17,11 @@ const InviteView = ({
   failed,
   onRetry,
   onClose,
-  children,
 }: {
   room: Room | null;
   failed: boolean;
   onRetry: () => void;
   onClose: () => void;
-  /** At the bottom, e.g. "They don't have Riftlog". */
-  children?: React.ReactNode;
 }) => {
   // The other phone has to read this one.
   useKeepAwake();
@@ -95,7 +92,6 @@ const InviteView = ({
           </>
         )}
       </View>
-      {children}
     </View>
   );
 };

@@ -25,7 +25,6 @@ import { InviteSheet } from '@/components/room/inviteView';
 import {
   AddOpponent,
   OpponentDeck,
-  OpponentShare,
   useMatchOpponent,
 } from '@/components/match/opponentDecks';
 import type { Deck } from '@/lib/decks';
@@ -120,7 +119,7 @@ const MatchDetail = () => {
   };
 
   // Match mode: whoever has the other copy of this match.
-  const { opponent, setOpponent, reload: reloadOpponent } = useMatchOpponent(id);
+  const { opponent, reload: reloadOpponent } = useMatchOpponent(id);
   const [inviting, setInviting] = useState(false);
   const addDeck = async (deck: Deck | null) => {
     if (!deck) return;
@@ -212,11 +211,6 @@ const MatchDetail = () => {
                   onOpen={(deck) => router.push(deckHref(deck))}
                   onAdd={(deck) => void addDeck(deck)}
                 />
-                {opponent && state.vm.deck && (
-                  <View className="mt-2.5">
-                    <OpponentShare matchId={id} opponent={opponent} onChange={setOpponent} />
-                  </View>
-                )}
                 {opponent && (
                   <OpponentDeck
                     matchId={id}
