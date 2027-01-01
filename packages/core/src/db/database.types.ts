@@ -510,6 +510,7 @@ export type Database = {
           created_at: string
           headline: string
           id: string
+          notice_request: number | null
           read_at: string | null
         }
         ComputedFields: never
@@ -518,6 +519,7 @@ export type Database = {
           created_at?: string
           headline: string
           id?: string
+          notice_request?: number | null
           read_at?: string | null
         }
         Update: {
@@ -525,6 +527,7 @@ export type Database = {
           created_at?: string
           headline?: string
           id?: string
+          notice_request?: number | null
           read_at?: string | null
         }
         Relationships: []
@@ -720,6 +723,28 @@ export type Database = {
           },
         ]
       }
+      push_devices: {
+        Row: {
+          last_request: number | null
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_request?: number | null
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          last_request?: number | null
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       reserved_names: {
         Row: {
           name: string
@@ -871,6 +896,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      announce_feedback: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       bump_catalog_version: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -931,6 +960,8 @@ export type Database = {
           read_at: string
         }[]
       }
+      register_push_device: { Args: { p_token: string }; Returns: boolean }
+      remove_push_device: { Args: { p_token: string }; Returns: undefined }
       request_android_email: { Args: { p_token: string }; Returns: string }
       require_account: { Args: Record<PropertyKey, never>; Returns: string }
       seed_display_name: {

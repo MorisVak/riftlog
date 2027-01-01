@@ -196,6 +196,13 @@ export {
   timeCallWinner,
   type TimeCall,
 } from './matches/timeCall';
+export {
+  NO_RATING_ASKS,
+  parseRatingAsks,
+  RATING_MIN_MATCHES,
+  ratingDue,
+  type RatingAsks,
+} from './matches/rating';
 export type { Profile } from './types/profile';
 
 export {

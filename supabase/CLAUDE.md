@@ -427,6 +427,14 @@ RPCs (`authenticated` only, `require_account()`):
   admin only. Both take ≤ 500 ids (`too_many`), so selection mode is one
   round trip and a single entry is a one-element list.
 
+**Notification to the admins** (`20270101170000_feedback_notice.sql`): the
+pg_cron job `announce-feedback` runs `announce_feedback()` every 5 minutes; it
+sends "New feedback, n unread messages" to the admins' phones through Expo's
+push service (pg_net). **Never the text or the exact time**, feedback is
+anonymous. `feedback.notice_request` marks what was announced; a failed one is
+retried. Phones are in `push_devices` (token, user; RPCs only):
+`register_push_device` (false for anyone but an admin), `remove_push_device`.
+
 (`mark_feedback_read()`, the first version's "everything read on open", was
 dropped in `20261012170431_feedback_manage.sql`.)
 

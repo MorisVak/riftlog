@@ -10,6 +10,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { clearInProgressMatch, clearOutbox } from '@/lib/localStore';
 import { clearDeckDraft } from '@/lib/deckDraft';
+import { removePush } from '@/lib/push';
 import { clearSessionCaches } from '@/lib/sessionCache';
 
 /**
@@ -97,6 +98,7 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       user: session?.user ?? null,
       status,
       signOut: async () => {
+        await removePush();
         await supabase.auth.signOut();
         // Both local stores are account-scoped even though neither records an
         // account: outbox rows carry NO user_id (the column defaults from

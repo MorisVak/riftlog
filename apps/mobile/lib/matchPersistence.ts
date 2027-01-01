@@ -277,3 +277,12 @@ export async function updateGameNote(
   if (error) throw error;
   return notes;
 }
+
+/** How many matches you have saved. */
+export async function countMatches(): Promise<number> {
+  const { count, error } = await supabase
+    .from('matches')
+    .select('id', { count: 'exact', head: true });
+  if (error) throw error;
+  return count ?? 0;
+}

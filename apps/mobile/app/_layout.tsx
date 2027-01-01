@@ -21,6 +21,7 @@ import CatalogProvider from '@/contexts/catalogContext';
 import CardSheetProvider from '@/contexts/cardSheetContext';
 import TapClosesKeyboard from '@/components/tapClosesKeyboard';
 import MatchSync from '@/components/matchSync';
+import PushSync from '@/components/pushSync';
 import FirstLaunchIntro from '@/components/firstLaunchIntro';
 import { getIntroSeen, setIntroSeen } from '@/lib/introPrefs';
 import { LOGIN_CLOSE_MS } from '@/lib/sheetClose';
@@ -162,6 +163,7 @@ export default function RootLayout() {
               <MatchProvider>
                 <CardSheetProvider>
                   <MatchSync />
+                  <PushSync />
                   <TapClosesKeyboard>
                     <RootStack />
                   </TapClosesKeyboard>

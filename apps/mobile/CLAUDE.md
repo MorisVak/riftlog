@@ -1296,6 +1296,20 @@ Feedback admins also get "View feedback" with an unread badge
 multi-select with mark read / unread / delete. Changes are optimistic and
 re-read on failure.
 
+**Phone notifications** (`lib/push.ts`, `components/pushSync.tsx`,
+`expo-notifications`): for now **only for the feedback admin, only on iPhone**
+("New feedback", opens `/feedback`). The feedback inbox asks for permission;
+later launches only renew the token. Nobody else is asked or has a token made.
+Opening it up (match mode) needs `/privacy` and Apple's privacy answers first,
+and Firebase for Android. A notification may only open a route in `ROUTES`.
+
+**Rating request** (`lib/rating.ts`, `hooks/useRatingRequest.ts`, rules in core
+`matches/rating.ts`): the store's own star window after a won match is left
+with Done, signed in, from 5 saved matches on; again 30 and then 60 days later,
+then yearly. Never over a game. The system decides whether it shows, so **no
+button may open it** (the stores' rule). TestFlight never shows it; a dev build
+always does.
+
 **Multi-select (History and Decks).** WhatsApp-style: a "Select" button
 in the list header, or long-press a row (which selects it). While selecting,
 a tap toggles a row (a check circle *outside* the card, to its left, plus an
@@ -1580,7 +1594,7 @@ don't build a growing on-device history store. Local persistence is bounded to:
 the encrypted auth **session** (LargeSecureStore), the **offline match state**
 (in-progress match + outbox, `lib/localStore.ts`), the one non-sensitive
 "last used sign-in method" key (`lib/authPrefs.ts`), the "intro seen" key
-(`lib/introPrefs.ts`), and the **card catalog
+(`lib/introPrefs.ts`), when we last asked for a rating (`lib/rating.ts`), and the **card catalog
 cache** (`lib/catalog.ts` — public reference data, one file, replaced
 wholesale when the catalog version moves). Don't add more.
 
