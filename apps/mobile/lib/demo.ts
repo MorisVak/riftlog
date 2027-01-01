@@ -202,6 +202,7 @@ function generate(index: CatalogIndex, real: Deck | null): DemoData {
       sourceCode: null,
       versionId: deckVersions[deckVersions.length - 1]!.id,
       list,
+      bench: [],
       createdAt: created,
       updatedAt: updated,
     });

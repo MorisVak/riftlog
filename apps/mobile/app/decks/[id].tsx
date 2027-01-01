@@ -526,13 +526,14 @@ const DeckDetail = () => {
           deckId={state.deck.id}
           name={state.deck.name}
           list={state.played?.list ?? state.deck.list}
+          bench={state.deck.bench}
           planCount={plans?.length ?? 0}
           onClose={() => setCopying(false)}
-          onCopied={(copyId, plansFailed) => {
+          onCopied={(copyId, missing) => {
             setCopying(false);
             router.push({ pathname: '/decks/[id]', params: { id: copyId } });
-            if (plansFailed) {
-              Alert.alert('Deck copied', 'Its sideboard guide couldn’t be copied completely.');
+            if (missing.length > 0) {
+              Alert.alert('Deck copied', `Couldn’t copy completely: ${missing.join(' and ')}.`);
             }
           }}
         />

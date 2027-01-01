@@ -308,6 +308,10 @@ because the two tables are related both ways.
 
 ### Sideboard plans
 
+**`decks.bench`** — cards the owner is still thinking about (`CardRef[]`).
+On the deck, not in a version's list, so changing it makes no version. Written
+directly by the owner (`grant update (bench)`), like `name`.
+
 **`sideboard_plans`** — a deck's sideboard guide: `deck_id` + `owner_id`
 (composite FK, so only for your own deck; gone with the account), `legend` (by
 card name; null for a general plan, which has one or two `domains` instead —

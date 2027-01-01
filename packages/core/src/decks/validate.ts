@@ -12,7 +12,8 @@ const isCardRef = (v: unknown): v is CardRef => {
   );
 };
 
-const isCardArray = (v: unknown): v is CardRef[] =>
+/** Runtime check for a stored list of cards (a deck's bench). */
+export const isCardArray = (v: unknown): v is CardRef[] =>
   Array.isArray(v) && v.every(isCardRef);
 
 /**
@@ -31,6 +32,7 @@ export function isDeckList(value: unknown): value is DeckList {
     isCardArray(l.runes) &&
     isCardArray(l.sideboard) &&
     isCardArray(l.additionalLegends) &&
-    (l.unsorted === undefined || isCardArray(l.unsorted))
+    (l.unsorted === undefined || isCardArray(l.unsorted)) &&
+    (l.bench === undefined || isCardArray(l.bench))
   );
 }

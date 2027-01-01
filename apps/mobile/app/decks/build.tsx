@@ -10,6 +10,7 @@ import {
   MAX_SIDEBOARD,
   addCard,
   artByCard,
+  cardsIn,
   cardOf,
   championCandidates,
   changeRune,
@@ -20,6 +21,7 @@ import {
   deckStats,
   dropOffLegend,
   emptyDeckList,
+  keepBench,
   moveCard,
   refTo,
   removeCard,
@@ -29,6 +31,7 @@ import {
   sameDeck,
   sectionTotals,
   setCardArt,
+  splitBench,
   splitCardName,
   type BuildSection,
   type CatalogCard,
@@ -49,6 +52,7 @@ import CardBrowser, { whyFull } from '@/components/builder/cardBrowser';
 import CardDetails from '@/components/builder/cardDetails';
 import DeckSheet, { type DeckSheetTab } from '@/components/builder/deckSheet';
 import { MiniCurve } from '@/components/builder/deckStatsView';
+import type { OnMove } from '@/components/builder/moveButtons';
 import PickGrid from '@/components/builder/pickGrid';
 import QtyStepper from '@/components/builder/qtyStepper';
 import ImportSheet from '@/components/builder/importSheet';
@@ -63,7 +67,7 @@ import { useCatalog } from '@/contexts/catalogContext';
 import { useAndroidBack } from '@/hooks/useAndroidBack';
 import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { clearDeckDraft, readDeckDraft, writeDeckDraft, type DeckDraft } from '@/lib/deckDraft';
-import { createDeck, fetchDeck, updateDeckList } from '@/lib/decks';
+import { createDeck, fetchDeck, listWithBench, saveBench, updateDeckList } from '@/lib/decks';
 import { myDecksCache } from '@/lib/sessionCache';
 
 type Session = {
@@ -124,11 +128,12 @@ const BuildDeck = () => {
         setFailed(true);
         return;
       }
-      const list = draft?.list ?? deck?.list ?? emptyDeckList();
+      const saved = deck ? listWithBench(deck) : null;
+      const list = draft?.list ?? saved ?? emptyDeckList();
       setSession({
         deckId: deck?.id ?? null,
         name: deck?.name ?? draft?.name ?? '',
-        before: deck?.list ?? null,
+        before: saved,
         list,
       });
     } catch {
@@ -213,7 +218,7 @@ const BuildDeck = () => {
 type Step = 'legend' | 'champion' | 'extra' | 'cards';
 type Details = { card: CatalogCard; pick: Exclude<Step, 'cards'> | null };
 
-const SECTIONS: { key: BuildSection; label: string; target: number }[] = [
+const SECTIONS: { key: BuildSection; label: string; target: number | null }[] = [
   { key: 'main', label: 'Main', target: DECK_TARGETS.main },
   {
     key: 'battlefields',
@@ -222,6 +227,7 @@ const SECTIONS: { key: BuildSection; label: string; target: number }[] = [
   },
   { key: 'runes', label: 'Runes', target: DECK_TARGETS.runes },
   { key: 'sideboard', label: 'Sideboard', target: MAX_SIDEBOARD },
+  { key: 'bench', label: 'Bench', target: null },
 ];
 
 const PICK_TITLE = {
@@ -268,7 +274,10 @@ const Builder = ({
 
   const legend = cardOf(list.legend, index);
   const stats = useMemo(() => deckStats(list, index), [list, index]);
-  const totals = sectionTotals(list);
+  const totals = {
+    ...sectionTotals(list),
+    bench: cardsIn(list, 'bench').reduce((n, c) => n + c.count, 0),
+  };
   const changed = before ? !sameDeck(before, list) : list.legend !== null;
   const title =
     session.name ||
@@ -332,6 +341,20 @@ const Builder = ({
         const why = whyFull(cur, to, card, index);
         if (why) say(why);
       }
+    },
+    [apply, index, say],
+  );
+  const move = useCallback<OnMove>(
+    (to, card) => {
+      const cur = latest.current;
+      if (apply(moveCard(cur, 'bench', to, card, index))) {
+        Haptics.selectionAsync();
+        return;
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      // Without the copy that would move: it's the place that's full.
+      const why = whyFull(removeCard(cur, 'bench', card, index), to, card, index);
+      if (why) say(why);
     },
     [apply, index, say],
   );
@@ -412,10 +435,16 @@ const Builder = ({
   };
   useAndroidBack(back);
 
+  const created = useRef<string | null>(null);
   const save = async (name: string) => {
     const now = latest.current;
+    const { bench } = splitBench(now);
     if (session.deckId) {
       await updateDeckList(session.deckId, now);
+      // Unchanged benches aren't written: that would touch the deck for nothing.
+      if (JSON.stringify(bench) !== JSON.stringify(splitBench(before ?? now).bench)) {
+        await saveBench(session.deckId, bench);
+      }
       settled.current = true;
       await clearDeckDraft();
       void myDecksCache.refresh();
@@ -423,7 +452,9 @@ const Builder = ({
       leave();
       return;
     }
-    const id = await createDeck({ name, list: now, importSource: 'manual' });
+    // Kept for another try: if only the bench failed, the deck is there already.
+    const id = (created.current ??= await createDeck({ name, list: now, importSource: 'manual' }));
+    if (bench.length > 0) await saveBench(id, bench);
     settled.current = true;
     await clearDeckDraft();
     void myDecksCache.refresh();
@@ -455,7 +486,9 @@ const Builder = ({
   // A pasted deck takes the place of the one here; undo brings that back.
   const bringIn = (next: DeckList) => {
     const known = cardOf(next.legend, index);
-    if (!apply(next)) return;
+    // The bench stays, as far as it fits the new deck.
+    const { bench } = splitBench(latest.current);
+    if (!apply(bench.length > 0 ? keepBench(next, bench, index) : next)) return;
     fromSheet.current = false;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setFilter(NO_BROWSER_FILTER);
@@ -560,7 +593,7 @@ const Builder = ({
         </>
       ) : (
         <>
-          <View className="flex-row gap-2 px-4 pb-2.5">
+          <View className="flex-row gap-1.5 px-4 pb-2.5">
             {SECTIONS.map((s) => {
               const on = s.key === section;
               return (
@@ -568,7 +601,7 @@ const Builder = ({
                   key={s.key}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${s.label}, ${totals[s.key]} of ${s.target}`}
+                  accessibilityLabel={`${s.label}, ${totals[s.key]}${s.target === null ? ' cards' : ` of ${s.target}`}`}
                   onPress={() => {
                     Haptics.selectionAsync();
                     setSection(s.key);
@@ -580,10 +613,13 @@ const Builder = ({
                   }`}
                 >
                   <Text className="font-display-bold text-[15px] text-ink-primary">
-                    {totals[s.key]}/{s.target}
+                    {totals[s.key]}
+                    {s.target !== null && `/${s.target}`}
                   </Text>
                   <Text
                     numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
                     className={`text-[11px] ${on ? 'text-accent-soft' : 'text-ink-secondary'}`}
                   >
                     {s.label}
@@ -613,6 +649,7 @@ const Builder = ({
                 filter={filter}
                 onCount={setShownCount}
                 actions={actions}
+                onMove={move}
                 onReset={() => {
                   setFilter(NO_BROWSER_FILTER);
                 }}
@@ -687,9 +724,7 @@ const Builder = ({
           onLayoutChange={setLayout}
           onClose={() => setSheet(null)}
           onStep={step1}
-          onMove={(from, card) => {
-            if (apply(moveCard(latest.current, from, card, index))) Haptics.selectionAsync();
-          }}
+          onMove={move}
           onDrop={(from, at) => {
             const cur = latest.current;
             apply({
@@ -809,7 +844,7 @@ const RoundButton = ({
   </TouchableOpacity>
 );
 
-/** How many copies, where: main deck and sideboard, or just the one section. */
+/** How many copies, where: main deck, sideboard and bench, or just the one section. */
 const Counters = ({
   card,
   list,
@@ -827,26 +862,31 @@ const Counters = ({
       ? ['battlefields']
       : card.type === 'Rune'
         ? ['runes']
-        : ['main', 'sideboard'];
+        : ['main', 'sideboard', 'bench'];
   const champion = cardOf(list.champion, index)?.id === card.id;
   return (
     <View className="gap-2">
-      <View className="flex-row gap-3">
+      <View className={sections.length > 1 ? 'flex-row justify-between' : ''}>
         {sections.map((s) => (
-          <View key={s} className="flex-1 flex-row items-center justify-between">
+          <View
+            key={s}
+            className={
+              sections.length > 1 ? 'items-center gap-1.5' : 'flex-row items-center justify-between'
+            }
+          >
             <Text className="font-display text-[14px] text-ink-primary">
-              {s === 'main' ? 'Main' : s === 'sideboard' ? 'Side' : 'In the deck'}
+              {s === 'main' ? 'Main' : s === 'sideboard' ? 'Sideboard' : s === 'bench' ? 'Bench' : 'In the deck'}
             </Text>
             <QtyStepper
               name={card.name}
-              count={countsById(list[s], index).get(card.id) ?? 0}
+              count={countsById(cardsIn(list, s), index).get(card.id) ?? 0}
               canAdd={s === 'runes' ? list.runes.length > 0 : roomFor(list, s, card, index) > 0}
               onChange={(by) => onStep(s, card, by)}
             />
           </View>
         ))}
       </View>
-      {sections.length === 2 && (
+      {sections.length > 1 && (
         <Text className="text-center text-[12px] text-ink-secondary">
           {copiesById(list, index).get(card.id) ?? 0} of {MAX_COPIES} copies
           {champion ? ', chosen champion included' : ''}

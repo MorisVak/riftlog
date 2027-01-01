@@ -459,6 +459,7 @@ export type Database = {
       decks: {
         Row: {
           archived_at: string | null
+          bench: NonNullable<Json>
           created_at: string
           current_version_id: string | null
           id: string
@@ -471,6 +472,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           archived_at?: string | null
+          bench?: NonNullable<Json>
           created_at?: string
           current_version_id?: string | null
           id?: string
@@ -482,6 +484,7 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          bench?: NonNullable<Json>
           created_at?: string
           current_version_id?: string | null
           id?: string

@@ -823,8 +823,9 @@ and card art and text (Features 4 and 6) are built.
 - [ ] **Waitlist deletion by January 10** (below), with the owner's OK.
 - [ ] "What Riftlog costs" list on `/support`: the owner sends the amounts
       (Apple, servers, emails, domain). The page promises to be open about it.
-- [ ] Bench for the deckbuilder, only an idea so far. The owner decides:
-      one bench per deck? Only cards in the legend's domains?
+- [x] Bench for the deckbuilder: built 2027-01-01, for 1.1.0, only visible in
+      the editor. Its migration is live. Still to check on Android.
+- [ ] After the bench: match mode (owner, 2027-01-01).
 - [ ] Before Android is public: retake the sideboard guide store picture;
       screenshots on an Android phone instead of an iPhone.
 

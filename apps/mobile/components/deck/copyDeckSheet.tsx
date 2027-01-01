@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import type { DeckList } from '@riftlog/core';
+import { keepBench, type CardRef, type DeckList } from '@riftlog/core';
 import OverlaySheet from '@/components/builder/overlaySheet';
 import Icon from '@/components/icon';
-import { DECK_NAME_MAX, createDeck, isValidDeckName } from '@/lib/decks';
+import { useCatalog } from '@/contexts/catalogContext';
+import { DECK_NAME_MAX, createDeck, isValidDeckName, saveBench } from '@/lib/decks';
 import { myDecksCache } from '@/lib/sessionCache';
 import { copyPlans } from '@/lib/sideboardPlans';
 
@@ -16,6 +17,7 @@ const CopyDeckSheet = ({
   deckId,
   name: original,
   list,
+  bench,
   planCount,
   onCopied,
   onClose,
@@ -24,12 +26,15 @@ const CopyDeckSheet = ({
   name: string;
   /** The version on screen. */
   list: DeckList;
+  /** The deck's bench; comes along as far as it fits the list. */
+  bench: CardRef[];
   /** How many sideboard plans the deck has. */
   planCount: number;
-  onCopied: (deckId: string, plansFailed: boolean) => void;
+  onCopied: (deckId: string, missing: string[]) => void;
   onClose: () => void;
 }) => {
   const insets = useSafeAreaInsets();
+  const { index } = useCatalog();
   const [name, setName] = useState(
     () => original.slice(0, DECK_NAME_MAX - SUFFIX.length).trimEnd() + SUFFIX,
   );
@@ -42,18 +47,25 @@ const CopyDeckSheet = ({
     setState('saving');
     try {
       const id = await createDeck({ name, list, importSource: 'manual' });
-      // The deck is there from here on: missing plans don't make it fail, or
+      // The deck is there from here on: a missing part doesn't make it fail, or
       // another try would leave two copies.
-      let plansFailed = false;
+      const missing: string[] = [];
+      const kept = index ? (keepBench(list, bench, index).bench ?? []) : bench;
+      if (kept.length > 0) {
+        await saveBench(id, kept).catch((e: unknown) => {
+          if (__DEV__) console.warn('[decks] copying the bench failed:', e);
+          missing.push('the bench');
+        });
+      }
       if (withPlans && planCount > 0) {
         await copyPlans(deckId, id).catch((e: unknown) => {
           if (__DEV__) console.warn('[decks] copying plans failed:', e);
-          plansFailed = true;
+          missing.push('the sideboard guide');
         });
       }
       void myDecksCache.refresh();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      onCopied(id, plansFailed);
+      onCopied(id, missing);
     } catch (e) {
       if (__DEV__) console.warn('[decks] copy failed:', e);
       setState('failed');

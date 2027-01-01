@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { formatDeckText } from '../decks/formatText';
 import { emptyDeckList, sectionTotals } from '../decks/sections';
 import type { DeckList } from '../types/deck';
 import {
   NO_CARD_FILTER,
   addCard,
+  copiesById,
+  keepBench,
+  splitBench,
   artOptions,
   buildCandidates,
   championCandidates,
@@ -24,6 +28,7 @@ import {
   setCardArt,
   sortByCost,
 } from './build';
+import { deckCodeFromList } from './deckFromCode';
 import { buildCatalogIndex, type Catalog, type CatalogCard, type CatalogPrinting } from './match';
 
 const card = (id: string, name: string, type: string, domains: string[], extra: Partial<CatalogCard> = {}): CatalogCard => ({
@@ -71,7 +76,7 @@ const catalog: Catalog = {
 const index = buildCatalogIndex(catalog, '2026-12-27');
 const get = (id: string) => index.cardById.get(id)!;
 const start = (): DeckList => chooseChampion(chooseLegend(emptyDeckList(), get('riven'), index), get('rivenC'), index);
-const times = (n: number, list: DeckList, id: string, section: 'main' | 'sideboard' = 'main') =>
+const times = (n: number, list: DeckList, id: string, section: 'main' | 'sideboard' | 'bench' = 'main') =>
   Array.from({ length: n }).reduce<DeckList>((l) => addCard(l, section, get(id), index), list);
 
 describe('what fits', () => {
@@ -165,7 +170,7 @@ describe('editing', () => {
     expect(sectionTotals(full).main).toBe(40);
     expect(roomFor(full, 'main', get('merchant'), index)).toBe(0);
     const side = times(1, full, 'merchant', 'sideboard');
-    expect(moveCard(side, 'sideboard', get('merchant'), index)).toBe(side);
+    expect(moveCard(side, 'sideboard', 'main', get('merchant'), index)).toBe(side);
     expect(deckBuildIssues({ ...full, main: [{ ...filler, count: 40 }] }, index)).toContainEqual({ kind: 'main_size', count: 41 });
     expect(mainRoom({ ...list, champion: null })).toBe(1);
   });
@@ -191,9 +196,9 @@ describe('editing', () => {
 
   it('moves a copy with its printing', () => {
     let list = setCardArt(times(2, start(), 'merchant'), get('merchant'), 'OGN-105a', index);
-    list = moveCard(list, 'main', get('merchant'), index);
+    list = moveCard(list, 'main', 'sideboard', get('merchant'), index);
     expect(list.sideboard).toEqual([{ name: 'Traveling Merchant', code: 'OGN-105a', count: 1 }]);
-    expect(moveCard(list, 'sideboard', get('merchant'), index).main[0]?.count).toBe(2);
+    expect(moveCard(list, 'sideboard', 'main', get('merchant'), index).main[0]?.count).toBe(2);
   });
 
   it('keeps a full rune deck full while shifting it', () => {
@@ -219,6 +224,69 @@ describe('editing', () => {
     expect(dropOffLegend(cleaned, index)).toBe(cleaned);
     expect(addCard(list, 'main', get('defy'), index)).toBe(list); // no more of them either
     expect(buildCandidates('main', null, index)).toEqual([]);
+  });
+});
+
+describe('bench', () => {
+  const start = chooseChampion(chooseLegend(emptyDeckList(), get('riven'), index), get('rivenC'), index);
+
+  it('counts toward the three copies, wherever they are', () => {
+    let list = times(2, start, 'merchant', 'bench');
+    list = times(3, list, 'merchant', 'main');
+    expect(list.main[0]?.count).toBe(1);
+    expect(copiesById(list, index).get('merchant')).toBe(3);
+    // The champion is one of its card's three.
+    expect(times(3, start, 'rivenC', 'bench').bench?.[0]?.count).toBe(2);
+  });
+
+  it('takes only cards that fit the legend', () => {
+    expect(roomFor(start, 'bench', get('raider'), index)).toBe(0);
+  });
+
+  it('is no part of the deck: not its size, not what is saved', () => {
+    const list = times(3, start, 'merchant', 'bench');
+    expect(sectionTotals(list).main).toBe(1);
+    const split = splitBench(list);
+    expect('bench' in split.list).toBe(false);
+    expect(split.bench).toEqual([{ name: 'Traveling Merchant', code: null, count: 3 }]);
+    expect(splitBench(start).bench).toEqual([]);
+  });
+
+  it('is in no export', () => {
+    const list = times(1, times(3, start, 'merchant', 'bench'), 'defy', 'main');
+    const without = splitBench(list).list;
+    expect(formatDeckText(list)).toBe(formatDeckText(without));
+    expect(formatDeckText(list)).not.toContain('Merchant');
+    expect(deckCodeFromList(list, index)).toEqual(deckCodeFromList(without, index));
+  });
+
+  it('moves copies both ways, and back is the same deck', () => {
+    const list = times(1, start, 'merchant', 'main');
+    const benched = moveCard(list, 'main', 'bench', get('merchant'), index);
+    expect(benched.main).toEqual([]);
+    expect(benched.bench?.[0]?.count).toBe(1);
+    expect(sameDeck(benched, list)).toBe(false);
+    expect(sameDeck(moveCard(benched, 'bench', 'main', get('merchant'), index), list)).toBe(true);
+  });
+
+  it('gives its copy to the champion slot', () => {
+    const list = times(3, chooseLegend(emptyDeckList(), get('riven'), index), 'rivenC', 'bench');
+    const next = chooseChampion(list, get('rivenC'), index);
+    expect(next.bench?.[0]?.count).toBe(2);
+    expect(copiesById(next, index).get('rivenC')).toBe(3);
+  });
+
+  it('stays with a replaced deck as far as it fits', () => {
+    const list = times(2, start, 'merchant', 'main');
+    const bench = [
+      { name: 'Traveling Merchant', code: null, count: 3 },
+      { name: 'Fury Raider', code: null, count: 1 },
+      { name: 'Defy', code: null, count: 2 },
+    ];
+    expect(keepBench(list, bench, index).bench).toEqual([
+      { name: 'Traveling Merchant', code: null, count: 1 },
+      { name: 'Defy', code: null, count: 2 },
+    ]);
   });
 });
 

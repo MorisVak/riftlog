@@ -12,13 +12,16 @@ export type DeckCardChange = {
   after: number;
 };
 
+/** `bench` only comes up in the builder: saved versions have none. */
+type DiffSection = DeckSection | 'unsorted' | 'bench';
+
 export type DeckSectionDiff = {
-  section: DeckSection | 'unsorted';
+  section: DiffSection;
   changes: DeckCardChange[];
 };
 
 /** Sections compared, in display order. */
-const SECTIONS: readonly (DeckSection | 'unsorted')[] = [
+const SECTIONS: readonly DiffSection[] = [
   'legend',
   'champion',
   'main',
@@ -26,12 +29,14 @@ const SECTIONS: readonly (DeckSection | 'unsorted')[] = [
   'runes',
   'sideboard',
   'unsorted',
+  'bench',
 ];
 
-const cardsOf = (list: DeckList, section: DeckSection | 'unsorted'): CardRef[] => {
+const cardsOf = (list: DeckList, section: DiffSection): CardRef[] => {
   switch (section) {
     case 'unsorted':
-      return list.unsorted ?? [];
+    case 'bench':
+      return list[section] ?? [];
     case 'legend':
       return [
         ...(list.legend ? [list.legend] : []),
