@@ -13,7 +13,7 @@
 //   apps/web/store-screenshots/ios-creative/header.png, search.jpg  App Store "Header and Search Results"
 //   apps/web/src/app/opengraph-image.jpg   1200×630, link preview
 //   apps/web/store-screenshots/social/launch-post.jpg   1920×1080, launch post
-//   apps/web/store-screenshots/social/{thanks-post,sneak-deckbuilder,sneak-sideboard,feedback}.jpg   1920×1080, X
+//   apps/web/store-screenshots/social/{thanks-post,android-testers,sneak-deckbuilder,sneak-sideboard,feedback}.jpg   1920×1080, X
 //   apps/web/store-screenshots/social/x-banner.jpg   1500×500, X profile header
 //   apps/web/store-screenshots/social/instagram/N-name.jpg   1080×1350, Instagram
 // as opaque PNGs (the stores reject transparency).
@@ -434,7 +434,24 @@ const CREATIVE = {
     credit: "Painting &amp; lettering by @amon.artwork",
     phones: [],
   },
-  // The reply under it: what the next update brings, one picture each.
+  // Call for Android testers (1920×1080), for the post that links to
+  // /android-test. The link is in the picture too, for when it's shared on.
+  testers: {
+    width: 3840,
+    height: 2160,
+    safe: { h: 440 },
+    position: "50% 55%",
+    wordmark: { top: 260, height: 400 },
+    titleTop: 790,
+    title: ["Help me bring it", "*to Android*"],
+    robot: true,
+    fontSize: 200,
+    sub: "I'm looking for people to test it.",
+    link: "riftlog.net/android-test",
+    credit: "Painting &amp; lettering by @amon.artwork<br>Android robot by Google, CC BY 3.0",
+    phones: [],
+  },
+  // The reply under the thank-you post: what the next update brings, one picture each.
   "sneak-deckbuilder": {
     width: 3840,
     height: 2160,
@@ -469,10 +486,14 @@ const CREATIVE = {
   },
 };
 
+/** The same robot head as the website's (`AndroidIcon`). */
+const ROBOT = `<svg class="robot" viewBox="1 5 22 13" fill="#a6ade6"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24c-2.86-1.21-6.08-1.21-8.94 0L5.65 5.67c-.19-.29-.58-.38-.87-.2-.28.18-.37.54-.22.83L6.4 9.48C3.3 11.25 1.28 14.44 1 18h22c-.28-3.56-2.3-6.75-5.4-8.52zM7 15.25c-.69 0-1.25-.56-1.25-1.25s.56-1.25 1.25-1.25 1.25.56 1.25 1.25-.56 1.25-1.25 1.25zm10 0c-.69 0-1.25-.56-1.25-1.25s.56-1.25 1.25-1.25 1.25.56 1.25 1.25-.56 1.25-1.25 1.25z"/></svg>`;
+
 /** Pictures for social media, scaled down to `width`. */
 const SOCIAL = {
   post: { file: "launch-post.jpg", width: 1920 },
   thanks: { file: "thanks-post.jpg", width: 1920 },
+  testers: { file: "android-testers.jpg", width: 1920 },
   "sneak-deckbuilder": { file: "sneak-deckbuilder.jpg", width: 1920 },
   "sneak-sideboard": { file: "sneak-sideboard.jpg", width: 1920 },
   banner: { file: "x-banner.jpg", width: 1500 },
@@ -512,12 +533,18 @@ function creativeHtml(f) {
   h1 em { font-style: normal; color: #a6ade6; }
   .word { position: absolute; left: 50%; transform: translateX(-50%);
     filter: drop-shadow(0 6px 40px rgb(13 27 42 / 0.9)); }
-  .credit { position: absolute; right: 90px; bottom: 60px; font-size: 48px; color: #e4e5f2;
+  .credit { position: absolute; right: 90px; bottom: 60px; font-size: 48px; text-align: right; line-height: 1.35; color: #e4e5f2;
     text-shadow: 0 0 24px rgb(13 27 42 / 1), 0 0 60px rgb(13 27 42 / 1), 0 0 100px rgb(13 27 42 / 0.9); }
   .stats { position: absolute; left: 0; right: 0; top: 1130px; display: flex; justify-content: center; gap: 200px;
     text-align: center; color: #e4e5f2; font-size: 80px; line-height: 1.1;
     text-shadow: 0 0 30px rgb(13 27 42 / 1), 0 0 80px rgb(13 27 42 / 0.9); }
   .stats b { display: block; font-size: 300px; line-height: 1.05; letter-spacing: -0.02em; color: #a6ade6; }
+  .robot { height: 0.72em; margin-left: 0.3em; vertical-align: -0.02em; filter: drop-shadow(0 0 40px rgb(13 27 42 / 0.9)); }
+  .sub { position: absolute; left: 0; right: 0; top: 1290px; text-align: center; font-size: 100px; color: #e4e5f2;
+    text-shadow: 0 0 30px rgb(13 27 42 / 1), 0 0 80px rgb(13 27 42 / 0.9); }
+  .link { position: absolute; left: 50%; top: 1860px; transform: translateX(-50%); padding: 44px 96px;
+    border-radius: 999px; background: #8b93d9; color: #0d1b2a; font-size: 92px; line-height: 1; white-space: nowrap;
+    box-shadow: 0 20px 90px rgb(13 27 42 / 0.9), 0 0 120px rgb(139 147 217 / 0.45); }
   .phone { position: absolute; background: #05070c;
     box-shadow: 0 0 0 4px rgb(166 173 230 / 0.4), 0 60px 160px rgb(0 0 0 / 0.6),
       0 0 200px rgb(139 147 217 / 0.3); }
@@ -529,9 +556,11 @@ function creativeHtml(f) {
   ${f.paintingTop ? '<div class="sky"></div><div class="painting"></div>' : '<div class="painting"></div><div class="shade"></div>'}
   ${f.shift ? '<div class="floor"></div>' : ""}
   ${f.wordmark ? `<img class="word" style="top:${f.wordmark.top}px; height:${f.wordmark.height}px" src="${WORDMARK}">` : ""}
-  <h1><span>${titleHtml(f.title)}</span></h1>
+  <h1><span>${titleHtml(f.title)}${f.robot ? ROBOT : ""}</span></h1>
+  ${f.sub ? `<div class="sub">${f.sub}</div>` : ""}
   ${f.stats ? `<div class="stats">${f.stats.map(([n, label]) => `<div><b>${n}</b>${label}</div>`).join("")}</div>` : ""}
   ${phones.join("\n")}
+  ${f.link ? `<div class="link">${f.link}</div>` : ""}
   ${f.credit ? `<div class="credit">${f.credit}</div>` : ""}
 </body></html>`;
 }
