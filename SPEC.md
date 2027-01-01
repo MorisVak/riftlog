@@ -810,6 +810,24 @@ and card art and text (Features 4 and 6) are built.
 
 ### Launch todo
 
+**Next up (noted 2027-01-01, owner: "the rest later")**
+
+- [ ] **Android testers:** the calls are posted on X and Instagram
+      (2027-01-01). Invitations go out only when the owner says so: add the
+      new sign-ups to the Play Console list, then `pnpm testers --apply
+      <count>`. At least 12 have to join before the 14 days start (1 so far).
+- [ ] **iPhone 1.1.0, submit around January 12–15** (it fixes the bug that
+      can lose matches, which is in the live 1.0.x): the owner's TestFlight
+      feedback, a new build (23 lacks the latest fixes), store texts in
+      other languages (below).
+- [ ] **Waitlist deletion by January 10** (below), with the owner's OK.
+- [ ] "What Riftlog costs" list on `/support`: the owner sends the amounts
+      (Apple, servers, emails, domain). The page promises to be open about it.
+- [ ] Bench for the deckbuilder, only an idea so far. The owner decides:
+      one bench per deck? Only cards in the legend's domains?
+- [ ] Before Android is public: retake the sideboard guide store picture;
+      screenshots on an Android phone instead of an iPhone.
+
 **Riftlog 1.0 (build 19) is live in the App Store since 2026-12-27.** 1.0.1
 (build 20, deck codes with `c` runes) was submitted the same day, released
 automatically once approved.
@@ -859,7 +877,9 @@ automatically once approved.
   - [x] Store texts, 8 screenshots, form answers
         (`apps/mobile/store/google-play.md`), `/delete-account` page
   - [x] `/delete-account` and `/support` live (2026-12-30)
-  - [ ] First build, internal test, then the 14-day closed test
+  - [x] First build, internal test; closed test approved by Google
+        (live 2026-12-30)
+  - [ ] The 14-day closed test with at least 12 joined testers
   - [ ] Apply to publish; then Google Play link on riftlog.net
 - [ ] **Before April 2027:** build with the iOS 27 SDK (Xcode 27). From then
       on Apple refuses uploads built with an older one (ITMS-90725 warning on
