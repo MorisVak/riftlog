@@ -481,10 +481,31 @@ head-to-head, and their win rate.
 player surfaces a QR code and the other scans it to join or receive the match,
 so both end up with the game in their history.
 
-**Open design:** the exact mechanism (transfer a finished match vs. both
-co-record live vs. one hosts and the other joins) is undecided. Depends on
-auth and likely Supabase realtime. Treat as exploratory — the data model
-reserves space for it but nothing should be built until v1 is solid.
+**Plan (2027-01-01, not started, nothing built).** One phone keeps score, both
+players get the match.
+
+Decided by the owner:
+
+- **Join by QR code or by a short room code**, whichever suits the players.
+- **Your deck is shared with your opponent unless you opt out.** You pick it
+  on your own phone after joining.
+- **A shared deck is read-only** for the other player. They can save a copy of
+  it and edit that.
+- **A notification when the match (Bo1 or Bo3) is finished** and saved to your
+  history.
+
+Agreed by the owner (2027-01-01):
+
+- The deck shows only once the match is over, not before or between games.
+- It's the version played: no later edits, and never the bench or the sideboard
+  guide.
+- Opting out is a switch per match with its default on Profile, and can be
+  done later from the match too (a copy already saved stays).
+- Each player gets their own copy of the match, from their side, with their own
+  notes. It arrives without confirming; they can delete it.
+- Only the player whose phone isn't keeping score is notified.
+- No live score on the second phone at first. No opponent win rate.
+- Version 1.2.0: needs camera and notification permission, and `/privacy`.
 
 **Designed entry point:** the pre-match setup sheet (Feature 1) includes a
 **Scan QR** button shown with a "SOON" teaser state. The disabled teaser could
@@ -898,8 +919,11 @@ automatically once approved.
       turn the membership into an organization. Afterwards check the legal
       notice, `/privacy`, `/terms` and the trader status.
 - [ ] Stats (Feature 13) as the first big update.
-- [ ] Rating request (Apple's own star window): after a saved win, never
-      during a game, only from 5 saved matches on, at most every four months.
+- [x] Rating request (Apple's own star window), built 2027-01-01 for 1.1.0: after a saved win, never
+      during a game, only from 5 saved matches on. Ask again a month later,
+      then two months after that (owner: every four months is too far apart).
+      Apple shows it at most three times in 365 days, and not to someone who
+      already rated until a year has passed and there's a new version.
 - [ ] **Check every text field: the keyboard must be easy to close** (owner,
       2026-12-27), by scrolling, a tap on empty space or a clear button. Go
       through all of them on iPhone and Android, along with the deckbuilder's

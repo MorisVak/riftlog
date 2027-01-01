@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { addNotificationResponseReceivedListener } from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/components/icon';
@@ -19,6 +20,7 @@ import { SelectionGutter } from '@/components/selectCheck';
 import NavBarShade from '@/components/navBarShade';
 import SwipeBack from '@/components/swipeBack';
 import { useSelection } from '@/hooks/useSelection';
+import { registerPush } from '@/lib/push';
 import {
   deleteFeedback,
   fetchFeedback,
@@ -220,6 +222,16 @@ const FeedbackInbox = () => {
   }, []);
 
   useEffect(load, [load]);
+
+  // The admin's phone gets "New feedback" notifications: ask here, where they
+  // make sense. A tap on one while this screen is open reads the list again.
+  useEffect(() => {
+    registerPush({ ask: true }).catch((e) => {
+      if (__DEV__) console.warn('[push] registering failed:', e);
+    });
+    const tapped = addNotificationResponseReceivedListener(() => load());
+    return () => tapped.remove();
+  }, [load]);
 
   const items = useMemo(
     () => (state.kind === 'ready' ? state.items : []),

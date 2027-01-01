@@ -5,6 +5,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { useAuth } from '@/contexts/authContext';
 import { useMatch } from '@/contexts/matchContext';
 import { useMatchPlans } from '@/hooks/useMatchPlans';
+import { useRatingRequest } from '@/hooks/useRatingRequest';
 import { syncCompletedMatch, flushOutbox } from '@/lib/sync';
 import {
   clearInProgressMatch,
@@ -62,6 +63,7 @@ const MatchSync = () => {
 
   const authed = status === 'authed';
   useMatchPlans(authed);
+  useRatingRequest();
 
   // On sign-in: DISCARD whatever the guest was playing. Not uploaded, not
   // merged, not resumed — the guest sandbox is disposable by design, and
