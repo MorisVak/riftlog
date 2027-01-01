@@ -2,6 +2,7 @@ import { normalizeNote, type CardRef, type Database, type Match } from '@riftlog
 import { supabase } from './supabase';
 import { DEMO, demoMatch } from './demo';
 import { totalPausedMs } from './clock';
+import { deliverRoom } from './matchRoom';
 
 type MatchInsert = Database['public']['Tables']['matches']['Insert'];
 type GameInsert = Database['public']['Tables']['games']['Insert'];
@@ -118,6 +119,10 @@ export async function saveCompletedMatch(match: Match): Promise<void> {
       .upsert(gameRows)
       .abortSignal(timeout.signal);
     if (gamesError) throw gamesError;
+
+    // Match mode: the opponent gets their copy. Part of saving, so a lost
+    // connection keeps the match queued and this is tried again with it.
+    if (match.room) await deliverRoom(match.room, match.id, timeout.signal);
   } finally {
     clearTimeout(timer);
   }

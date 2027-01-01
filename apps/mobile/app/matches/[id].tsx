@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Keyboard, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,12 +20,27 @@ import AndroidKeyboardAvoider from '@/components/androidKeyboardAvoider';
 import NavBarShade from '@/components/navBarShade';
 import SwipeBack from '@/components/swipeBack';
 import { playIntro, useRise } from '@/hooks/useScreenIntro';
+import DeckPicker from '@/components/deck/deckPicker';
+import { InviteSheet } from '@/components/room/inviteView';
+import {
+  AddOpponent,
+  OpponentDeck,
+  OpponentShare,
+  useMatchOpponent,
+} from '@/components/match/opponentDecks';
+import type { Deck } from '@/lib/decks';
+import { addMatchDeck } from '@/lib/matchRoom';
+import { matchHistoryCache } from '@/lib/sessionCache';
 
 type LoadState =
   | { kind: 'loading' }
-  | { kind: 'ready'; vm: MatchDetailVM }
+  | { kind: 'ready'; vm: MatchDetailVM; bestOf: 1 | 3; endedAt: string }
   | { kind: 'missing' }
   | { kind: 'error' };
+
+/** How long after a match it can still be given to the opponent. */
+const GIVE_MS = 24 * 60 * 60 * 1000;
+const isRecent = (endedAt: string) => Date.now() - Date.parse(endedAt) < GIVE_MS;
 
 const RESULT: Record<Result, { bar: string; badge: string; text: string }> = {
   win: { bar: 'bg-win', badge: 'bg-win-tint', text: 'text-win-text' },
@@ -37,10 +52,8 @@ const RESULT: Record<Result, { bar: string; badge: string; text: string }> = {
  * Match detail (from "View details" on a History row): the result, a per-game
  * breakdown with each game's score graph, and the deck you played.
  *
- * v1 shows YOUR side only. When match mode lands (SPEC Feature 8) this screen
- * gains the opponent: their deck (a "Decklist" card like yours), their linked
- * Riftlog profile, your head-to-head record, and their win rate. None of that
- * exists in the data yet, so nothing is shown for it — not even a teaser.
+ * Played in match mode, it also has the opponent's deck (if they share it) and
+ * the switch for yours. A match only you have can be given to them for a day.
  */
 const MatchDetail = () => {
   const insets = useSafeAreaInsets();
@@ -63,7 +76,14 @@ const MatchDetail = () => {
       .then((m) => {
         if (!active) return;
         setState(
-          m ? { kind: 'ready', vm: toMatchDetailVM(m) } : { kind: 'missing' },
+          m
+            ? {
+                kind: 'ready',
+                vm: toMatchDetailVM(m),
+                bestOf: m.best_of === 3 ? 3 : 1,
+                endedAt: m.ended_at,
+              }
+            : { kind: 'missing' },
         );
         if (m) playIntro([resultIntro, gamesIntro, deckIntro]);
       })
@@ -82,14 +102,14 @@ const MatchDetail = () => {
   const saveMatchNote = async (text: string) => {
     if (state.kind !== 'ready') return;
     const notes = await updateMatchNote(state.vm.id, text);
-    setState((cur) => (cur.kind === 'ready' ? { kind: 'ready', vm: { ...cur.vm, notes } } : cur));
+    setState((cur) => (cur.kind === 'ready' ? { ...cur, vm: { ...cur.vm, notes } } : cur));
   };
   const saveGameNote = async (gameId: string, text: string) => {
     const notes = await updateGameNote(gameId, text);
     setState((cur) =>
       cur.kind === 'ready'
         ? {
-            kind: 'ready',
+            ...cur,
             vm: {
               ...cur.vm,
               detailGames: cur.vm.detailGames.map((g) => (g.id === gameId ? { ...g, notes } : g)),
@@ -97,6 +117,21 @@ const MatchDetail = () => {
           }
         : cur,
     );
+  };
+
+  // Match mode: whoever has the other copy of this match.
+  const { opponent, setOpponent, reload: reloadOpponent } = useMatchOpponent(id);
+  const [inviting, setInviting] = useState(false);
+  const addDeck = async (deck: Deck | null) => {
+    if (!deck) return;
+    try {
+      await addMatchDeck(id, deck.versionId);
+      load();
+      reloadOpponent();
+      void matchHistoryCache.refresh();
+    } catch {
+      Alert.alert('Could not save', 'Please check your connection and try again.');
+    }
   };
 
   const back = () => {
@@ -170,15 +205,28 @@ const MatchDetail = () => {
 
               <Animated.View style={deckStyle}>
                 <Text className="mb-2 mt-6 font-display text-base text-ink-secondary">
-                  Deck
+                  Your deck
                 </Text>
                 <DeckCard
                   vm={state.vm}
                   onOpen={(deck) => router.push(deckHref(deck))}
+                  onAdd={(deck) => void addDeck(deck)}
                 />
-                {/* Match mode (SPEC Feature 8): the opponent's deck card goes here,
-                    then an "Opponent" section — linked profile, head-to-head,
-                    their win rate. */}
+                {opponent && state.vm.deck && (
+                  <View className="mt-2.5">
+                    <OpponentShare matchId={id} opponent={opponent} onChange={setOpponent} />
+                  </View>
+                )}
+                {opponent && (
+                  <OpponentDeck
+                    matchId={id}
+                    opponent={opponent}
+                    legend={state.vm.opponentLegend}
+                  />
+                )}
+                {opponent === null && isRecent(state.endedAt) && (
+                  <AddOpponent onPress={() => setInviting(true)} />
+                )}
 
                 <Text className="mb-2 mt-6 font-display text-base text-ink-secondary">
                   Notes
@@ -235,6 +283,19 @@ const MatchDetail = () => {
         </View>
       )}
 
+      {state.kind === 'ready' && inviting && (
+        <InviteSheet
+          matchId={id}
+          bestOf={state.bestOf}
+          legend={state.vm.yourLegend}
+          onClose={() => setInviting(false)}
+          onDelivered={() => {
+            load();
+            reloadOpponent();
+            void matchHistoryCache.refresh();
+          }}
+        />
+      )}
       {state.kind === 'ready' && (
         <ShareSheet
           visible={sharing}
@@ -298,22 +359,46 @@ const ResultCard = ({ vm }: { vm: MatchDetailVM }) => {
 
 /**
  * The deck you played, linking to its list AS PLAYED (the pinned version) —
- * or a note that none was chosen. Says so when the deck was edited since.
+ * or the way to add one (any of yours; the match then takes its legend). Says so when the deck was edited since.
  */
 const DeckCard = ({
   vm,
   onOpen,
+  onAdd,
 }: {
   vm: MatchDetailVM;
   onOpen: (deck: HistoryDeckVM) => void;
+  onAdd: (deck: Deck | null) => void;
 }) => {
   if (!vm.deck) {
     return (
-      <View className="rounded-2xl border border-dashed border-border px-4 py-4">
-        <Text className="text-[14px] text-ink-secondary">
-          No deck was chosen for this match.
-        </Text>
-      </View>
+      <DeckPicker
+        value={null}
+        onChange={onAdd}
+        noneLabel={null}
+        title="Add your deck"
+        renderTrigger={(open) => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add your deck"
+            onPress={open}
+            className="relative min-h-[64px] flex-row items-center gap-3 overflow-hidden rounded-2xl border border-border bg-surface px-4 py-3 active:opacity-80"
+          >
+            {vm.yourLegend && <CardBackdrop card={vm.yourLegend} />}
+            <View className="flex-1">
+              <Text className="font-display-bold text-[17px] text-ink-primary">Add your deck</Text>
+              {vm.yourLegend && (
+                <Text className="text-[13px] text-ink-secondary" numberOfLines={1}>
+                  {vm.yourLegend.name}
+                </Text>
+              )}
+            </View>
+            <View className="h-8 w-8 items-center justify-center rounded-full bg-background/70">
+              <Icon name="plus" size={16} className="text-ink-primary" />
+            </View>
+          </Pressable>
+        )}
+      />
     );
   }
   const deck = vm.deck;

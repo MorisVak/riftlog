@@ -7,6 +7,7 @@ import { useMatch } from '@/contexts/matchContext';
 import { useMatchPlans } from '@/hooks/useMatchPlans';
 import { useRatingRequest } from '@/hooks/useRatingRequest';
 import { syncCompletedMatch, flushOutbox } from '@/lib/sync';
+import { leaveRoom, startRoom } from '@/lib/matchRoom';
 import {
   clearInProgressMatch,
   loadInProgressMatch,
@@ -147,6 +148,21 @@ const MatchSync = () => {
       await clearInProgressMatch();
     });
   }, [match, authed]);
+
+  // Match mode: tell the other phone the match has begun, or that it was given
+  // up. Neither may hold up the board: a match whose start never arrived is
+  // still delivered when it's saved.
+  const running = useRef<Match | null>(null);
+  useEffect(() => {
+    const before = running.current;
+    running.current = match;
+    if (match?.room && match.endedAt === null && before?.id !== match.id) {
+      void startRoom(match.room, match);
+    }
+    if (!match && before?.room && before.endedAt === null) {
+      leaveRoom(before.room.id).catch(() => {});
+    }
+  }, [match]);
 
   // Drain the outbox whenever connectivity returns or the app is foregrounded.
   useEffect(() => {

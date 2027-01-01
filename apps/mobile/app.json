@@ -56,6 +56,14 @@
       "expo-secure-store",
       "expo-apple-authentication",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Riftlog uses the camera to scan your opponent's code.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-screen-orientation",
         {
           "initialOrientation": "PORTRAIT_UP"

@@ -59,8 +59,8 @@ const DeckPicker = ({
 }: {
   value: Deck | null;
   onChange: (deck: Deck | null) => void;
-  /** The "nothing chosen" option, e.g. "No default deck". */
-  noneLabel?: string;
+  /** The "nothing chosen" option, e.g. "No default deck"; null leaves it out. */
+  noneLabel?: string | null;
   /** The sheet's title. */
   title?: string;
   defaultDeckId?: string | null;
@@ -311,7 +311,9 @@ const DeckPicker = ({
               gap: 10,
             }}
           >
-            <NoneRow label={noneLabel} selected={value === null} onPress={() => choose(null)} />
+            {noneLabel !== null && (
+              <NoneRow label={noneLabel} selected={value === null} onPress={() => choose(null)} />
+            )}
             {state.kind === 'loading' ? (
               <Text className="px-1 py-4 text-sm text-ink-tertiary">Loading your decks…</Text>
             ) : state.kind === 'error' ? (

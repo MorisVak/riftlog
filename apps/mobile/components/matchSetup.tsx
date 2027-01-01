@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -16,6 +17,7 @@ import {
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
+  FadeIn,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -41,6 +43,11 @@ import Icon from './icon';
 import PressOverlay from './pressOverlay';
 import { CTA_GLOW } from './ctaGlow';
 import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
+import { useMatchRoom } from '@/hooks/useMatchRoom';
+import { createRoom, leaveRoom, setRoomLegend } from '@/lib/matchRoom';
+import InviteView from './room/inviteView';
+import PulseText from './room/pulseText';
+import ShareRow from './room/shareSwitch';
 
 type MatchSetupProps = {
   onClose: () => void;
@@ -77,6 +84,7 @@ const Portrait = ({
   side,
   legend,
   caption,
+  emptyIcon = 'plus-circle',
   emptyLabel,
   emptyHint,
   onPress,
@@ -85,13 +93,16 @@ const Portrait = ({
   legend: CardRef | null;
   /** A small line under the legend's name, e.g. "From Rivon". */
   caption?: string;
+  emptyIcon?: 'plus-circle' | 'user-check';
   emptyLabel: string;
-  emptyHint: string;
+  emptyHint: React.ReactNode;
   onPress: () => void;
 }) => {
   const name = legend ? splitCardName(legend.name) : null;
   return (
     <Pressable
+      // Android keeps the dashed border otherwise.
+      key={legend ? 'legend' : 'empty'}
       accessibilityRole="button"
       accessibilityLabel={`${side}: ${legend ? legend.name : emptyLabel}`}
       onPress={() => {
@@ -140,11 +151,15 @@ const Portrait = ({
             </View>
           ) : (
             <View className="absolute inset-0 items-center justify-center gap-1.5 px-3">
-              <Icon name="plus-circle" size={24} className="text-ink-secondary" />
+              <Icon name={emptyIcon} size={24} className="text-ink-secondary" />
               <Text className="text-center font-display text-[14px] text-ink-primary">
                 {emptyLabel}
               </Text>
-              <Text className="text-center text-[11px] text-ink-tertiary">{emptyHint}</Text>
+              {typeof emptyHint === 'string' ? (
+                <Text className="text-center text-[11px] text-ink-tertiary">{emptyHint}</Text>
+              ) : (
+                emptyHint
+              )}
             </View>
           )}
           <PressOverlay pressed={pressed} />
@@ -291,6 +306,57 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
   // chosen deck's legend wins.
   const [yourLegend, setYourLegend] = useState<CardRef | null>(null);
   const [sheet, setSheet] = useState<'you' | 'them' | null>(null);
+  // Match mode: the room your opponent joins with their own phone. Once they're
+  // in, their name and legend come from them, not from this sheet.
+  const { room, setRoom } = useMatchRoom();
+  const [inviting, setInviting] = useState(false);
+  const [inviteFailed, setInviteFailed] = useState(false);
+  const [share, setShare] = useState(profile?.shareDecks ?? false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const guest = room?.guestName ?? null;
+  const makeRoom = async () => {
+    setInviteFailed(false);
+    try {
+      const made = await createRoom({ bestOf, legend: shownYourLegend });
+      if (mounted.current) setRoom(made);
+      else leaveRoom(made.id).catch(() => {});
+    } catch {
+      if (mounted.current) setInviteFailed(true);
+    }
+  };
+  const closeRoom = () => {
+    if (room) leaveRoom(room.id).catch(() => {});
+    setRoom(null);
+  };
+  const invite = () => {
+    setInviting(true);
+    if (!room?.code) void makeRoom();
+  };
+  const pressOpponent = () => {
+    Keyboard.dismiss();
+    if (guest) {
+      Alert.alert(`Remove ${guest}?`, 'You can invite someone else then.', [
+        { text: 'Keep', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: closeRoom },
+      ]);
+    } else if (signedIn) {
+      invite();
+    } else if (legendsAvailable) {
+      setSheet('them');
+    }
+  };
+  // They're in: back to the matchup, where their seat fills.
+  useEffect(() => {
+    if (!guest) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setInviting(false);
+  }, [guest]);
   // Custom opens the wheels at the very bottom; on a short screen, where the
   // sheet is already at its tallest, scroll them into view once they're open.
   const scroll = useRef<ScrollViewInstance>(null);
@@ -308,13 +374,25 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
   const shownYourLegend = deckChosen ? (deck?.list.legend ?? null) : yourLegend;
   // Required — unless there's no catalog to pick from (first launch offline).
   const legendsAvailable = useLegends().length > 0;
-  const needsLegend = legendsAvailable && opponentLegend === null;
+  const theirLegend = guest ? (room?.guestLegend ?? null) : opponentLegend;
+  const waiting = guest !== null && !room?.guestReady;
+  const needsLegend = guest === null && legendsAvailable && opponentLegend === null;
+  // The other phone shows your legend: keep it right when you change it.
+  const roomId = room?.id;
+  const yours = shownYourLegend?.name;
+  const sentLegend = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!roomId || sentLegend.current === `${roomId}${yours}`) return;
+    sentLegend.current = `${roomId}${yours}`;
+    setRoomLegend(roomId, shownYourLegend).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomId, yours]);
 
   // The configured clock, in seconds. null when the match isn't timed.
   const timeLimitSeconds =
     clock === 'off' ? null : clock === 'custom' ? custom.minutes * 60 + custom.seconds : clock * 60;
   const timeSet = timeLimitSeconds === null || timeLimitSeconds > 0;
-  const startable = timeSet && !needsLegend;
+  const startable = timeSet && !needsLegend && !waiting;
 
   // The sheet slides up on mount and down to close; the backdrop fades with
   // it (its opacity is derived from the same value). Dragging the handle
@@ -331,6 +409,11 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
     });
   }, [translateY]);
   const close = () => {
+    if (inviting) {
+      setInviting(false);
+      return;
+    }
+    closeRoom();
     translateY.value = withTiming(travel, { duration: EXIT_MS }, () => runOnJS(onClose)());
   };
   const sheetStyle = useAnimatedStyle(() => ({
@@ -349,7 +432,7 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
     })
     .onEnd((e) => {
       if (translateY.value > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY) {
-        translateY.value = withTiming(travel, { duration: EXIT_MS }, () => runOnJS(onClose)());
+        runOnJS(close)();
       } else {
         translateY.value = withSpring(0, { damping: 20, stiffness: 220 });
       }
@@ -364,14 +447,17 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const config: MatchConfig = {
       bestOf,
-      playerNames: [p1Name, p2Name],
+      playerNames: [p1Name, guest ?? p2Name],
       timeLimitSeconds,
       deck: deckChosen && deck ? toDeckSnapshot(deck) : null,
-      opponentLegend,
+      opponentLegend: theirLegend,
       yourLegend: deckChosen ? null : yourLegend,
       // Profile → Scoring. Guests (no profile) get the classic board.
       scoringMode: profile?.scoringMode ?? 'simple',
+      ...(room && guest ? { room: { id: room.id, share: deckChosen && share } } : {}),
     };
+    // Nobody joined: the code is of no use any more.
+    if (room && !guest) leaveRoom(room.id).catch(() => {});
     startMatch(config);
     // The board replaces Home at once, so no slide-out to wait for.
     onClose();
@@ -396,6 +482,7 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
         <KeyboardAvoidingView
           behavior="padding"
           pointerEvents="box-none"
+          importantForAccessibility={inviting ? 'no-hide-descendants' : 'auto'}
           className="flex-1 justify-end"
         >
           {/* Outer: the slide and the drag. Inner: the sheet itself, as tall
@@ -467,20 +554,47 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
                     <View className="flex-1 gap-2">
                       <Portrait
                         side="Opponent"
-                        legend={opponentLegend}
-                        emptyLabel="Their legend"
-                        emptyHint={legendsAvailable ? 'Tap to choose' : 'Card list not loaded'}
-                        onPress={() => legendsAvailable && setSheet('them')}
+                        legend={theirLegend}
+                        caption={guest ? `From ${guest}` : undefined}
+                        emptyIcon={guest ? 'user-check' : undefined}
+                        emptyLabel={
+                          guest ? `${guest} is here` : signedIn ? 'Invite them' : 'Their legend'
+                        }
+                        emptyHint={
+                          guest ? (
+                            <PulseText small>Choosing a deck</PulseText>
+                          ) : signedIn ? (
+                            'or choose their legend'
+                          ) : legendsAvailable ? (
+                            'Tap to choose'
+                          ) : (
+                            'Card list not loaded'
+                          )
+                        }
+                        onPress={pressOpponent}
                       />
-                      <TextInput
-                        ref={opponentNameRef}
-                        value={p2Name}
-                        onChangeText={setP2Name}
-                        placeholder="Opponent name"
-                        returnKeyType="done"
-                        accessibilityLabel="Opponent name"
-                        className={nameInput}
-                      />
+                      {guest ? (
+                        <View className="h-11 flex-row items-center gap-2 rounded-xl border border-border bg-elevated px-3">
+                          <Text className="flex-1 text-[15px] text-ink-primary" numberOfLines={1}>
+                            {guest}
+                          </Text>
+                          {waiting ? (
+                            <Text className="text-[12px] text-ink-secondary">Joined</Text>
+                          ) : (
+                            <Text className="text-[12px] text-win-text">✓ Ready</Text>
+                          )}
+                        </View>
+                      ) : (
+                        <TextInput
+                          ref={opponentNameRef}
+                          value={p2Name}
+                          onChangeText={setP2Name}
+                          placeholder="Opponent name"
+                          returnKeyType="done"
+                          accessibilityLabel="Opponent name"
+                          className={nameInput}
+                        />
+                      )}
                     </View>
                     <View
                       pointerEvents="none"
@@ -522,6 +636,16 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
                         defaultDeckId={profile?.defaultDeckId ?? null}
                         preselect
                       />
+                      {guest && deckChosen && (
+                        <View className="mt-2">
+                          <ShareRow
+                            label={`Show my deck to ${guest}`}
+                            hint="After the match"
+                            value={share}
+                            onChange={setShare}
+                          />
+                        </View>
+                      )}
                       {bannedInDeck.length > 0 && (
                         <View
                           className="mt-2 flex-row items-start gap-2 px-1"
@@ -529,7 +653,11 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
                           accessibilityLiveRegion="polite"
                           accessibilityLabel={`Warning: this deck isn't legal. ${listNames(bannedInDeck)} ${bannedInDeck.length === 1 ? 'is' : 'are'} banned.`}
                         >
-                          <Icon name="alert-triangle" size={13} className="mt-0.5 text-banned-text" />
+                          <Icon
+                            name="alert-triangle"
+                            size={13}
+                            className="mt-0.5 text-banned-text"
+                          />
                           <Text className="flex-1 text-[13px] leading-[18px] text-banned-text">
                             This deck isn&apos;t legal: {listNames(bannedInDeck)}{' '}
                             {bannedInDeck.length === 1 ? 'is' : 'are'} banned.
@@ -554,9 +682,7 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
                   {/* One clock covers the whole match — for a Bo3 the length of the
                   round — and keeps running between games and into overtime. */}
                   <View className="mt-6">
-                    <Label >
-                      Clock
-                    </Label>
+                    <Label>Clock</Label>
                     <Segmented<Clock>
                       options={[
                         { value: 'off', label: 'Off' },
@@ -614,13 +740,48 @@ const MatchSetup = ({ onClose }: MatchSetupProps) => {
                       ? 'Start match'
                       : !timeSet
                         ? 'Set a time first'
-                        : 'Choose their legend first'}
+                        : waiting
+                          ? `${guest} is choosing a deck`
+                          : signedIn
+                            ? 'Invite your opponent first'
+                            : 'Choose their legend first'}
                   </Text>
                 </TouchableOpacity>
               </View>
             </Animated.View>
           </Animated.View>
         </KeyboardAvoidingView>
+
+        {inviting && (
+          <Animated.View
+            entering={FadeIn.duration(180)}
+            style={{ paddingTop: insets.top, paddingBottom: insets.bottom + 12 }}
+            accessibilityViewIsModal
+            className="absolute inset-0 bg-background"
+          >
+            <InviteView
+              room={room}
+              failed={inviteFailed}
+              onRetry={() => void makeRoom()}
+              onClose={() => setInviting(false)}
+            >
+              {legendsAvailable && (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setInviting(false);
+                    setSheet('them');
+                  }}
+                  className="h-14 items-center justify-center rounded-full border border-border bg-surface"
+                >
+                  <Text className="font-display-bold text-base text-ink-primary">
+                    {"They don't have Riftlog"}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </InviteView>
+          </Animated.View>
+        )}
 
         <LegendSheet
           visible={sheet === 'them'}

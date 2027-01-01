@@ -150,6 +150,16 @@ export type Match = {
    */
   sideboard?: { plans: SideboardPlan[]; pickedId?: string };
 
+  /**
+   * Match mode: the room that links this match with the opponent's account.
+   * The server gives them their own copy once it's saved. Not stored with it.
+   */
+  room?: {
+    id: string;
+    /** Your opponent may see your deck afterwards. */
+    share: boolean;
+  };
+
   notes?: string;
   tags?: string[];
 };

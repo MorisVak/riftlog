@@ -309,6 +309,10 @@ after the `#` so it never reaches logs or visit counts. Details in
 with a hidden `company` honeypot. It's the Legal Notice's second contact
 channel, so it must keep working. Schema in `../../supabase/CLAUDE.md`.
 
+**`/join#<code>`** (`JoinMatch`, not in search or the menu) is where a match's QR
+code leads when scanned with the phone's own camera: the code, "Open Riftlog"
+and the App Store. The code stays after the `#`, out of logs and visit counts.
+
 ## Legal pages
 
 `/privacy`, `/terms`, `/legal-notice` share `LegalPage` (a "Legal" label,

@@ -472,17 +472,17 @@ supports it) and per-deck stats (strictly the owner's own matches).
 
 ## Feature 8 — Match mode (QR co-recording)
 
-**Status:** deferred to v2. Forward-compatible fields exist
-(`Match.hostUserId`, `Match.guestUserIds`). When it lands, the match detail
-(Feature 2) adds an opponent section: their deck, linked profile,
-head-to-head, and their win rate.
+**Status:** built 2027-01-01 on branch `match-mode`, for 1.2.0; not merged,
+its migration isn't live. Tested with two players on the Android emulator
+against a stand-in server. Open: two real phones (camera, notification), an
+iPhone build, Firebase for notifications on Android, `/privacy` and the stores'
+privacy answers. How it works: `supabase/CLAUDE.md`, "Match rooms".
 
 **What it is.** When both players have the app and want a shared record, one
 player surfaces a QR code and the other scans it to join or receive the match,
 so both end up with the game in their history.
 
-**Design approved by the owner (2027-01-01), being built on branch
-`match-mode`.** One phone keeps score, both
+**Design approved by the owner (2027-01-01).** One phone keeps score, both
 players get the match.
 
 Decided by the owner:
@@ -514,10 +514,13 @@ Agreed by the owner (2027-01-01):
 - No live score on the second phone at first. No opponent win rate.
 - Version 1.2.0: needs camera and notification permission, and `/privacy`.
 
-**Designed entry point:** the pre-match setup sheet (Feature 1) includes a
-**Scan QR** button shown with a "SOON" teaser state. The disabled teaser could
-ship in v1 to surface the upcoming feature, even though the functionality is
-v2 (see open questions).
+Added while building:
+
+- **Joining after the match** works too: "Give your opponent this match" on the
+  match-complete screen and, for 24 hours, on the match detail.
+- **A rematch reaches both** without scanning again, with the same decks.
+- **A code scanned with the phone's own camera** opens riftlog.net/join, which
+  leads into the app.
 
 ---
 
@@ -817,7 +820,7 @@ Mark an item here when it does, then add it to the build order below.
 
 | # | Item | Phase on site | Spec | Depends on | Todo? |
 | - | ---- | ------------- | ---- | ---------- | ----- |
-| 1 | Match mode (QR) | Up next | Feature 8 | Accounts | Not yet |
+| 1 | Match mode (QR) | Up next | Feature 8 | Accounts | Built, in testing |
 | 2 | Sideboard guide | Built, in testing | Feature 12 | Decks | Not yet |
 | 3 | Stats | Planned | Feature 13 | Quick log helps | Not yet |
 | 4 | Tags | Planned | Feature 16 | Match history (built) | Not yet |
@@ -853,7 +856,9 @@ and card art and text (Features 4 and 6) are built.
       (Apple, servers, emails, domain). The page promises to be open about it.
 - [x] Bench for the deckbuilder: built 2027-01-01, for 1.1.0, only visible in
       the editor. Its migration is live. Still to check on Android.
-- [ ] After the bench: match mode (owner, 2027-01-01).
+- [ ] Match mode (1.2.0): built 2027-01-01 on `match-mode`. Left: the owner's
+      OK for the migration and `/privacy`, two real phones, Firebase, the stores'
+      privacy answers.
 - [ ] Before Android is public: retake the sideboard guide store picture;
       screenshots on an Android phone instead of an iPhone.
 
@@ -1066,7 +1071,6 @@ matching the incremental philosophy in `CLAUDE.md`.
   screen, the overview, and history rows. Still open: whether an untimed Bo1
   should offer Draw at all, and whether a match draw needs its own overview
   treatment rather than reusing the win/loss layout.
-- **Match mode mechanism** — transfer vs. co-record vs. host/join (Feature 8).
 - **Deck ownership vs. snapshots** — confirm the relationship between a
   player's editable owned decks and the immutable per-match snapshots in the
   profile UI.

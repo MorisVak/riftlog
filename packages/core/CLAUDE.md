@@ -144,9 +144,10 @@ Several types include fields with no current consumer:
 
 - `Player.userId` — Supabase user ID once auth lands
 - `Player.deck` — DeckSnapshot for the deck p1 chose in setup; only its
-  `versionId` is persisted (`matches.deck_version_id`). Unused for p2 until
-  match mode
-- `Match.hostUserId` / `guestUserIds` — for v2 QR co-recording
+  `versionId` is persisted (`matches.deck_version_id`). Never set for p2: a
+  shared deck is read through `match_opponent`
+- `Match.hostUserId` / `guestUserIds` — unused; match mode links two matches
+  on the server instead (`Match.room`, `src/matches/room.ts`)
 - `Match.tags` — for match history features (`Match.notes` is in use: the
   round note, with `Game.notes` per game — see `src/matches/notes.ts`)
 

@@ -615,6 +615,101 @@ export type Database = {
           },
         ]
       }
+      match_room_attempts: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      match_rooms: {
+        Row: {
+          best_of: number
+          code: string | null
+          code_expires_at: string
+          created_at: string
+          delivered_at: string | null
+          guest_deck_version_id: string | null
+          guest_id: string | null
+          guest_legend: Json | null
+          guest_match_id: string | null
+          guest_ready: boolean
+          guest_share: boolean
+          host_id: string
+          host_legend: Json | null
+          host_match_id: string | null
+          host_share: boolean
+          id: string
+          rematch_of: string | null
+          started_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          best_of?: number
+          code?: string | null
+          code_expires_at?: string
+          created_at?: string
+          delivered_at?: string | null
+          guest_deck_version_id?: string | null
+          guest_id?: string | null
+          guest_legend?: Json | null
+          guest_match_id?: string | null
+          guest_ready?: boolean
+          guest_share?: boolean
+          host_id: string
+          host_legend?: Json | null
+          host_match_id?: string | null
+          host_share?: boolean
+          id?: string
+          rematch_of?: string | null
+          started_at?: string | null
+        }
+        Update: {
+          best_of?: number
+          code?: string | null
+          code_expires_at?: string
+          created_at?: string
+          delivered_at?: string | null
+          guest_deck_version_id?: string | null
+          guest_id?: string | null
+          guest_legend?: Json | null
+          guest_match_id?: string | null
+          guest_ready?: boolean
+          guest_share?: boolean
+          host_id?: string
+          host_legend?: Json | null
+          host_match_id?: string | null
+          host_share?: boolean
+          id?: string
+          rematch_of?: string | null
+          started_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_rooms_guest_id_guest_deck_version_id_fkey"
+            columns: ["guest_id", "guest_deck_version_id"]
+            isOneToOne: false
+            referencedRelation: "deck_versions"
+            referencedColumns: ["owner_id", "id"]
+          },
+          {
+            foreignKeyName: "match_rooms_rematch_of_fkey"
+            columns: ["rematch_of"]
+            isOneToOne: false
+            referencedRelation: "match_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       matches: {
         Row: {
           best_of: number
@@ -684,6 +779,7 @@ export type Database = {
           legend_art: NonNullable<Json>
           onboarded_at: string | null
           scoring_mode: string
+          share_decks: boolean
           updated_at: string
           username: string
           username_changed_at: string | null
@@ -697,6 +793,7 @@ export type Database = {
           legend_art?: NonNullable<Json>
           onboarded_at?: string | null
           scoring_mode?: string
+          share_decks?: boolean
           updated_at?: string
           username: string
           username_changed_at?: string | null
@@ -709,6 +806,7 @@ export type Database = {
           legend_art?: NonNullable<Json>
           onboarded_at?: string | null
           scoring_mode?: string
+          share_decks?: boolean
           updated_at?: string
           username?: string
           username_changed_at?: string | null
@@ -892,6 +990,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_match_deck: {
+        Args: { p_deck_version_id: string; p_match_id: string }
+        Returns: boolean
+      }
       android_tester_count: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -909,6 +1011,7 @@ export type Database = {
         Args: { p_display_name: string; p_username: string }
         Returns: string
       }
+      copy_match_to_guest: { Args: { p_room: string }; Returns: boolean }
       create_deck: {
         Args: {
           p_import_source: string
@@ -917,6 +1020,10 @@ export type Database = {
           p_source_code: string
         }
         Returns: string
+      }
+      create_match_room: {
+        Args: { p_best_of: number; p_legend?: Json; p_match_id?: string }
+        Returns: Json
       }
       delete_deck: { Args: { p_deck_id: string }; Returns: undefined }
       delete_deck_version: {
@@ -928,6 +1035,10 @@ export type Database = {
       delete_my_account: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      deliver_match_room: {
+        Args: { p_match_id: string; p_room: string; p_share: boolean }
+        Returns: boolean
       }
       feedback_unread_count: {
         Args: Record<PropertyKey, never>
@@ -946,10 +1057,12 @@ export type Database = {
         Args: { p_email: string; p_privacy_version: string }
         Returns: string
       }
+      join_match_room: { Args: { p_code: string }; Returns: Json }
       join_waitlist: {
         Args: { p_email: string; p_privacy_version: string }
         Returns: string
       }
+      leave_match_room: { Args: { p_room: string }; Returns: undefined }
       list_feedback: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -960,10 +1073,34 @@ export type Database = {
           read_at: string
         }[]
       }
+      match_opponent: { Args: { p_match_id: string }; Returns: Json }
+      match_room: { Args: { p_room: string }; Returns: Json }
+      new_room_code: { Args: Record<PropertyKey, never>; Returns: string }
+      other_side: { Args: { p_id: string }; Returns: string }
+      ready_match_room: {
+        Args: {
+          p_deck_version_id?: string
+          p_legend?: Json
+          p_room: string
+          p_share?: boolean
+        }
+        Returns: boolean
+      }
       register_push_device: { Args: { p_token: string }; Returns: boolean }
       remove_push_device: { Args: { p_token: string }; Returns: undefined }
       request_android_email: { Args: { p_token: string }; Returns: string }
       require_account: { Args: Record<PropertyKey, never>; Returns: string }
+      room_json: {
+        Args: {
+          p_uid: string
+          r: Omit<
+            Database["public"]["Tables"]["match_rooms"]["Row"],
+            Database["public"]["Tables"]["match_rooms"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      room_legend: { Args: { p_legend: Json }; Returns: Json }
       seed_display_name: {
         Args: { p_email: string; p_meta: Json }
         Returns: string
@@ -972,9 +1109,27 @@ export type Database = {
         Args: { p_ids: string[]; p_read: boolean }
         Returns: number
       }
+      set_room_legend: {
+        Args: { p_legend?: Json; p_room: string }
+        Returns: undefined
+      }
       set_username: {
         Args: { p_uid: string; p_username: string }
         Returns: string
+      }
+      share_match_deck: {
+        Args: { p_match_id: string; p_share: boolean }
+        Returns: boolean
+      }
+      start_match_room: {
+        Args: {
+          p_best_of: number
+          p_legend?: Json
+          p_match_id: string
+          p_room: string
+          p_share?: boolean
+        }
+        Returns: boolean
       }
       submit_contact: {
         Args: { p_email: string; p_message: string; p_name: string }
@@ -984,6 +1139,7 @@ export type Database = {
         Args: { p_body: string; p_headline: string }
         Returns: string
       }
+      unready_match_room: { Args: { p_room: string }; Returns: boolean }
       update_deck_list: {
         Args: { p_deck_id: string; p_list: Json }
         Returns: string

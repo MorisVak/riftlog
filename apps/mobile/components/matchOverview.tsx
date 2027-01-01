@@ -11,6 +11,8 @@ import VersusBanner from './match/versusBanner';
 import ShareSheet from './share/shareSheet';
 import Icon from './icon';
 import GameCard from './match/gameCard';
+import { InviteSheet } from './room/inviteView';
+import { AddOpponent, OpponentDeck, OpponentShare, useMatchOpponent } from './match/opponentDecks';
 import InlineNote from './match/inlineNote';
 import { riseIn } from './transitions';
 import React, { useState } from 'react';
@@ -44,6 +46,12 @@ const MatchOverview = () => {
   const [sharing, setSharing] = useState(false);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const authed = status === 'authed';
+  const { opponent: linked, setOpponent: setLinked, reload } = useMatchOpponent(match?.id ?? '', {
+    enabled: authed && match !== null,
+    wait: match?.room !== undefined,
+  });
+  const [inviting, setInviting] = useState(false);
   // Android's back button works like Done: ends note editing first, then
   // leaves (instead of closing the app from the Home tab).
   useAndroidBack(() => {
@@ -138,6 +146,42 @@ const MatchOverview = () => {
                 </View>
               </Animated.View>
 
+              {/* Match mode: both have it, or the way to give it to them. */}
+              {authed && (
+                <Animated.View entering={riseIn(1)}>
+                  {linked ? (
+                    <>
+                      <View className="mt-5 flex-row items-center gap-2">
+                        <Icon name="check" size={15} className="text-win-text" />
+                        <Text className="text-[14px] text-win-text">
+                          Saved for you and {linked.name ?? 'your opponent'}
+                        </Text>
+                      </View>
+                      <OpponentDeck
+                        matchId={match.id}
+                        opponent={linked}
+                        legend={p2?.legend ?? null}
+                      />
+                      {p1?.deck && (
+                        <View className="mt-2.5">
+                          <OpponentShare
+                            matchId={match.id}
+                            opponent={linked}
+                            onChange={setLinked}
+                          />
+                        </View>
+                      )}
+                    </>
+                  ) : match.room ? (
+                    <Text className="mt-5 text-[14px] text-ink-secondary">
+                      {p2?.name ?? 'Your opponent'} gets this match too.
+                    </Text>
+                  ) : (
+                    <AddOpponent onPress={() => setInviting(true)} />
+                  )}
+                </Animated.View>
+              )}
+
               {/* Notes while it's fresh — each game (the last one has had no
                   between-games screen) and the round. A Bo1 gets the round
                   note only: its one game IS the round. Signed-in only. */}
@@ -221,6 +265,15 @@ const MatchOverview = () => {
         </Pressable>
       </View>
 
+      {inviting && (
+        <InviteSheet
+          matchId={match.id}
+          bestOf={match.bestOf}
+          legend={p1?.legend ?? null}
+          onClose={() => setInviting(false)}
+          onDelivered={reload}
+        />
+      )}
       <ShareSheet
         visible={sharing}
         onClose={() => setSharing(false)}

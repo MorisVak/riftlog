@@ -117,6 +117,9 @@ const RootStack = () => {
           <Stack.Screen name="decks/guide" options={{ headerShown: false }} />
           <Stack.Screen name="decks/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="matches/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="matches/deck" options={{ headerShown: false }} />
+          {/* No swipe back: leaving gives up your seat, so it asks. */}
+          <Stack.Screen name="join" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="feedback" options={{ headerShown: false }} />
           <Stack.Screen name="legend-art" options={{ headerShown: false }} />
         </Stack.Protected>

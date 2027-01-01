@@ -21,7 +21,7 @@ export async function fetchMyProfile(): Promise<Profile | null> {
   const { data, error } = await supabase
     .from('profiles')
     .select(
-      'id, username, display_name, onboarded_at, username_changed_at, default_deck_id, legend_art, scoring_mode, created_at, updated_at',
+      'id, username, display_name, onboarded_at, username_changed_at, default_deck_id, legend_art, scoring_mode, share_decks, created_at, updated_at',
     )
     .maybeSingle();
 
@@ -38,6 +38,7 @@ export async function fetchMyProfile(): Promise<Profile | null> {
     defaultDeckId: DEMO ? await demoDefaultDeckId() : data.default_deck_id,
     legendArt: parseLegendArt(data.legend_art),
     scoringMode: parseScoringMode(data.scoring_mode),
+    shareDecks: data.share_decks,
     createdAt: data.created_at,
     updatedAt: data.updated_at,
   };
@@ -101,6 +102,16 @@ export async function setScoringMode(mode: ScoringMode): Promise<void> {
   const uid = auth.session?.user.id;
   if (!uid) throw new Error('Not signed in');
   const { error } = await supabase.from('profiles').update({ scoring_mode: mode }).eq('id', uid);
+  if (error) throw error;
+}
+
+/** Whether new matches start with your deck shared with the opponent. */
+export async function setShareDecks(share: boolean): Promise<void> {
+  if (DEMO) return;
+  const { data: auth } = await supabase.auth.getSession();
+  const uid = auth.session?.user.id;
+  if (!uid) throw new Error('Not signed in');
+  const { error } = await supabase.from('profiles').update({ share_decks: share }).eq('id', uid);
   if (error) throw error;
 }
 

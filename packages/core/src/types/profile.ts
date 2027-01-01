@@ -48,6 +48,8 @@ export type Profile = {
 
   /** How the board scores: conquer / hold / special, or a plain − / +. */
   scoringMode: ScoringMode;
+  /** New matches start with your deck shared with the opponent (off by default). */
+  shareDecks: boolean;
 
   createdAt: string; // ISO-8601
   updatedAt: string; // ISO-8601

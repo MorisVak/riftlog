@@ -755,8 +755,7 @@ Conventions:
   shows**, so `MatchSync` re-syncs a settled match whenever its notes change
   (`notesKey`), and every completed-match write goes through one promise
   chain (`enqueueWrite`) so a late first save can't overwrite newer notes.
-  v1 is **your side only** — the opponent block (their deck, profile,
-  head-to-head) waits for match mode.
+  The opponent's deck shows when they share it (see "Match mode").
 - **Games often end before 8** (owner, 2026-12-24): players call a game
   early all the time, so nothing may depend on reaching the target score —
   no match point, and a 5–3 win looks like any other win.
@@ -915,7 +914,8 @@ the list to check new screens against:
   `AndroidKeyboardAvoider`. Closing the keyboard ends editing
   (`useEndEditingOnKeyboardHide`, root layout), as on iOS — notes save on blur.
 - **The back button.** The match lives in the Home tab, so back there
-  closed the app: the match screens take it over (`useAndroidBack`), and
+  closed the app: the match screens take it over (`useAndroidBack`, only while
+  their screen is in front, so a deck opened over them closes first), and
   select mode ends on back (`useSelection`).
 - **Swipe right to go back** isn't there with three-button navigation: screens
   that open over the tabs have `SwipeBack` as their root view (not the
@@ -1296,12 +1296,28 @@ Feedback admins also get "View feedback" with an unread badge
 multi-select with mark read / unread / delete. Changes are optimistic and
 re-read on failure.
 
+**Match mode** (`lib/matchRoom.ts`, `hooks/useMatchRoom.ts`,
+`components/room/`, server side in `../../supabase/CLAUDE.md`, "Match rooms"):
+
+- **Host:** setup's opponent seat opens `InviteView` (QR code + code) or, with
+  "They don't have Riftlog", the legend picker. Start waits for the
+  opponent's Ready. The room travels as `Match.room` and is delivered by
+  `lib/matchPersistence.ts` after the upload, so the outbox covers it offline.
+- **Guest:** Home's "Join a match" → `app/join.tsx`: scan or type, pick a deck
+  or just a legend, Ready, wait; the finished match opens by itself. While
+  typing, the camera makes room. `riftlog://join?code=` comes from
+  riftlog.net/join.
+- **Afterwards** (`components/match/opponentDecks.tsx`): the share switch, their
+  deck (`app/matches/deck.tsx`, "Save a copy"), "Add your deck" from **all** your
+  decks (owner), "Give your opponent this match".
+- **Sharing is off by default** (owner; switch on Profile).
+
 **Phone notifications** (`lib/push.ts`, `components/pushSync.tsx`,
-`expo-notifications`): for now **only for the feedback admin, only on iPhone**
-("New feedback", opens `/feedback`). The feedback inbox asks for permission;
-later launches only renew the token. Nobody else is asked or has a token made.
-Opening it up (match mode) needs `/privacy` and Apple's privacy answers first,
-and Firebase for Android. A notification may only open a route in `ROUTES`.
+`expo-notifications`), only on iPhone until Firebase is set up for Android:
+"New feedback" for the feedback admin, and "Match saved" for the player whose
+phone isn't keeping score. Permission is asked in the feedback inbox and on
+Ready, never at launch. A notification may only open `/feedback` or
+`/matches/<id>`.
 
 **Rating request** (`lib/rating.ts`, `hooks/useRatingRequest.ts`, rules in core
 `matches/rating.ts`): the store's own star window after a won match is left
@@ -1572,8 +1588,8 @@ is explicitly started:
 
 - The track-turns control in pre-match setup (format, names, timed mode,
   and deck are built)
-- The match detail's opponent block (their deck, linked profile,
-  head-to-head, win rate) — needs match mode
+- The opponent's linked profile, head-to-head and win rate on the match detail,
+  and a live score on the second phone
 - Riftmana import, restoring an old version as current, and restoring deleted
   decks. Text and deck-code import (a code is sorted by catalog types; unknown
   printings go to an "Unsorted" section that re-sorts on screen once the

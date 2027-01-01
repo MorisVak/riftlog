@@ -58,6 +58,8 @@ export type MatchConfig = {
    * guests). Fixed for the whole match; see `Match.scoringMode`.
    */
   scoringMode: ScoringMode;
+  /** Match mode: the room your opponent joined (see `Match.room`). */
+  room?: Match['room'];
 };
 
 /**
@@ -198,6 +200,7 @@ const makeMatch = (config: MatchConfig): Match => {
     clockPausedAt: null,
     clockPausedMs: 0,
     scoringMode: config.scoringMode,
+    ...(config.room ? { room: config.room } : {}),
     hostUserId: null,
     guestUserIds: [],
   };
@@ -224,6 +227,8 @@ const MatchProvider = ({ children }: { children: ReactNode }) => {
         yourLegend: p1?.legend ?? null,
         opponentLegend: p2?.legend ?? null,
         scoringMode: prev.scoringMode ?? 'detailed',
+        // The opponent gets the rematch too, without joining again.
+        room: prev.room,
       });
     });
   };

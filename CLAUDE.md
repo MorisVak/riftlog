@@ -432,9 +432,9 @@ bucket. The footer carries the fan-made disclaimer and Legal Jibber Jabber.
   immutable version), the sectioned deck view, a Decks tab (with search
   and a recently updated / created sort), and choosing
   your deck for a match are built.
-- Match mode extras on the match detail — the opponent's deck, linked profile,
-  head-to-head, their win rate (v1 shows your side only)
-- v2 QR co-recording feature (data model has placeholder fields)
+- Match mode is built on branch `match-mode` for 1.2.0, not live (see `SPEC.md`,
+  Feature 8). Not part of it: a live score on the second phone, the opponent's
+  linked profile, head-to-head, their win rate (that one never)
 - The rest of the website roadmap, in order: Stats, Tags
   (your own named, colored labels on matches, e.g. one per Skirmish), Quick
   log (record a finished match without live scoring),

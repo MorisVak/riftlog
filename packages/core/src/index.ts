@@ -203,6 +203,14 @@ export {
   ratingDue,
   type RatingAsks,
 } from './matches/rating';
+export {
+  ROOM_CODE_LENGTH,
+  cleanRoomCode,
+  formatRoomCode,
+  isRoomCode,
+  roomCodeFromScan,
+  roomLink,
+} from './matches/room';
 export type { Profile } from './types/profile';
 
 export {

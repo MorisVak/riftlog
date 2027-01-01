@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '@/contexts/authContext';
 import { useMatch } from '@/contexts/matchContext';
 import GuestBanner from '@/components/guestBanner';
+import Icon from '@/components/icon';
 import PlayField from '@/components/playField';
 import GameStartIntro from '@/components/gameStartIntro';
 import BetweenGamesScreen from '@/components/betweenGamesScreen';
@@ -184,6 +185,14 @@ const Home = () => {
               />
             )}
           />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push(authed ? '/join' : '/login')}
+            className="mt-2.5 h-12 flex-row items-center justify-center gap-2 rounded-full border border-border bg-surface active:bg-elevated"
+          >
+            <Icon name="user-plus" size={16} className="text-accent" />
+            <Text className="font-display-bold text-[15px] text-ink-primary">Join a match</Text>
+          </Pressable>
         </Animated.View>
 
         {/* Your matches: one card — Last 10 on top, then as many match

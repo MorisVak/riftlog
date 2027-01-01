@@ -433,10 +433,38 @@ sends "New feedback, n unread messages" to the admins' phones through Expo's
 push service (pg_net). **Never the text or the exact time**, feedback is
 anonymous. `feedback.notice_request` marks what was announced; a failed one is
 retried. Phones are in `push_devices` (token, user; RPCs only):
-`register_push_device` (false for anyone but an admin), `remove_push_device`.
+`register_push_device` (everyone since match mode, 10 newest per user),
+`remove_push_device`.
 
 (`mark_feedback_read()`, the first version's "everything read on open", was
 dropped in `20261012170431_feedback_manage.sql`.)
+
+### Match rooms
+
+Match mode (`20270102100000_match_rooms.sql`): one phone keeps score, both
+players get the match. A `match_rooms` row links them; clients never touch the
+table, only the RPCs.
+
+- **Host:** `create_match_room` (a 6-character code), `set_room_legend`,
+  `start_match_room`, `deliver_match_room` once the match is uploaded.
+  **Guest:** `join_match_room(code)` (limited per user through
+  `match_room_attempts`), `ready_match_room` with a deck version or a legend,
+  `unready_match_room`. Both: `match_room` (polled every 2 s), `leave_match_room`.
+- **The guest gets a copy** (`copy_match_to_guest`), turned round so they are
+  p1: their own row, deletable, **without the host's notes or deck**. The app
+  sends "Match saved" to the guest's phones.
+- **Joining after the match** uses the same room with the match's id.
+- **A rematch** makes its room inside `deliver_match_room` (`rematch_of`), up to
+  12 hours and 20 matches, so nobody scans again.
+- **Decks are private unless shared.** `match_opponent(match)` returns the
+  other's list only after the match and only while they share it
+  (`share_match_deck`; default `profiles.share_decks`, off). Only the version
+  played: never the bench, the sideboard guide or later edits.
+- `add_match_deck` puts any own deck on a finished match without one, and the
+  match takes that deck's legend, in both copies.
+- Old rooms are removed by the hourly job `purge-match-rooms`.
+
+**No aggregates over rooms, ever** (Riot policy).
 
 ### Waitlist
 

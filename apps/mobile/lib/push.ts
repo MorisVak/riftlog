@@ -4,23 +4,24 @@ import * as Notifications from 'expo-notifications';
 import { supabase } from './supabase';
 
 /**
- * Phone notifications. For now only the feedback admin gets any ("New
- * feedback"), and only on iPhone: nobody else is asked for permission or has a
- * token made, and the server refuses to register them. Opening this up (match
- * mode) needs /privacy first, and Firebase for Android.
- * See supabase/migrations/20270101170000_feedback_notice.sql.
+ * Phone notifications, on iPhone only (Android needs Firebase first): "Match
+ * saved" for a player who joined someone's match, and "New feedback" for the
+ * feedback admin. Permission is asked where it's needed (ready in a room, the
+ * feedback inbox), never at launch.
+ * See supabase/migrations/20270102100000_match_rooms.sql.
  */
 
 const SUPPORTED = Platform.OS === 'ios';
 const SIGN_OUT_WAIT_MS = 3000;
 
 /** The screens a notification may open. */
-const ROUTES = ['/feedback'] as const;
-export type PushRoute = (typeof ROUTES)[number];
+export type PushRoute = '/feedback' | `/matches/${string}`;
+const isRoute = (url: unknown): url is PushRoute =>
+  url === '/feedback' || (typeof url === 'string' && /^\/matches\/[0-9a-f-]{36}$/.test(url));
 
 export const pushRoute = (response: Notifications.NotificationResponse): PushRoute | null => {
   const url = response.notification.request.content.data?.url;
-  return ROUTES.find((route) => route === url) ?? null;
+  return isRoute(url) ? url : null;
 };
 
 // Shown while the app is open too.

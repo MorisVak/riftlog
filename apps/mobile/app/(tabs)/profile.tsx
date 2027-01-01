@@ -13,6 +13,7 @@ import DisplayNameEditor from '@/components/displayNameEditor';
 import Icon from '@/components/icon';
 import RiotDisclaimer from '@/components/riotDisclaimer';
 import DeckPicker from '@/components/deck/deckPicker';
+import { ShareSwitch } from '@/components/room/shareSwitch';
 import { LegendPortrait } from '@/components/deck/cardArt';
 import {
   deleteMyAccount,
@@ -20,6 +21,7 @@ import {
   setDefaultDeck,
   setDisplayName,
   setScoringMode,
+  setShareDecks,
 } from '@/lib/profile';
 import type { ScoringMode } from '@riftlog/core';
 import { appleAuthorizationCode, usesAppleSignIn } from '@/lib/auth';
@@ -226,6 +228,17 @@ const Profile = () => {
     }
   };
 
+  const [pendingShare, setPendingShare] = useState<boolean | null>(null);
+  const chooseShare = (share: boolean) => {
+    setPendingShare(share);
+    setShareDecks(share)
+      .then(() => refresh())
+      .catch(() =>
+        Alert.alert('Could not save', 'Please check your connection and try again.'),
+      )
+      .finally(() => setPendingShare(null));
+  };
+
   // Profile → Legend art, summed up on its row.
   const legendPicks = Object.keys(profile?.legendArt.picks ?? {}).length;
   const legendArtSummary =
@@ -344,6 +357,19 @@ const Profile = () => {
                 label="Legend art"
                 value={legendArtSummary}
                 onPress={() => router.push('/legend-art')}
+              />
+
+              {/* Where each match's own switch starts. */}
+              <Row
+                lead={<Icon name="eye" size={16} className="text-ink-secondary" />}
+                label="Show my deck to opponents"
+                control={
+                  <ShareSwitch
+                    label="Show my deck to opponents"
+                    value={pendingShare ?? profile.shareDecks}
+                    onChange={chooseShare}
+                  />
+                }
               />
             </Section>
           </Animated.View>
@@ -481,6 +507,7 @@ const Row = ({
   label,
   value,
   badge,
+  control,
   onPress,
   first = false,
   danger = false,
@@ -493,6 +520,8 @@ const Row = ({
   label: string;
   value?: string;
   badge?: string;
+  /** A switch at the end; the row itself isn't a button then. */
+  control?: React.ReactNode;
   onPress?: () => void;
   first?: boolean;
   danger?: boolean;
@@ -524,6 +553,7 @@ const Row = ({
           <Text className="font-display-bold text-[12px] text-background">{badge}</Text>
         </View>
       )}
+      {control}
       {onPress && link && <Icon name="external-link" size={15} className="text-ink-tertiary" />}
       {onPress && !link && chevron && (
         <Icon name="chevron-right" size={16} className="text-ink-tertiary" />

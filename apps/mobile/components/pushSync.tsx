@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { useAuth } from '@/contexts/authContext';
 import { useProfile } from '@/contexts/profileContext';
 import { pushRoute, registerPush } from '@/lib/push';
+import { matchHistoryCache } from '@/lib/sessionCache';
 
 /**
  * Keeps this phone registered for notifications and opens the right screen
@@ -33,7 +34,10 @@ const PushSync = () => {
     if (!response || !ready) return;
     const route = pushRoute(response);
     Notifications.clearLastNotificationResponse();
-    if (route) router.navigate(route);
+    if (!route) return;
+    // A match someone else kept score for isn't in the list yet.
+    void matchHistoryCache.refresh();
+    router.navigate(route);
   }, [response, ready, router]);
 
   return null;
