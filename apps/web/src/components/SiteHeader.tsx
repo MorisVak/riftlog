@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Wordmark } from "./Wordmark";
-import { CoffeeLink } from "./CoffeeLink";
+import { SupportLink } from "./CoffeeLink";
 import { GetAppLink } from "./GetAppLink";
 
 const NAV_LINKS = [
@@ -36,7 +36,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-3">
-          <CoffeeLink />
+          <SupportLink />
           <GetAppLink />
         </div>
       </div>
