@@ -1314,7 +1314,9 @@ re-read on failure.
 - **Guest:** Join → `app/join.tsx`: scan or type, pick a deck
   or just a legend, Ready, wait; the finished match opens by itself. While
   typing, the camera makes room. `riftlog://join?code=` comes from
-  riftlog.net/join.
+  riftlog.net/join. The phone's
+  own camera opens the app straight from the QR code's web link (iPhone, from
+  build 26; `associatedDomains`, `app/+native-intent.tsx` moves the code).
 - **Afterwards** (`components/match/opponentDecks.tsx`): their deck
   (`app/matches/deck.tsx`, "Save a copy"), "Add your deck" from **all** your
   decks (owner), "Give your opponent this match".

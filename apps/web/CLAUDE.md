@@ -311,7 +311,11 @@ channel, so it must keep working. Schema in `../../supabase/CLAUDE.md`.
 
 **`/join#<code>`** (`JoinMatch`, not in search or the menu) is where a match's QR
 code leads when scanned with the phone's own camera: the code, "Open Riftlog"
-and the App Store. The code stays after the `#`, out of logs and visit counts.
+and the App Store. The code stays after the `#`, out of logs and visit counts. With the app installed, an iPhone skips the
+page and opens Riftlog: `/.well-known/apple-app-site-association` names the app
+(`APPLE_APP_ID`), and the app's `associatedDomains` names the site. Phones read
+that file when the app is installed or updated. Android needs its own file
+(`assetlinks.json`, with Google Play's signing key), not done yet.
 
 ## Legal pages
 

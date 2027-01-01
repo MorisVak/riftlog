@@ -3,7 +3,7 @@
     "name": "Riftlog",
     "slug": "riftlog",
     "owner": "m_mecke",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "riftlog",
@@ -12,6 +12,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.m-mecke.riftlog",
       "usesAppleSignIn": true,
+      "associatedDomains": ["applinks:www.riftlog.net"],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryAddUsageDescription": "Riftlog saves the pictures you share to your photos."

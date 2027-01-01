@@ -1,3 +1,4 @@
+import { roomCodeFromScan } from '@riftlog/core';
 import { AUTH_REDIRECT_URI } from '@/lib/auth';
 
 /**
@@ -14,8 +15,14 @@ import { AUTH_REDIRECT_URI } from '@/lib/auth';
  * So the router drops it: an empty string means "don't navigate". As the
  * launch URL (Android killed the app while the browser was open, so no sign-in
  * is waiting for the tokens) it opens Home; the user signs in again.
+ *
+ * A match's QR code, scanned with the phone's own camera, opens the app with
+ * its web link (`https://www.riftlog.net/join#K7M4QX`): the code moves from
+ * behind the `#` to where the join screen reads it.
  */
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string {
   if (path.startsWith(AUTH_REDIRECT_URI)) return initial ? '/' : '';
+  const code = roomCodeFromScan(path);
+  if (code) return `/join?code=${code}`;
   return path;
 }
