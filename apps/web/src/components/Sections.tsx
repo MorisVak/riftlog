@@ -7,7 +7,7 @@ export function BeforeSection() {
       id="before"
       eyebrow="Before the match"
       title="Ready in seconds"
-      intro="Bring your lists in once, then start a match with a couple of taps."
+      intro="Bring your Riftbound decks in once, then start a match with a couple of taps."
       points={[
         {
           title: "Import your lists",
@@ -45,7 +45,7 @@ export function TableSection() {
       id="table"
       flip
       eyebrow="At the table"
-      title="One phone between you"
+      title="Your Riftbound score, on one phone"
       intro="Each half of the board belongs to one player, with their legend behind the score."
       points={[
         {
@@ -78,7 +78,7 @@ export function AfterSection() {
     <Beat
       id="after"
       eyebrow="After the match"
-      title="Every match, kept"
+      title="Every Riftbound match, kept"
       intro="Finished matches are saved to your history, ready when you want to look back."
       points={[
         {

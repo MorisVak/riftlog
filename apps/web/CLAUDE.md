@@ -323,6 +323,16 @@ after the `#` so it never reaches logs or visit counts. Details in
 with a hidden `company` honeypot. It's the Legal Notice's second contact
 channel, so it must keep working. Schema in `../../supabase/CLAUDE.md`.
 
+## Search engines
+
+`sitemap.ts` lists the public pages (add a new one there), `robots.ts` points
+to it, every page names its own address (`alternates.canonical`), and
+`AppFacts` tells search engines that this is a free iPhone app (add Android
+once it's out; facts only, never made-up ratings). The title and a few
+headings say "Riftbound", "companion app" and "score tracker" because that's
+what people search for; the hero's headline stays as it is (owner,
+2027-01-01).
+
 ## Legal pages
 
 `/privacy`, `/terms`, `/legal-notice` share `LegalPage` (a "Legal" label,
@@ -356,9 +366,8 @@ fan-made disclaimer **and** Riot's Legal Jibber Jabber statement, verbatim.
 ## Deployment
 
 Vercel builds `main` (root directory `apps/web`); riftlog.net forwards to
-www.riftlog.net. `metadataBase` in `layout.tsx` is `https://riftlog.net`;
-switch it to www, or make the apex the primary domain in Vercel, if link
-previews should skip the forward. Env vars: the two `NEXT_PUBLIC_SUPABASE_*`
+www.riftlog.net. The site's address in code is `SITE_URL`
+(`src/lib/site.ts`), always with www. Env vars: the two `NEXT_PUBLIC_SUPABASE_*`
 values as type **Config**, in Production and Preview; redeploy after any
 change. Check a deploy with
 `gh api "repos/MorisVak/riftlog/deployments?sha=<sha>&environment=Production"`.

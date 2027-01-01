@@ -272,7 +272,8 @@ async function main() {
 
   const outputs = [
     // Web: /favicon.ico for browsers that ask for it, a PNG for the rest.
-    [path.join(WEB, "src/app/favicon.ico"), ico(await rounded(await tile(layers, FULL, 32), 32), 32)],
+    // 96 px: Google wants more than 48 for its search results.
+    [path.join(WEB, "src/app/favicon.ico"), ico(await rounded(await tile(layers, FULL, 96), 96), 96)],
     [path.join(WEB, "src/app/icon.png"), await rounded(await tile(layers, FULL, 192), 192)],
     // Apple touch icon: opaque; iOS rounds it.
     [path.join(WEB, "src/app/apple-icon.png"), await tile(layers, FULL, 180)],
