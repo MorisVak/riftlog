@@ -33,7 +33,7 @@ older training data — check `node_modules/next/dist/docs/` when unsure.
 - `src/lib/rpc.ts` — `callStatusRpc`, the one PostgREST call the contact
   Server Action uses (publishable key; import only from `"use server"` files).
 - `scripts/` — `process-screenshots.mjs`, `store-screenshots.mjs`,
-  `generate-icons.mjs` and `hero-wide.mjs` (see below).
+  `generate-icons.mjs`, `hero-wide.mjs` and `hero-scene.mjs` (see below).
 - `assets/` — build-time inputs: Space Grotesk TTFs (+ OFL licence),
   `brand/` (the owner's art: the app
   icon creature, the "RIFTLOG" lettering, the hero painting) and the
@@ -119,7 +119,8 @@ so it fills the hero without blurred sides or zooming in. The original
 moved, cut out or repainted**: a version with the creature moved beside the
 phone was rejected; text in front of the art is fine (owner, 2026-12-24).
 It runs on behind the header, which is light glass (a dark strip looked
-out of place). Dimmed so the copy reads (75%; 35% on phones). **No hard lines** is the
+looked
+out of place). Dimmed so the copy reads (75%). **No hard lines** is the
 owner's rule: the bottom fades into the site's sky on eased stops
 (`.hero-art`), with a `no-repeat` mask. Readability: one soft radial shade
 behind the copy, and a halo around the letters (`.hero-copy`, a text shadow
@@ -127,6 +128,19 @@ in the page colour, not a box). The paragraph is `ink-primary/85`, not
 `ink-secondary`, over the art. Also tried and dropped: blurred copies
 filling the sides (visible bands), a dark left-to-right gradient, an oval
 feather, full brightness (text unreadable), darkening its sky.
+
+**The painting moves** (owner, 2027-01-01): `HeroScene` draws it in WebGL
+(`pitScene.ts`) over the still picture: rain, storm clouds, the broken wall
+drifting, the creatures breathing. Everything comes from the painting itself,
+no new art. The still picture stays with reduced motion, without WebGL, or on
+a device that's too slow (it first lowers its sharpness); off screen it
+pauses. Its files (`public/hero/`, about 170 KB) come from `pnpm hero-scene`.
+**On phones** the creature has the top of the hero to itself and the copy
+starts below it. Tried and dropped: a roar, depth that follows the mouse.
+**Only the hero moves.** Carrying the painting down the page was rejected:
+loose stones beside the sections, pieces falling along as you scroll, its
+bricks or floor as a background, plain navy, alternating section colours. The
+dots and the sky stay.
 
 ### Motion
 
@@ -317,6 +331,16 @@ page and opens Riftlog: `/.well-known/apple-app-site-association` names the app
 that file when the app is installed or updated. Android needs its own file
 (`assetlinks.json`, with Google Play's signing key), not done yet.
 
+## Search engines
+
+`sitemap.ts` lists the public pages (add a new one there), `robots.ts` points
+to it, every page names its own address (`alternates.canonical`), and
+`AppFacts` tells search engines that this is a free iPhone app (add Android
+once it's out; facts only, never made-up ratings). The title and a few
+headings say "Riftbound", "companion app" and "score tracker" because that's
+what people search for; the hero's headline stays as it is (owner,
+2027-01-01).
+
 ## Legal pages
 
 `/privacy`, `/terms`, `/legal-notice` share `LegalPage` (a "Legal" label,
@@ -350,9 +374,8 @@ fan-made disclaimer **and** Riot's Legal Jibber Jabber statement, verbatim.
 ## Deployment
 
 Vercel builds `main` (root directory `apps/web`); riftlog.net forwards to
-www.riftlog.net. `metadataBase` in `layout.tsx` is `https://riftlog.net`;
-switch it to www, or make the apex the primary domain in Vercel, if link
-previews should skip the forward. Env vars: the two `NEXT_PUBLIC_SUPABASE_*`
+www.riftlog.net. The site's address in code is `SITE_URL`
+(`src/lib/site.ts`), always with www. Env vars: the two `NEXT_PUBLIC_SUPABASE_*`
 values as type **Config**, in Production and Preview; redeploy after any
 change. Check a deploy with
 `gh api "repos/MorisVak/riftlog/deployments?sha=<sha>&environment=Production"`.

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import heroPainting from "../../assets/brand/hero-wide.jpg";
 import { HeroPhone } from "./HeroPhone";
+import { HeroScene } from "./HeroScene";
 import { Platforms } from "./Platforms";
 
 export function Hero() {
@@ -13,7 +14,7 @@ export function Hero() {
           bottom into the site's sky (`SkyBackdrop`), so no line shows. */}
       <div
         aria-hidden
-        className="hero-art pointer-events-none absolute inset-x-0 top-0 h-152 lg:h-full"
+        className="hero-art pointer-events-none absolute inset-x-0 top-0 h-[31rem] opacity-90 lg:h-full"
       >
         <Image
           src={heroPainting}
@@ -22,15 +23,16 @@ export function Hero() {
           preload
           placeholder="blur"
           sizes="(min-width: 1024px) 100vw, 1000px"
-          className="object-cover object-left-top opacity-35 lg:object-center lg:opacity-75"
+          className="object-cover object-left-top opacity-75 lg:object-center"
         />
+        <HeroScene />
       </div>
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_35%,var(--color-background)_25%,transparent_80%)] opacity-85 lg:bg-[radial-gradient(ellipse_42%_55%_at_30%_50%,var(--color-background)_30%,transparent_80%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_11rem,color-mix(in_srgb,var(--color-background)_45%,transparent)_17rem,color-mix(in_srgb,var(--color-background)_85%,transparent)_24rem,color-mix(in_srgb,var(--color-background)_80%,transparent)_31rem,transparent_58rem)] lg:opacity-85 lg:bg-[radial-gradient(ellipse_42%_55%_at_30%_50%,var(--color-background)_30%,transparent_80%)]"
       />
 
-      <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-5 py-16 sm:px-8 lg:grid-cols-2 lg:gap-8 lg:py-24">
+      <div className="relative z-[1] mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-5 pb-16 pt-[clamp(10.5rem,27svh,14.5rem)] sm:px-8 lg:grid-cols-2 lg:gap-8 lg:pb-24 lg:pt-24">
         {/* A soft dark halo around the letters (not a box), so the copy
             reads over the painting without hiding it. */}
         <div className="hero-copy flex flex-col items-start">
@@ -40,7 +42,7 @@ export function Hero() {
 
           <h1
             style={{ animationDelay: "80ms" }}
-            className="animate-rise mt-6 font-display text-[2.5rem] font-bold leading-[1.05] tracking-tight text-ink-primary sm:text-6xl lg:text-5xl xl:text-6xl"
+            className="animate-rise mt-6 font-display text-[clamp(2.1rem,10.3vw,2.5rem)] font-bold leading-[1.05] tracking-tight text-ink-primary sm:text-6xl lg:text-5xl xl:text-6xl"
           >
             Keep score.
             <br />

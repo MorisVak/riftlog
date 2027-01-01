@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "screenshots": "node scripts/process-screenshots.mjs",
     "icons": "node scripts/generate-icons.mjs",
+    "hero-scene": "node scripts/hero-scene.mjs",
     "store-screenshots": "node scripts/store-screenshots.mjs"
   },
   "dependencies": {
