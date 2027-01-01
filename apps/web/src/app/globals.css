@@ -227,7 +227,7 @@
    stops, so no line shows: over the lower half on phones, the last third on
    wide screens. Masks repeat by default, and a repeated tile shows as a line. */
 .hero-art {
-  --from: 45%;
+  --from: 40%;
   --step: calc((99% - var(--from)) / 6);
   mask-image: linear-gradient(
     to bottom,
