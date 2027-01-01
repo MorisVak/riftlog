@@ -213,7 +213,10 @@ up:
   mode, the face-off clip, the features as three beats of a match, both
   scoring modes in the hero, the privacy notice with in-app deletion. Copy
   ("later") may still be reworked.
-- **"Buy me a coffee"** — since 1.1.0 on riftlog.net/support, opened from
+- **"Buy me a coffee"** — the main thing on riftlog.net/support (header
+  button "Support me", a section on the home page). Public promise there
+  (owner, 2027-01-01): Riftlog is free and stays free, and the owner is open
+  about its costs. Since 1.1.0 opened from
   Profile → Support Riftlog; in 1.0.x a direct link (Profile → Riftlog, opens the
   browser), and it stays in the release build (owner, 2026-12-02). App
   Store risk: Apple can treat a tip link as a digital purchase outside

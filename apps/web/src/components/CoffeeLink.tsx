@@ -1,8 +1,10 @@
+import Link from "next/link";
+
 /** Where "Buy me a coffee" goes — the owner's Buy Me a Coffee page. */
 export const BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/moriscodes";
 
 /** The Buy Me a Coffee cup (Simple Icons "buymeacoffee", CC0). */
-function CoffeeCup({ className = "" }: { className?: string }) {
+export function CoffeeCup({ className = "" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -16,26 +18,34 @@ function CoffeeCup({ className = "" }: { className?: string }) {
 }
 
 /**
- * A small cup in the header that links to Buy Me a Coffee — like riftatlas.com.
- * The label shows on hover and keyboard focus. Riftlog stays free; this is an
- * optional tip, not a paid tier (Riot policy: a free tier is required).
+ * The header's way to /support. Phones show the cup only, to leave room for
+ * "Get the app". Riftlog stays free; a tip is optional, not a paid tier
+ * (Riot policy: a free tier is required).
  */
-export function CoffeeLink() {
+export function SupportLink() {
+  return (
+    <Link
+      href="/support"
+      aria-label="Support me"
+      className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-accent/50 font-display text-sm font-semibold text-accent-soft transition-colors hover:border-accent hover:bg-surface hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-4"
+    >
+      <CoffeeCup className="h-5 w-5" />
+      <span className="hidden sm:inline">Support me</span>
+    </Link>
+  );
+}
+
+/** The button that opens the coffee page. Never in anything the Android app opens. */
+export function CoffeeButton() {
   return (
     <a
       href={BUY_ME_A_COFFEE_URL}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Support Riftlog on Buy Me a Coffee"
-      className="group relative flex h-9 w-9 items-center justify-center rounded-full text-accent-soft transition-colors hover:bg-surface hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-accent px-7 py-3 font-display text-base font-semibold text-background shadow-accent-btn transition-colors hover:bg-accent-soft active:bg-accent-strong"
     >
       <CoffeeCup className="h-5 w-5" />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute right-0 top-full mt-2 whitespace-nowrap rounded-full border border-border bg-elevated px-3 py-1.5 font-display text-xs font-medium text-ink-primary opacity-0 shadow-accent-btn transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
-      >
-        Buy me a coffee
-      </span>
+      Buy me a coffee
     </a>
   );
 }

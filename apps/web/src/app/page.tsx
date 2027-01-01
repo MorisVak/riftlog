@@ -6,6 +6,7 @@ import { AfterSection, BeforeSection, TableSection } from "@/components/Sections
 import { HowYouPlay } from "@/components/HowYouPlay";
 import { ComingLater } from "@/components/ComingLater";
 import { DownloadCta } from "@/components/DownloadCta";
+import { SupportBand } from "@/components/SupportBand";
 import { SiteFooter } from "@/components/SiteFooter";
 import { APP_STORE_ID } from "@/lib/store";
 
@@ -24,6 +25,7 @@ export default function Home() {
         <AfterSection />
         <HowYouPlay />
         <ComingLater />
+        <SupportBand />
         <DownloadCta />
       </main>
       <SiteFooter />
