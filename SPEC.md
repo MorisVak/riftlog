@@ -481,14 +481,21 @@ head-to-head, and their win rate.
 player surfaces a QR code and the other scans it to join or receive the match,
 so both end up with the game in their history.
 
-**Plan (2027-01-01, not started, nothing built).** One phone keeps score, both
+**Design approved by the owner (2027-01-01), being built on branch
+`match-mode`.** One phone keeps score, both
 players get the match.
 
 Decided by the owner:
 
 - **Join by QR code or by a short room code**, whichever suits the players.
-- **Your deck is shared with your opponent unless you opt out.** You pick it
-  on your own phone after joining.
+- **Your deck is NOT shared unless you switch it on** (off by default, changed
+  by the owner 2027-01-01). You pick it on your own phone after joining.
+- **Without a deck the joining player picks a legend** on their own phone; the
+  host never picks it for them. The host's screen updates when they tap "I'm
+  ready", and only then can the match start. (An opponent without Riftlog:
+  the host picks the legend, as today.)
+- **"Add your deck"** on a finished match without one, from all your decks,
+  not only those with the legend played. The match then takes the deck's legend.
 - **A shared deck is read-only** for the other player. They can save a copy of
   it and edit that.
 - **A notification when the match (Bo1 or Bo3) is finished** and saved to your
@@ -499,8 +506,8 @@ Agreed by the owner (2027-01-01):
 - The deck shows only once the match is over, not before or between games.
 - It's the version played: no later edits, and never the bench or the sideboard
   guide.
-- Opting out is a switch per match with its default on Profile, and can be
-  done later from the match too (a copy already saved stays).
+- Sharing is a switch per match with its default on Profile, and can be
+  turned on or off later from the match too (a copy already saved stays).
 - Each player gets their own copy of the match, from their side, with their own
   notes. It arrives without confirming; they can delete it.
 - Only the player whose phone isn't keeping score is notified.
