@@ -5,6 +5,7 @@ import {
   artOptions,
   buildCandidates,
   cardOf,
+  cardsIn,
   copiesById,
   countsById,
   filterCards,
@@ -23,9 +24,10 @@ import {
   type DeckList,
 } from '@riftlog/core';
 import type { BrowserFilter } from '@/components/builder/cardFilterSheet';
+import MoveButtons, { MOVE_ROW_H, type OnMove } from '@/components/builder/moveButtons';
 import BuilderTile, { type TileActions } from '@/components/builder/builderTile';
 
-export type BrowserSection = 'main' | 'sideboard' | 'battlefields';
+export type BrowserSection = 'main' | 'sideboard' | 'battlefields' | 'bench';
 
 const PAD = 16;
 const GAP = 10;
@@ -33,7 +35,13 @@ const RATIO = 88 / 63;
 const HEADING_H = 34;
 const LIST_TOP = 4;
 
-type Row = { key: string; heading: string } | { key: string; cards: CatalogCard[] };
+/** `bench`: the cards on your bench, with buttons under them to move them. */
+type Row =
+  | { key: string; heading: string }
+  | { key: string; cards: CatalogCard[]; bench?: boolean };
+
+const rowHeight = (row: Row, tileH: number): number =>
+  'heading' in row ? HEADING_H : tileH + GAP + (row.bench ? MOVE_ROW_H : 0);
 
 /**
  * The shop: every card that fits the legend, as a grid you add from, set by
@@ -47,6 +55,7 @@ const CardBrowser = ({
   filter,
   onCount,
   actions,
+  onMove,
   onReset,
 }: {
   list: DeckList;
@@ -56,6 +65,7 @@ const CardBrowser = ({
   /** How many cards the filter leaves. */
   onCount: (n: number) => void;
   actions: TileActions;
+  onMove: OnMove;
   onReset: () => void;
 }) => {
   const { width } = useWindowDimensions();
@@ -65,7 +75,7 @@ const CardBrowser = ({
   const tileW = Math.floor((width - PAD * 2 - GAP * (columns - 1)) / columns);
   const tileH = Math.round(battlefields ? tileW / RATIO : tileW * RATIO);
 
-  const counts = useMemo(() => countsById(list[section], index), [list, section, index]);
+  const counts = useMemo(() => countsById(cardsIn(list, section), index), [list, section, index]);
   const copies = useMemo(() => copiesById(list, index), [list, index]);
   const art = useMemo(() => artByCard(list, index), [list, index]);
   const championId = cardOf(list.champion, index)?.id;
@@ -94,14 +104,21 @@ const CardBrowser = ({
   const mine = mineOnly ? counts : null;
   const shown = useMemo(() => (mine ? found.filter((c) => mine.has(c.id)) : found), [found, mine]);
 
+  // Only the Bench tab lists them; the ids change, not with every count.
+  const benchKey = section === 'bench' ? [...counts.keys()].sort().join() : null;
+  const benchedIds = useMemo(
+    () => (benchKey === null ? null : new Set(benchKey.split(',').filter(Boolean))),
+    [benchKey],
+  );
+
   const searching = filter.query.trim() !== '';
   const { rows, offsets } = useMemo(() => {
     const out: Row[] = [];
-    const put = (key: string, heading: string | null, cards: CatalogCard[]) => {
+    const put = (key: string, heading: string | null, cards: CatalogCard[], bench = false) => {
       if (cards.length === 0) return;
       if (heading !== null) out.push({ key, heading });
       for (let i = 0; i < cards.length; i += columns) {
-        out.push({ key: `${key}-${i}`, cards: cards.slice(i, i + columns) });
+        out.push({ key: `${key}-${i}`, cards: cards.slice(i, i + columns), bench });
       }
     };
     if (searching) put('found', null, shown);
@@ -110,6 +127,15 @@ const CardBrowser = ({
       const banned = (c: CatalogCard) => index.bannedCardIds.has(c.id);
       const first = (c: CatalogCard) => battlefields && openedIds.has(c.id);
       put('yours', 'In your deck', shown.filter(first));
+      // The bench is up to date at once. Its cards also stay in their set
+      // below, so nothing moves away under your finger.
+      if (benchedIds)
+        put(
+          'bench',
+          'On your bench',
+          shown.filter((c) => benchedIds.has(c.id)),
+          true,
+        );
       const rest = shown.filter((c) => !first(c) && !banned(c));
       for (const { set, cards } of groupBySet(rest, index, filter.sets)) {
         put(set?.code ?? 'other', set?.name ?? 'Other cards', cards);
@@ -123,11 +149,11 @@ const CardBrowser = ({
     let at = LIST_TOP;
     const tops = out.map((row) => {
       const top = at;
-      at += 'heading' in row ? HEADING_H : tileH + GAP;
+      at += rowHeight(row, tileH);
       return top;
     });
     return { rows: out, offsets: tops };
-  }, [shown, searching, filter.sets, battlefields, openedIds, columns, tileH, index]);
+  }, [shown, searching, filter.sets, battlefields, benchedIds, openedIds, columns, tileH, index]);
 
   // Another search or section starts at the top.
   const scroller = useRef<React.ComponentRef<typeof FlatList<Row>>>(null);
@@ -143,13 +169,33 @@ const CardBrowser = ({
       ? totals.sideboard >= MAX_SIDEBOARD
       : battlefields
         ? totals.battlefields >= DECK_TARGETS.battlefields
-        : mainRoom(list) === 0;
+        : section === 'main' && mainRoom(list) === 0;
+
+  // Where the copies that aren't in this section are.
+  const others = useMemo(
+    () =>
+      (
+        [
+          ['main', 'main', [...list.main, ...(list.champion ? [list.champion] : [])]],
+          ['sideboard', 'side', list.sideboard],
+          ['bench', 'bench', cardsIn(list, 'bench')],
+        ] as const
+      ).flatMap(([key, name, cards]) =>
+        key === section ? [] : [{ name, counts: countsById(cards, index) }],
+      ),
+    [list, section, index],
+  );
 
   const elsewhere = (card: CatalogCard): string | null => {
     if (battlefields) return null;
     if (section === 'main' && card.id === championId) return 'CC';
-    const n = (copies.get(card.id) ?? 0) - (counts.get(card.id) ?? 0);
-    return n > 0 ? `${n} in ${section === 'main' ? 'side' : 'main'}` : null;
+    const places = others.flatMap(({ name, counts: there }) => {
+      const n = there.get(card.id) ?? 0;
+      return n > 0 ? [{ name, n }] : [];
+    });
+    const [first, second] = places;
+    if (!first) return null;
+    return second ? `${first.n + second.n} elsewhere` : `${first.n} in ${first.name}`;
   };
 
   const tile = (item: CatalogCard) => (
@@ -183,13 +229,18 @@ const CardBrowser = ({
       getItemLayout={(data, at) => {
         const row = data?.[at];
         return {
-          length: row && 'heading' in row ? HEADING_H : tileH + GAP,
+          length: row ? rowHeight(row, tileH) : 0,
           offset: offsets[at] ?? 0,
           index: at,
         };
       }}
       initialNumToRender={5}
       windowSize={7}
+      // A new bench row pushes the list down; what you look at stays put, and at
+      // the top you see it arrive.
+      maintainVisibleContentPosition={
+        section === 'bench' ? { minIndexForVisible: 0, autoscrollToTopThreshold: 20 } : undefined
+      }
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       contentContainerStyle={{
@@ -216,8 +267,15 @@ const CardBrowser = ({
             </Text>
           </View>
         ) : (
-          <View style={{ height: tileH + GAP, gap: GAP }} className="flex-row">
-            {row.cards.map(tile)}
+          <View style={{ height: rowHeight(row, tileH), gap: GAP }} className="flex-row">
+            {row.bench
+              ? row.cards.map((card) => (
+                  <View key={card.id} style={{ width: tileW, gap: 6 }}>
+                    {tile(card)}
+                    <MoveButtons fill card={card} list={list} index={index} onMove={onMove} />
+                  </View>
+                ))
+              : row.cards.map(tile)}
           </View>
         )
       }
@@ -243,6 +301,7 @@ export function whyFull(
   if ((copiesById(list, index).get(card.id) ?? 0) >= MAX_COPIES) {
     return `${MAX_COPIES} copies is the limit`;
   }
+  if (section === 'bench') return null;
   if (section === 'sideboard') return `${MAX_SIDEBOARD} cards fit in the sideboard`;
   if (signaturesFull(list, card, index)) return `${MAX_SIGNATURES} signature cards is the limit`;
   return list.champion

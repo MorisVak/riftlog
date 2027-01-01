@@ -22,14 +22,25 @@ import {
   type CatalogSet,
 } from './match';
 
-/** Copies of one card (by name): chosen champion, main deck and sideboard together. */
+/** Copies of one card (by name): chosen champion, main deck, sideboard and bench together. */
 export const MAX_COPIES = 3;
 /** Signature cards in a deck, whatever their names. */
 export const MAX_SIGNATURES = 3;
 export const MAX_SIDEBOARD = 10;
 
 /** The sections the builder adds single cards to. */
-export type BuildSection = 'main' | 'battlefields' | 'runes' | 'sideboard';
+export type BuildSection = 'main' | 'battlefields' | 'runes' | 'sideboard' | 'bench';
+/** The places one card can move between. */
+export type MovePlace = 'main' | 'sideboard' | 'bench';
+
+/** A section's cards; a list without a bench has an empty one. */
+export const cardsIn = (list: DeckList, section: BuildSection): CardRef[] => list[section] ?? [];
+
+/** What's saved as the deck's version, and the bench that stays with the deck. */
+export function splitBench(list: DeckList): { list: DeckList; bench: CardRef[] } {
+  const { bench = [], ...rest } = list;
+  return { list: rest, bench };
+}
 
 const MAIN_TYPES: readonly string[] = ['Unit', 'Spell', 'Gear'];
 
@@ -187,6 +198,7 @@ export function sameDeck(a: DeckList, b: DeckList): boolean {
         list.sideboard,
         list.additionalLegends,
         list.unsorted ?? [],
+        list.bench ?? [],
       ].map((cards) => {
         const counts = new Map<string, number>();
         for (const c of cards) {
@@ -199,9 +211,12 @@ export function sameDeck(a: DeckList, b: DeckList): boolean {
   return key(a) === key(b);
 }
 
-/** Copies that count toward the limit: chosen champion + main deck + sideboard. */
+/** Copies that count toward the limit: chosen champion + main deck + sideboard + bench. */
 export const copiesById = (list: DeckList, index: CatalogIndex): Map<string, number> =>
-  countsById([...(list.champion ? [list.champion] : []), ...list.main, ...list.sideboard], index);
+  countsById(
+    [...(list.champion ? [list.champion] : []), ...list.main, ...list.sideboard, ...cardsIn(list, 'bench')],
+    index,
+  );
 
 /**
  * How many more cards fit in the main deck. The chosen champion is one of its
@@ -222,7 +237,7 @@ export const signaturesFull = (list: DeckList, card: CatalogCard, index: Catalog
 
 /**
  * How many more copies of a card a section takes. Battlefields are one of
- * each; every section stops at its size.
+ * each; every section stops at its size, but the bench has none.
  */
 export function roomFor(
   list: DeckList,
@@ -239,6 +254,7 @@ export function roomFor(
     return has > 0 || totals.battlefields >= DECK_TARGETS.battlefields ? 0 : 1;
   }
   const copies = MAX_COPIES - (copiesById(list, index).get(card.id) ?? 0);
+  if (section === 'bench') return Math.max(0, copies);
   if (section === 'main' && signaturesFull(list, card, index)) return 0;
   const places = section === 'sideboard' ? MAX_SIDEBOARD - totals.sideboard : mainRoom(list);
   return Math.max(0, Math.min(copies, places));
@@ -252,7 +268,7 @@ export function addCard(
   index: CatalogIndex,
 ): DeckList {
   if (roomFor(list, section, card, index) === 0) return list;
-  const cards = list[section];
+  const cards = cardsIn(list, section);
   const at = cards.findIndex((ref) => cardOf(ref, index)?.id === card.id);
   return {
     ...list,
@@ -268,7 +284,7 @@ export function removeCard(
   card: Pick<CatalogCard, 'id'>,
   index: CatalogIndex,
 ): DeckList {
-  const cards = list[section];
+  const cards = cardsIn(list, section);
   const at = cards.map((ref) => cardOf(ref, index)?.id).lastIndexOf(card.id);
   if (at === -1) return list;
   return {
@@ -277,30 +293,58 @@ export function removeCard(
   };
 }
 
-/** Move one copy between main deck and sideboard, in the printing it has. */
+/** Whether a place has room for a card moving there. The bench always does. */
+export const canMoveTo = (
+  list: DeckList,
+  to: MovePlace,
+  card: CatalogCard,
+  index: CatalogIndex,
+): boolean =>
+  to === 'bench'
+    ? true
+    : to === 'sideboard'
+      ? sectionTotals(list).sideboard < MAX_SIDEBOARD
+      : mainRoom(list) > 0 && !signaturesFull(list, card, index);
+
+/** Move one copy between main deck, sideboard and bench, in the printing it has. */
 export function moveCard(
   list: DeckList,
-  from: 'main' | 'sideboard',
+  from: MovePlace,
+  to: MovePlace,
   card: CatalogCard,
   index: CatalogIndex,
 ): DeckList {
-  const to = from === 'main' ? 'sideboard' : 'main';
-  const entry = list[from].filter((ref) => cardOf(ref, index)?.id === card.id).at(-1);
-  if (!entry) return list;
-  const full =
-    to === 'sideboard'
-      ? sectionTotals(list).sideboard >= MAX_SIDEBOARD
-      : mainRoom(list) === 0 || signaturesFull(list, card, index);
-  if (full) return list;
+  const entry = cardsIn(list, from).filter((ref) => cardOf(ref, index)?.id === card.id).at(-1);
+  if (!entry || from === to || !canMoveTo(list, to, card, index)) return list;
   const next = removeCard(list, from, card, index);
-  const at = next[to].findIndex((ref) => cardOf(ref, index)?.id === card.id && ref.code === entry.code);
+  const there = cardsIn(next, to);
+  const at = there.findIndex((ref) => cardOf(ref, index)?.id === card.id && ref.code === entry.code);
   return {
     ...next,
     [to]:
       at === -1
-        ? [...next[to], { ...entry, count: 1 }]
-        : next[to].map((ref, i) => (i === at ? { ...ref, count: ref.count + 1 } : ref)),
+        ? [...there, { ...entry, count: 1 }]
+        : there.map((ref, i) => (i === at ? { ...ref, count: ref.count + 1 } : ref)),
   };
+}
+
+/**
+ * A list with this bench, as far as it fits: cards of the legend's domains,
+ * and only the copies the deck itself leaves. For a deck that was replaced as
+ * a whole (an import) while its bench stays.
+ */
+export function keepBench(list: DeckList, bench: readonly CardRef[], index: CatalogIndex): DeckList {
+  const legend = cardOf(list.legend, index);
+  const used = copiesById({ ...list, bench: [] }, index);
+  const kept = bench.flatMap((ref) => {
+    const card = cardOf(ref, index);
+    if (!card || (legend && !fitsLegend(card, legend))) return [];
+    const count = Math.min(ref.count, MAX_COPIES - (used.get(card.id) ?? 0));
+    if (count <= 0) return [];
+    used.set(card.id, (used.get(card.id) ?? 0) + count);
+    return [{ ...ref, count }];
+  });
+  return { ...list, bench: kept };
 }
 
 /**
@@ -338,6 +382,7 @@ export function setCardArt(
     runes: all(list.runes),
     sideboard: all(list.sideboard),
     additionalLegends: all(list.additionalLegends),
+    ...(list.bench ? { bench: all(list.bench) } : {}),
   };
 }
 
@@ -352,6 +397,7 @@ export function artByCard(list: DeckList, index: CatalogIndex): Map<string, stri
     ...list.runes,
     ...list.sideboard,
     ...list.additionalLegends,
+    ...cardsIn(list, 'bench'),
   ]) {
     if (!ref.code) continue;
     const card = cardOf(ref, index);
@@ -414,7 +460,8 @@ function findArt(card: CatalogCard, index: CatalogIndex): ArtOption[] {
 
 /**
  * Choose the champion. A copy in the main deck moves into the slot, and the
- * old champion takes its place there; otherwise the old one is replaced.
+ * old champion takes its place there; otherwise the old one is replaced. A copy
+ * on the bench leaves it for the slot.
  */
 export function chooseChampion(
   list: DeckList,
@@ -429,7 +476,12 @@ function takeChampion(list: DeckList, champion: CatalogCard, index: CatalogIndex
   const old = list.champion;
   if (cardOf(old, index)?.id === champion.id) return list;
   const entry = list.main.filter((ref) => cardOf(ref, index)?.id === champion.id).at(-1);
-  if (!entry) return { ...list, champion: refTo(champion) };
+  if (!entry) {
+    const benched = cardsIn(list, 'bench').find((ref) => cardOf(ref, index)?.id === champion.id);
+    return benched
+      ? { ...removeCard(list, 'bench', champion, index), champion: { ...benched, count: 1 } }
+      : { ...list, champion: refTo(champion) };
+  }
   const next = { ...removeCard(list, 'main', champion, index), champion: { ...entry, count: 1 } };
   if (!old) return next;
   const oldCard = cardOf(old, index);
@@ -497,6 +549,7 @@ export function dropOffLegend(list: DeckList, index: CatalogIndex): DeckList {
     runes: fitting(list.runes),
     battlefields: fitting(list.battlefields),
     sideboard: fitting(list.sideboard),
+    ...(list.bench ? { bench: fitting(list.bench) } : {}),
   };
   return sameDeck(next, list) ? list : next;
 }
@@ -513,7 +566,13 @@ export function deckBuildIssues(list: DeckList, index: CatalogIndex): DeckBuildI
   }
   if (legend) {
     const names = new Set<string>();
-    for (const ref of [...list.main, ...list.runes, ...list.battlefields, ...list.sideboard]) {
+    for (const ref of [
+      ...list.main,
+      ...list.runes,
+      ...list.battlefields,
+      ...list.sideboard,
+      ...cardsIn(list, 'bench'),
+    ]) {
       const card = cardOf(ref, index);
       if (card && !fitsLegend(card, legend)) names.add(card.name);
     }

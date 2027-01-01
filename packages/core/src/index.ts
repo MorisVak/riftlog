@@ -28,7 +28,7 @@ export {
   type DeckSectionDiff,
 } from './decks/diff';
 export { printingsKey, withPrintingsFrom } from './decks/printings';
-export { isDeckList } from './decks/validate';
+export { isCardArray, isDeckList } from './decks/validate';
 export {
   DeckCodeError,
   decodeDeckCode,
@@ -100,7 +100,11 @@ export {
   dropOffLegend,
   fitsLegend,
   filterCards,
+  canMoveTo,
+  cardsIn,
+  keepBench,
   moveCard,
+  splitBench,
   refTo,
   removeCard,
   roomFor,
@@ -110,6 +114,7 @@ export {
   sortByCost,
   type ArtOption,
   type BuildSection,
+  type MovePlace,
   type CardFilter,
   type CurveColumn,
   type DeckBuildIssue,

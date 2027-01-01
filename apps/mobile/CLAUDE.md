@@ -1129,7 +1129,7 @@ with `import_source = 'piltover_code'` and the code.
 
 **Deckbuilder** (`app/decks/build.tsx`, `components/builder/`, rules in core
 `catalog/build.ts`): legend → champion → cards, with tabs for main deck,
-battlefields, runes and sideboard. Tap adds, hold opens the details and the
+battlefields, runes, sideboard and bench. Tap adds, hold opens the details and the
 card's arts.
 
 - **Only cards of the legend's domains, ever** (owner): not in the grid, a
@@ -1137,10 +1137,22 @@ card's arts.
   legend change) show as a note in the deck sheet with "Remove".
 - **Adding stops at every limit** (owner): 40 in the main deck (the chosen
   champion's place is kept free), 3 battlefields, 12 runes, 10 in the
-  sideboard, 3 copies, 3 signature cards. A toast says which. An imported
+  sideboard, 3 copies (bench included), 3 signature cards. A toast says which. An imported
   list over a limit stays as it is, with a note.
 - **Picking a card closes the keyboard** (`Keyboard.dismiss` on every add,
   details and pick). Do the same in any new picker with a search.
+- **The bench** (fifth tab): cards you're still thinking about. Units, spells
+  and gear of the legend's domains, any number of cards, but its copies count
+  toward the three (owner). Not part of the 40, the stats, legality, a deck
+  code, text or the deck picture. It belongs to the **deck** (`decks.bench`,
+  `saveBench`), not to a version: the builder works on a `DeckList` with a
+  `bench` (`listWithBench`), and saving splits it off (core `splitBench`).
+  One tap moves a benched copy to main deck or sideboard (`moveButtons.tsx`),
+  in the deck sheet and under "On your bench", which fills the moment a card is
+  added. **Bench only** (owner): on main deck and sideboard rows they looked bad,
+  there a tap on the card opens its counters for all three places. **Only the
+  builder shows the bench** (owner): not the deck screen, no export. Copying or
+  importing keeps what fits (core `keepBench`).
 - **Filters are a button beside the search that opens a sheet** like
   History's, with active ones as removable chips. A sideways row of chips
   was tried and rejected as not user friendly.

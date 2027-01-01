@@ -41,6 +41,12 @@ export type DeckList = {
    * (`resortUnsorted`); the stored list keeps it here.
    */
   unsorted?: CardRef[];
+  /**
+   * Cards you're still thinking about. Only while a deck is being built: saved,
+   * the bench belongs to the DECK (`decks.bench`), never to one of its versions,
+   * so a stored list, a deck code or a shared deck has none (`splitBench`).
+   */
+  bench?: CardRef[];
 };
 
 /** How a deck entered Riftlog. Mirrors `decks.import_source`. */

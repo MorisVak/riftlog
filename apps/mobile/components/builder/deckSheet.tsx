@@ -11,13 +11,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   DECK_TARGETS,
   bannedCardNames,
+  cardsIn,
   MAX_COPIES,
   MAX_SIDEBOARD,
   NEEKO_LEGENDS,
   cardOf,
   deckBuildIssues,
   legendRuleIssue,
-  mainRoom,
   roomFor,
   sectionTotals,
   sortByCost,
@@ -31,6 +31,7 @@ import {
 import BuilderTile from '@/components/builder/builderTile';
 import DeckStatsView from '@/components/builder/deckStatsView';
 import OverlaySheet from '@/components/builder/overlaySheet';
+import MoveButtons, { type OnMove } from '@/components/builder/moveButtons';
 import QtyStepper from '@/components/builder/qtyStepper';
 import CardArt from '@/components/deck/cardArt';
 import { LayoutSwitch, type DeckLayout } from '@/components/deck/deckView';
@@ -90,12 +91,9 @@ const DeckSheet = ({
   onLayoutChange: (layout: DeckLayout) => void;
   onClose: () => void;
   onStep: (section: BuildSection, card: CatalogCard, by: 1 | -1) => void;
-  onMove: (from: 'main' | 'sideboard', card: CatalogCard) => void;
+  onMove: OnMove;
   /** Take out an entry the catalog doesn't know, or an additional legend. */
-  onDrop: (
-    section: 'main' | 'battlefields' | 'runes' | 'sideboard' | 'unsorted' | 'additionalLegends',
-    at: number,
-  ) => void;
+  onDrop: (section: BuildSection | 'unsorted' | 'additionalLegends', at: number) => void;
   onCard: (card: CatalogCard) => void;
   onChangeLegend: () => void;
   onChangeChampion: () => void;
@@ -121,57 +119,50 @@ const DeckSheet = ({
       card: cardOf(ref, index),
     }));
 
-  const row = (
-    section: 'main' | 'battlefields' | 'runes' | 'sideboard',
-    { ref, at, card }: Entry,
-  ) => {
-    const movable = section === 'main' || section === 'sideboard';
-    const noRoom = section === 'main' ? totals.sideboard >= MAX_SIDEBOARD : mainRoom(list) === 0;
+  const row = (section: BuildSection, { ref, at, card }: Entry) => {
+    const costs = section === 'main' || section === 'sideboard' || section === 'bench';
+    const benched = section === 'bench';
+    const open = () => card && onCard(card);
     return (
       <View
         key={`${section}-${at}`}
-        className="min-h-[60px] flex-row items-center gap-1 border-t border-border/60 py-1 pl-1.5 pr-1"
+        className={`flex-row items-center gap-2.5 border-t border-border/60 pl-1.5 pr-1 ${
+          benched ? 'min-h-[72px] py-2' : 'min-h-[60px] py-1'
+        }`}
       >
+        {/* The name beside it is the button screen readers find. */}
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${ref.count} ${ref.name}, details`}
+          accessible={false}
           disabled={!card}
-          onPress={() => card && onCard(card)}
-          className="min-h-[44px] flex-1 flex-row items-center gap-2.5 active:opacity-60"
+          onPress={open}
+          className="flex-row items-center gap-2.5 active:opacity-60"
         >
-          {movable && (
+          {costs && (
             <Text className="w-6 text-center font-display text-[13px] text-ink-secondary">
               {card?.energy ?? ''}
             </Text>
           )}
           {/* The printing in the deck, as in the saved deck's list. */}
           <CardArt card={ref} variant="thumb" />
-          <View className="flex-1">
+        </Pressable>
+        <View className="flex-1 gap-1.5">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${ref.count} ${ref.name}, details`}
+            disabled={!card}
+            onPress={open}
+            hitSlop={{ top: 8 }}
+            className="active:opacity-60"
+          >
             <Text numberOfLines={2} className="text-[15px] text-ink-primary">
               {ref.name}
             </Text>
             {!card && (
               <Text className="text-[12px] text-ink-secondary">Not in the card catalog</Text>
             )}
-          </View>
-        </Pressable>
-        {card && movable && (
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={`Move one ${ref.name} to the ${section === 'main' ? 'sideboard' : 'main deck'}`}
-            disabled={noRoom}
-            onPress={() => onMove(section, card)}
-            style={{
-              height: 44,
-              opacity: noRoom ? 0.3 : 1,
-            }}
-            className="justify-center px-1.5"
-          >
-            <Text className="font-display text-[13px] text-accent">
-              {section === 'main' ? 'To side' : 'To main'}
-            </Text>
-          </TouchableOpacity>
-        )}
+          </Pressable>
+          {card && benched && <MoveButtons card={card} list={list} index={index} onMove={onMove} />}
+        </View>
         {card ? (
           <QtyStepper
             name={ref.name}
@@ -187,11 +178,8 @@ const DeckSheet = ({
   };
 
   /** A section's cards in the chosen layout; the champion stands at its cost. */
-  const cards = (
-    section: 'main' | 'battlefields' | 'runes' | 'sideboard',
-    champion: CardRef | null = null,
-  ) => {
-    const all = entries(champion ? [...list[section], champion] : list[section]);
+  const cards = (section: BuildSection, champion: CardRef | null = null) => {
+    const all = entries(champion ? [...cardsIn(list, section), champion] : cardsIn(list, section));
     const isChampion = (e: Entry) => champion !== null && e.ref === champion;
     if (layout === 'list') {
       return all.map((e) =>
@@ -208,26 +196,33 @@ const DeckSheet = ({
         <View style={{ gap: GAP }} className="flex-row flex-wrap px-3 pb-3">
           {all.map((e) =>
             e.card ? (
-              <BuilderTile
+              <View
                 key={isChampion(e) ? 'champion' : `${section}-${e.at}`}
-                card={e.card}
-                code={e.ref.code}
-                width={tileW}
-                height={height}
-                count={e.ref.count}
-                elsewhere={isChampion(e) ? 'CC' : null}
-                full={roomFor(list, section, e.card, index) <= 0}
-                single={section === 'battlefields'}
-                arts={1}
-                banned={banned.includes(e.card.name)}
-                tapOpens
-                chosen={isChampion(e)}
-                actions={{
-                  add: (card) => onStep(section, card, 1),
-                  remove: (card) => onStep(section, card, -1),
-                  details: onCard,
-                }}
-              />
+                style={{ width: tileW, gap: 6 }}
+              >
+                <BuilderTile
+                  card={e.card}
+                  code={e.ref.code}
+                  width={tileW}
+                  height={height}
+                  count={e.ref.count}
+                  elsewhere={isChampion(e) ? 'CC' : null}
+                  full={roomFor(list, section, e.card, index) <= 0}
+                  single={section === 'battlefields'}
+                  arts={1}
+                  banned={banned.includes(e.card.name)}
+                  tapOpens
+                  chosen={isChampion(e)}
+                  actions={{
+                    add: (card) => onStep(section, card, 1),
+                    remove: (card) => onStep(section, card, -1),
+                    details: onCard,
+                  }}
+                />
+                {section === 'bench' && (
+                  <MoveButtons fill card={e.card} list={list} index={index} onMove={onMove} />
+                )}
+              </View>
             ) : null,
           )}
         </View>
@@ -387,6 +382,14 @@ const DeckSheet = ({
               {list.sideboard.length > 0 && (
                 <Group title="Sideboard" count={`${totals.sideboard}/${MAX_SIDEBOARD}`}>
                   {cards('sideboard')}
+                </Group>
+              )}
+              {cardsIn(list, 'bench').length > 0 && (
+                <Group
+                  title="Bench"
+                  count={`${cardsIn(list, 'bench').reduce((n, c) => n + c.count, 0)}`}
+                >
+                  {cards('bench')}
                 </Group>
               )}
               {(list.unsorted?.length ?? 0) > 0 && (

@@ -1,5 +1,8 @@
 import {
+  isCardArray,
   isDeckList,
+  splitBench,
+  type CardRef,
   type Database,
   type DeckImportSource,
   type DeckList,
@@ -39,6 +42,8 @@ export type Deck = {
   /** The immutable version `list` came from — what a match will pin. */
   versionId: string;
   list: DeckList;
+  /** Cards you're still thinking about. The deck's, not a version's. */
+  bench: CardRef[];
   createdAt: string;
   updatedAt: string;
 };
@@ -46,7 +51,7 @@ export type Deck = {
 // decks ↔ deck_versions has two relationships (a version's deck, and a
 // deck's current version), so the embed names the FK to pick the second.
 const DECK_COLUMNS =
-  'id, name, import_source, source_code, created_at, updated_at, ' +
+  'id, name, import_source, source_code, bench, created_at, updated_at, ' +
   'current_version:deck_versions!decks_current_version_fkey(id, list)';
 
 type CreateDeckArgs = Database['public']['Functions']['create_deck']['Args'];
@@ -64,6 +69,7 @@ type DeckRow = {
   name: string;
   import_source: string;
   source_code: string | null;
+  bench: unknown;
   created_at: string;
   updated_at: string;
   current_version: { id: string; list: unknown } | null;
@@ -92,6 +98,7 @@ function toDeck(row: DeckRow): Deck | null {
     sourceCode: row.source_code,
     versionId: version.id,
     list: version.list,
+    bench: isCardArray(row.bench) ? row.bench : [],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -181,7 +188,7 @@ export async function createDeck(input: {
     p_source_code: input.sourceCode ?? '',
     // DeckList is plain JSON (strings, numbers, nulls, arrays); the generated
     // `Json` type just can't see that structurally.
-    p_list: input.list as unknown as CreateDeckArgs['p_list'],
+    p_list: splitBench(input.list).list as unknown as CreateDeckArgs['p_list'],
   });
   if (error) throw error;
   return data;
@@ -209,6 +216,25 @@ export async function renameDeck(
 }
 
 /**
+ * Save a deck's bench: a plain update like the name, so it makes no version.
+ * The list never carries it (`createDeck` and `updateDeckList` leave it out).
+ */
+export async function saveBench(id: string, bench: CardRef[]): Promise<void> {
+  if (DEMO) return;
+  const { error } = await supabase
+    .from('decks')
+    .update({ bench })
+    .eq('id', id)
+    .select('id')
+    .single();
+  if (error) throw error;
+}
+
+/** A deck's list with its bench, as the builder works on it. */
+export const listWithBench = (deck: Deck): DeckList =>
+  deck.bench.length > 0 ? { ...deck.list, bench: deck.bench } : deck.list;
+
+/**
  * Replace a deck's list. Versions are immutable, so the `update_deck_list`
  * RPC adds a new one and makes it current — matches already played keep the
  * version they pinned. Saving an unchanged list adds nothing. Returns the
@@ -219,7 +245,7 @@ export async function updateDeckList(id: string, list: DeckList): Promise<string
   const { data, error } = await supabase.rpc('update_deck_list', {
     p_deck_id: id,
     // See createDeck: DeckList is plain JSON.
-    p_list: list as unknown as UpdateDeckListArgs['p_list'],
+    p_list: splitBench(list).list as unknown as UpdateDeckListArgs['p_list'],
   });
   if (error) throw error;
   markHistoryStale();
