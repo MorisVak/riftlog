@@ -463,6 +463,9 @@ table, only the RPCs.
 - `add_match_deck` puts any own deck on a finished match without one, and the
   match takes that deck's legend, in both copies.
 - Old rooms are removed by the hourly job `purge-match-rooms`.
+- **A deleted account loses its name in the opponents' matches** (owner): the
+  trigger `forget_deleted_player` on `auth.users` turns it into "Opponent"
+  (`20270102150000_forget_deleted_players.sql`). The match itself stays.
 
 **No aggregates over rooms, ever** (Riot policy).
 

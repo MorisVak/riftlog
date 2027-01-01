@@ -50,10 +50,22 @@ export function PrivacyPolicy({ inAndroidApp = false }: { inAndroidApp?: boolean
           and @handle, and your matches, notes, decks and any opponent names you
           enter.
         </li>
+        <li>
+          <strong>Matches with another player:</strong> if you and your opponent
+          both use Riftlog and join the same match, you both get it in your
+          history, with both display names, both legends, the scores and when you
+          played. Your notes stay private. They see the deck you played only if
+          you share it for that match.
+        </li>
+        <li>
+          <strong>Notifications:</strong> if you allow them, an ID for your
+          phone, so the app can tell you when a match is saved.
+        </li>
       </ul>
       <p>
-        Guest matches stay on your phone and aren&apos;t saved. Feedback sent
-        from the app isn&apos;t linked to your account.
+        Guest matches stay on your phone and aren&apos;t saved. The camera is
+        only used to scan a match code. No pictures are saved. Feedback sent from
+        the app isn&apos;t linked to your account.
       </p>
 
       <h2>How information is used</h2>
@@ -63,7 +75,12 @@ export function PrivacyPolicy({ inAndroidApp = false }: { inAndroidApp?: boolean
         <li>to send one email when Riftlog launches,</li>
         <li>to invite you to the Android test and email you about it,</li>
         <li>to answer your messages,</li>
-        <li>to show you your own matches and decks. Nobody else sees them.</li>
+        <li>to send you the notifications you allowed,</li>
+        <li>
+          to show you your own matches and decks. Nobody else sees them, except
+          for the matches you play together with another player, as described
+          above.
+        </li>
       </ul>
       <p>
         The waitlist and the Android test are based on your consent, the app on providing the service
@@ -77,8 +94,9 @@ export function PrivacyPolicy({ inAndroidApp = false }: { inAndroidApp?: boolean
         Supabase (Singapore) for sign-in and the database, which is hosted in
         the EU (Stockholm), and Resend (USA) to send emails, such as sign-in codes.
         All three process data only on my behalf, under data processing agreements
-        that include the EU&apos;s standard safeguards. Nothing is shared with
-        Riot Games.
+        that include the EU&apos;s standard safeguards. Notifications are sent
+        through Expo (USA), under the same safeguards, and Apple. They contain the
+        result and your opponent&apos;s name. Nothing is shared with Riot Games.
       </p>
 
       <h2>Cookies and similar storage</h2>
@@ -94,6 +112,12 @@ export function PrivacyPolicy({ inAndroidApp = false }: { inAndroidApp?: boolean
         email, Android test emails once Riftlog is out on Google Play (here and
         on the tester list), messages once answered, and server logs after a
         short time.
+      </p>
+      <p>
+        A match you played together is saved once for each of you. If you delete
+        yours, your opponent keeps theirs. If you delete your account, your name
+        is removed from it. Unused match codes are deleted after about a day.
+        Your phone&apos;s ID is deleted when you sign out or delete your account.
       </p>
 
       <h2>Your choices</h2>
