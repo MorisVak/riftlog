@@ -15,7 +15,7 @@
 //   apps/web/store-screenshots/social/launch-post.jpg   1920×1080, launch post
 //   apps/web/store-screenshots/social/{thanks-post,android-testers,sneak-deckbuilder,sneak-sideboard,feedback}.jpg   1920×1080, X
 //   apps/web/store-screenshots/social/x-banner.jpg   1500×500, X profile header
-//   apps/web/store-screenshots/social/instagram/N-name.jpg   1080×1350, Instagram
+//   apps/web/store-screenshots/social/{instagram,instagram-android}/N-name.jpg   1080×1350, Instagram
 // as opaque PNGs (the stores reject transparency).
 
 import { execFile } from "node:child_process";
@@ -441,12 +441,15 @@ const CREATIVE = {
     height: 2160,
     safe: { h: 440 },
     position: "50% 55%",
-    wordmark: { top: 260, height: 400 },
-    titleTop: 790,
+    wordmark: { top: 170, height: 370 },
+    titleTop: 640,
     title: ["Help me bring it", "*to Android*"],
     robot: true,
     fontSize: 200,
-    sub: "I'm looking for people to test it.",
+    subTop: 1120,
+    subSize: 76,
+    sub: "I'm looking for people who would like to test it.<br><em>Be the first to try the deckbuilder and sideboard guide.</em>",
+    linkTop: 1860,
     link: "riftlog.net/android-test",
     credit: "Painting &amp; lettering by @amon.artwork<br>Android robot by Google, CC BY 3.0",
     phones: [],
@@ -540,9 +543,10 @@ function creativeHtml(f) {
     text-shadow: 0 0 30px rgb(13 27 42 / 1), 0 0 80px rgb(13 27 42 / 0.9); }
   .stats b { display: block; font-size: 300px; line-height: 1.05; letter-spacing: -0.02em; color: #a6ade6; }
   .robot { height: 0.72em; margin-left: 0.3em; vertical-align: -0.02em; filter: drop-shadow(0 0 40px rgb(13 27 42 / 0.9)); }
-  .sub { position: absolute; left: 0; right: 0; top: 1290px; text-align: center; font-size: 100px; color: #e4e5f2;
+  .sub { position: absolute; left: 0; right: 0; top: ${f.subTop}px; text-align: center; font-size: ${f.subSize}px; line-height: 1.45; color: #e4e5f2;
     text-shadow: 0 0 30px rgb(13 27 42 / 1), 0 0 80px rgb(13 27 42 / 0.9); }
-  .link { position: absolute; left: 50%; top: 1860px; transform: translateX(-50%); padding: 44px 96px;
+  .sub em { font-style: normal; color: #a6ade6; }
+  .link { position: absolute; left: 50%; top: ${f.linkTop}px; transform: translateX(-50%); padding: 44px 96px;
     border-radius: 999px; background: #8b93d9; color: #0d1b2a; font-size: 92px; line-height: 1; white-space: nowrap;
     box-shadow: 0 20px 90px rgb(13 27 42 / 0.9), 0 0 120px rgb(139 147 217 / 0.45); }
   .phone { position: absolute; background: #05070c;
@@ -643,8 +647,30 @@ const INSTAGRAM_COVER = {
   phones: [{ src: "board-simple", x: 520, y: 1070, w: 700, tilt: 6 }],
 };
 
+const slide = (name, changes) => ({ ...SLIDES.find((s) => s.name === name), ...changes });
+
+/** The call for Android testers on Instagram: the ask, then the two new things. */
+const INSTAGRAM_TESTERS_COVER = {
+  width: 2160,
+  height: 2700,
+  position: "3% 50%",
+  paintingTop: 1060,
+  safe: { h: 430 },
+  wordmark: { top: 130, height: 330 },
+  titleTop: 530,
+  title: ["Help me bring it", "*to Android*"],
+  robot: true,
+  fontSize: 190,
+  subTop: 990,
+  subSize: 72,
+  sub: "I'm looking for people who would like to test it.<br>Be the first to try the deckbuilder and sideboard guide.",
+  linkTop: 2340,
+  link: "riftlog.net/android-test",
+  credit: "Art by @amon.artwork · Android robot by Google, CC BY 3.0",
+  phones: [],
+};
+
 function instagramSlides() {
-  const slide = (name, changes) => ({ ...SLIDES.find((s) => s.name === name), ...changes });
   const lift = (name, top) => {
     const { callout } = SLIDES.find((s) => s.name === name);
     return slide(name, { callout: { ...callout, top } });
@@ -674,14 +700,24 @@ function instagramArtHtml(f) {
   );
 }
 
-async function renderInstagram(tmp) {
-  const dir = path.join(OUT, "social", "instagram");
-  await mkdir(dir, { recursive: true });
-  const pages = [
+const instagramPage = (s) => [s.name, slideHtml(s, INSTAGRAM), INSTAGRAM];
+const INSTAGRAM_POSTS = {
+  instagram: () => [
     ["cover", creativeHtml(INSTAGRAM_COVER), INSTAGRAM_COVER],
-    ...instagramSlides().map((slide) => [slide.name, slideHtml(slide, INSTAGRAM), INSTAGRAM]),
+    ...instagramSlides().map(instagramPage),
     ["art", instagramArtHtml(INSTAGRAM), INSTAGRAM],
-  ];
+  ],
+  "instagram-android": () => [
+    ["cover", creativeHtml(INSTAGRAM_TESTERS_COVER), INSTAGRAM_TESTERS_COVER],
+    instagramPage(slide("deckbuilder")),
+    instagramPage(slide("sideboard-guide")),
+  ],
+};
+
+async function renderInstagram(post, tmp) {
+  const dir = path.join(OUT, "social", post);
+  await mkdir(dir, { recursive: true });
+  const pages = INSTAGRAM_POSTS[post]();
   for (const [i, [name, html, f]] of pages.entries()) {
     const png = path.join(tmp, `instagram-${name}.png`);
     await render(html, f, png, tmp);
@@ -733,7 +769,9 @@ async function main() {
         console.log(`✓ ${path.relative(WEB, file)}`);
       }
     }
-    if (!only || only === "instagram") await renderInstagram(tmp);
+    for (const post of Object.keys(INSTAGRAM_POSTS)) {
+      if (!only || only === post) await renderInstagram(post, tmp);
+    }
     if (!only || only === "feature") {
       const file = path.join(OUT, "android", "feature-graphic.png");
       await render(featureHtml(), FEATURE, file, tmp);
