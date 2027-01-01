@@ -208,7 +208,7 @@ function cardHtml(c, f, i) {
 }
 
 function calloutHtml(c, f) {
-  const width = f.width * 0.9;
+  const width = f.width * (c.width ?? 0.9);
   const k = width / c.crop.w;
   const radius = 34 * k;
   return `<div class="callout" style="left:${(f.width - width) / 2}px;top:${c.top * f.height}px;width:${width}px;height:${c.crop.h * k}px;border-radius:${radius}px;background-image:url('${shot(c.src)}');background-size:${1290 * k}px auto;background-position:-${c.crop.x * k}px -${c.crop.y * k}px"></div>`;
@@ -281,7 +281,7 @@ function slideHtml(slide, f) {
   <div class="glow"></div>
   ${brand}
   <div class="copy"><h1>${titleHtml(slide.title)}</h1><p>${slide.sub}</p></div>
-  <div class="${slide.callout ? "under-callout" : ""}">${slide.phones.map((p, i) => phoneHtml(p, f, phoneTop, i + 1)).join("\n")}</div>
+  <div class="${slide.callout && slide.callout.dim !== false ? "under-callout" : ""}">${slide.phones.map((p, i) => phoneHtml(p, f, phoneTop, i + 1)).join("\n")}</div>
   ${(slide.cards ?? []).map((c, i) => cardHtml(c, f, i)).join("\n")}
   ${slide.callout ? calloutHtml(slide.callout, f) : ""}
   ${slide.chips ? `<div class="chips" style="top:${f.height * 0.64}px">${slide.chips.map((c) => `<span>${c}</span>`).join("")}</div>` : ""}
@@ -709,8 +709,16 @@ const INSTAGRAM_POSTS = {
   ],
   "instagram-android": () => [
     ["cover", creativeHtml(INSTAGRAM_TESTERS_COVER), INSTAGRAM_TESTERS_COVER],
-    instagramPage(slide("deckbuilder")),
-    instagramPage(slide("sideboard-guide")),
+    instagramPage(slide("deckbuilder", { sub: "Pick your legend and start building." })),
+    instagramPage(slide("sideboard-guide", { sub: "Make as many plans per legend as you need." })),
+    // What it's for: on the break it stays hidden until tapped.
+    instagramPage({
+      name: "between-games",
+      title: ["Check it", "*between games*"],
+      sub: "Your plan stays hidden until you tap it.",
+      phones: [{ src: "break-plan", scale: 0.84, y: 0.115 }],
+      callout: { src: "break-closed", crop: { x: 60, y: 1534, w: 1171, h: 142 }, top: 0.283, width: 0.72, dim: false },
+    }),
   ],
 };
 

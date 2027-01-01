@@ -166,7 +166,7 @@ up:
   `SPEC.md`; tick items off there. Name, subtitle and keywords stay as they
   are (owner, 2026-12-27).
 - **Google Play — started 2026-12-27, not published.** Where it stands:
-  - **Internal test live, closed test sent for Google's review (2026-12-30)**
+  - **Internal and closed test live (approved 2026-12-30)**
     with 1.1.0, version 5, all countries. Target age 13 and over, as in the App
     Store (9–12 would bring Google's rules for children's apps). The owner's
     **personal** developer account declared: not a trader, monetization "not
