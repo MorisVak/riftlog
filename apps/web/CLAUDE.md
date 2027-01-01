@@ -245,6 +245,9 @@ dev client flash a blue "Refreshing…" banner — cut around it.
   which legends or decks. The reply shows more of the app:
   `sneak-deckbuilder` (five phones) and `sneak-sideboard` (three), one
   picture each.
+- **Call for Android testers:** `pnpm store-screenshots testers` renders
+  `social/android-testers.jpg`: a plain request for help plus the link.
+  Numbers ("20 testers, 14 days, 1 Android phone") were rejected (owner).
 - **Feedback picture:** `pnpm store-screenshots feedback` renders
   `social/feedback.jpg`: words on the left, the profile page large on the right
   with only "Send feedback" lifted out, over the plain sky. Numbered steps on
