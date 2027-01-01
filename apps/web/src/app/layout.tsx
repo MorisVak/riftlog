@@ -3,6 +3,7 @@ import { Space_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { SkyBackdrop } from "@/components/SkyBackdrop";
+import { SITE_URL } from "@/lib/site";
 
 // Display family for UI/headings; mono family for numerals (scores).
 // Mirrors the mobile app's Space Grotesk + IBM Plex Mono pairing.
@@ -21,12 +22,12 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 const DESCRIPTION =
-  "A free, fan-made companion for Riftbound: keep score at the table, then keep every match — the format, each game's score, how the points came in, and the deck you played.";
+  "A free, fan-made Riftbound companion app for iPhone: track the score at the table, keep your match history and import your decks.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://riftlog.net"),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Riftlog — Your Riftbound match companion",
+    default: "Riftlog: Riftbound companion app and score tracker",
     template: "%s — Riftlog",
   },
   description: DESCRIPTION,
@@ -36,12 +37,12 @@ export const metadata: Metadata = {
     siteName: "Riftlog",
     url: "/",
     locale: "en_US",
-    title: "Riftlog — Your Riftbound match companion",
+    title: "Riftlog: Riftbound companion app and score tracker",
     description: DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Riftlog — Your Riftbound match companion",
+    title: "Riftlog: Riftbound companion app and score tracker",
     description: DESCRIPTION,
   },
 };

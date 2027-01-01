@@ -57,7 +57,7 @@ export function Beat({
             <p className="font-display text-sm font-semibold uppercase tracking-widest text-accent-soft">
               {eyebrow}
             </p>
-            <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-ink-primary sm:text-4xl">
+            <h2 className="mt-3 text-balance font-display text-3xl font-bold tracking-tight text-ink-primary sm:text-4xl">
               {title}
             </h2>
             <p className="mt-4 font-display text-lg leading-relaxed text-ink-secondary">

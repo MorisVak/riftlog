@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AppFacts } from "@/components/AppFacts";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Hero } from "@/components/Hero";
 import { FaceOff } from "@/components/FaceOff";
@@ -11,11 +12,15 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { APP_STORE_ID } from "@/lib/store";
 
 /** Safari on iPhone shows Apple's app banner above the page. */
-export const metadata: Metadata = { itunes: { appId: APP_STORE_ID } };
+export const metadata: Metadata = {
+  itunes: { appId: APP_STORE_ID },
+  alternates: { canonical: "/" },
+};
 
 export default function Home() {
   return (
     <>
+      <AppFacts />
       <SiteHeader />
       <main className="flex flex-1 flex-col">
         <Hero />
